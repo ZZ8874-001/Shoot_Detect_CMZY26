@@ -1,6 +1,6 @@
 LTspice 24.1.10 for Windows
 Circuit: C:\Users\Shuchen Tao\Documents\Shoot_Detect_CMZY26\TIA_sim.net
-Start Time: Sat Dec 19 18:49:52 2026
+Start Time: Mon Dec 21 00:02:56 2026
 solver = Normal
 Maximum thread count: 24
 tnom = 27
@@ -8,7 +8,7 @@ temp = 27
 method = modified trap
 CompressIAbsTol = 1e-08
 Direct Newton iteration for .op point succeeded.
-Total elapsed time: 0.109 seconds.
+Total elapsed time: 0.142 seconds.
 
 Files loaded:
 C:\Users\Shuchen Tao\Documents\Shoot_Detect_CMZY26\TIA_sim.net

@@ -1,0 +1,120 @@
+#include "board.h"
+
+static bool Board_PulseDmaValid(const DMA_HandleTypeDef *dma,
+                                const DMA_Channel_TypeDef *instance)
+{
+    return (dma != NULL) && (dma->Instance == instance) &&
+        (dma->Init.Request == DMA_REQUEST_7) &&
+        (dma->Init.Direction == DMA_MEMORY_TO_PERIPH) &&
+        (dma->Init.Mode == DMA_NORMAL) &&
+        (dma->Init.MemInc == DMA_MINC_DISABLE) &&
+        (dma->Init.PeriphInc == DMA_PINC_DISABLE) &&
+        (dma->Init.MemDataAlignment == DMA_MDATAALIGN_HALFWORD) &&
+        (dma->Init.PeriphDataAlignment == DMA_PDATAALIGN_HALFWORD);
+}
+
+uint32_t Board_CheckConfiguration(void)
+{
+    uint32_t faults = 0U;
+    if ((HAL_RCC_GetHCLKFreq() != BOARD_CORE_HZ) ||
+        (HAL_RCC_GetPCLK1Freq() != BOARD_CORE_HZ) ||
+        (HAL_RCC_GetPCLK2Freq() != BOARD_CORE_HZ)) {
+        faults |= BOARD_CONFIG_CLOCK;
+    }
+    if ((hadc1.Init.ClockPrescaler != ADC_CLOCK_SYNC_PCLK_DIV2) ||
+        (hadc1.Init.ExternalTrigConv != ADC_EXTERNALTRIG_T2_TRGO) ||
+        (hadc1.Init.ExternalTrigConvEdge != ADC_EXTERNALTRIGCONVEDGE_RISING) ||
+        (hadc1.Init.Resolution != ADC_RESOLUTION_12B) ||
+        (hadc1.Init.DataAlign != ADC_DATAALIGN_RIGHT) ||
+        (hadc1.Init.NbrOfConversion != 1U) ||
+        (hadc1.Init.ScanConvMode != ADC_SCAN_DISABLE) ||
+        (hadc1.Init.ContinuousConvMode != DISABLE) ||
+        (hadc1.Init.DMAContinuousRequests != ENABLE) ||
+        (hadc1.Init.OversamplingMode != ENABLE) ||
+        (hadc1.Init.Oversampling.Ratio != ADC_OVERSAMPLING_RATIO_4) ||
+        (hadc1.Init.Oversampling.RightBitShift != ADC_RIGHTBITSHIFT_2) ||
+        (hadc1.Init.Oversampling.TriggeredMode != ADC_TRIGGEREDMODE_SINGLE_TRIGGER) ||
+        (hadc1.Init.Oversampling.OversamplingStopReset != ADC_REGOVERSAMPLING_RESUMED_MODE) ||
+        ((ADC1->SQR1 & ADC_SQR1_SQ1) != (8UL << ADC_SQR1_SQ1_Pos)) ||
+        ((ADC1->SMPR1 & ADC_SMPR1_SMP8) !=
+         (ADC_SAMPLETIME_12CYCLES_5 << ADC_SMPR1_SMP8_Pos))) {
+        faults |= BOARD_CONFIG_ADC;
+    }
+    if ((hadc1.DMA_Handle != &hdma_adc1) ||
+        (hdma_adc1.Instance != DMA2_Channel3) ||
+        (hdma_adc1.Init.Request != DMA_REQUEST_0) ||
+        (hdma_adc1.Init.Direction != DMA_PERIPH_TO_MEMORY) ||
+        (hdma_adc1.Init.Mode != DMA_CIRCULAR) ||
+        (hdma_adc1.Init.MemInc != DMA_MINC_ENABLE) ||
+        (hdma_adc1.Init.PeriphInc != DMA_PINC_DISABLE) ||
+        (hdma_adc1.Init.MemDataAlignment != DMA_MDATAALIGN_HALFWORD) ||
+        (hdma_adc1.Init.PeriphDataAlignment != DMA_PDATAALIGN_HALFWORD)) {
+        faults |= BOARD_CONFIG_ADC_DMA;
+    }
+    if ((TIM2->PSC != 0U) || (TIM2->ARR != 99U) || (TIM2->CCR2 != 50U) ||
+        ((TIM2->SMCR & (TIM_SMCR_ECE | TIM_SMCR_ETPS | TIM_SMCR_ETF | TIM_SMCR_ETP)) !=
+         (TIM_SMCR_ECE | TIM_CLOCKPRESCALER_DIV2)) ||
+        ((TIM2->CR2 & TIM_CR2_MMS) != TIM_TRGO_UPDATE)) {
+        faults |= BOARD_CONFIG_TIM2;
+    }
+    if ((TIM1->PSC != 0U) || (TIM1->ARR != UINT16_MAX) ||
+        (TIM15->PSC != 0U) || (TIM15->ARR != UINT16_MAX) ||
+        (TIM1->RCR != 0U) || (TIM15->RCR != 0U) ||
+        ((TIM1->SMCR & (TIM_SMCR_SMS | TIM_SMCR_TS)) !=
+         (TIM_SLAVEMODE_EXTERNAL1 | TIM_TS_ITR1)) ||
+        ((TIM15->SMCR & (TIM_SMCR_SMS | TIM_SMCR_TS)) !=
+         (TIM_SLAVEMODE_EXTERNAL1 | TIM_TS_ITR0)) ||
+        ((TIM1->CR2 & TIM_CR2_MMS) != TIM_TRGO_UPDATE)) {
+        faults |= BOARD_CONFIG_CASCADE;
+    }
+    if (!Board_PulseDmaValid(htim1.hdma[TIM_DMA_ID_CC1], DMA1_Channel2) ||
+        !Board_PulseDmaValid(htim1.hdma[TIM_DMA_ID_CC2], DMA1_Channel3)) {
+        faults |= BOARD_CONFIG_PULSE_DMA;
+    }
+    if ((hcan1.Init.Prescaler != 5U) ||
+        (hcan1.Init.TimeSeg1 != CAN_BS1_12TQ) ||
+        (hcan1.Init.TimeSeg2 != CAN_BS2_3TQ) ||
+        (hcan1.Init.SyncJumpWidth != CAN_SJW_1TQ) ||
+        (hcan1.Init.AutoBusOff != ENABLE) ||
+        (hcan1.Init.AutoRetransmission != ENABLE)) {
+        faults |= BOARD_CONFIG_CAN;
+    }
+    if (*(const volatile uint16_t *)FLASHSIZE_BASE < 128U) {
+        faults |= BOARD_CONFIG_FLASH;
+    }
+    if ((htim16.Init.Prescaler != 79U) ||
+        ((TIM16->CR1 & TIM_CR1_ARPE) == 0U) ||
+        ((TIM16->CCMR1 & TIM_CCMR1_OC1PE) == 0U)) {
+        faults |= BOARD_CONFIG_PWM;
+    }
+    return faults;
+}
+
+void Board_InitRuntime(void)
+{
+    CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+    DWT->CYCCNT = 0U;
+    DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+    /* 生成的 DAC/TIM16 DMA 预留可以存在，但本版不启动它们。 */
+    HAL_NVIC_DisableIRQ(TIM6_DAC_IRQn);
+    HAL_NVIC_SetPriority(TIM1_CC_IRQn, 0U, 0U);
+    HAL_NVIC_SetPriority(DMA2_Channel3_IRQn, 1U, 0U);
+    HAL_NVIC_SetPriority(DMA1_Channel2_IRQn, 2U, 0U);
+    HAL_NVIC_SetPriority(DMA1_Channel3_IRQn, 2U, 0U);
+    HAL_NVIC_SetPriority(ADC1_IRQn, 2U, 0U);
+    HAL_NVIC_EnableIRQ(TIM1_CC_IRQn);
+    HAL_NVIC_EnableIRQ(DMA1_Channel2_IRQn);
+    HAL_NVIC_EnableIRQ(DMA1_Channel3_IRQn);
+    HAL_NVIC_EnableIRQ(ADC1_IRQn);
+    HAL_NVIC_EnableIRQ(DMA2_Channel3_IRQn);
+}
+
+void Board_EmergencyOutputsLow(void)
+{
+    /* 强制输出无效不停止 TIM1，避免破坏共用时间基准。 */
+    TIM1->DIER &= ~(TIM_DIER_CC1DE | TIM_DIER_CC2DE | TIM_DIER_CC1IE | TIM_DIER_CC2IE);
+    MODIFY_REG(TIM1->CCMR1, TIM_CCMR1_OC1M | TIM_CCMR1_OC2M,
+               TIM_OCMODE_FORCED_INACTIVE | (TIM_OCMODE_FORCED_INACTIVE << 8));
+    MODIFY_REG(TIM16->CCMR1, TIM_CCMR1_OC1M, TIM_OCMODE_FORCED_INACTIVE);
+    TIM16->CCR1 = 0U;
+}

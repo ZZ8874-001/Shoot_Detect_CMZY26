@@ -7,7 +7,7 @@
 **  Author		: STM32CubeMX
 **
 **  Abstract    : Linker script for STM32L432KBUx series
-**                256Kbytes FLASH and 64Kbytes RAM
+**                128Kbytes FLASH (112K application) and 64Kbytes RAM
 **
 **                Set heap size, stack size and stack location according
 **                to application requirements.
@@ -62,7 +62,9 @@ MEMORY
 {
 RAM (xrw)      : ORIGIN = 0x20000000, LENGTH = 48K
 RAM2 (xrw)      : ORIGIN = 0x10000000, LENGTH = 16K
-FLASH (rx)      : ORIGIN = 0x8000000, LENGTH = 256K
+FLASH (rx)      : ORIGIN = 0x8000000, LENGTH = 112K
+SETTINGS (r)   : ORIGIN = 0x801C000, LENGTH = 4K
+CALIBRATION(r) : ORIGIN = 0x801D000, LENGTH = 12K
 }
 
 /* Define output sections */
@@ -77,6 +79,11 @@ SECTIONS
   } >FLASH
 
   /* The program code and other data goes into FLASH */
+  .firmware_info :
+  {
+    KEEP(*(.firmware_info))
+  } >FLASH
+
   .text :
   {
     . = ALIGN(8);
@@ -166,6 +173,18 @@ SECTIONS
   } >RAM AT> FLASH
 
   
+  .adc_dma (NOLOAD) :
+  {
+    . = ALIGN(4);
+    __adc_dma_start__ = .;
+    KEEP(*(.adc_dma))
+    __adc_dma_end__ = .;
+  } >RAM
+
+  ASSERT(SIZEOF(.adc_dma) == 16384, "ADC DMA buffer size changed")
+  ASSERT(__adc_dma_end__ <= ORIGIN(RAM) + LENGTH(RAM), "ADC DMA must be in SRAM1")
+  ASSERT(LOADADDR(.data) + SIZEOF(.data) <= ORIGIN(SETTINGS), "Firmware overlaps settings")
+
   /* Uninitialized data section */
   . = ALIGN(4);
   .bss :

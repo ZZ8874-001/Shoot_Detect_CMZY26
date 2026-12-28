@@ -1,0 +1,1089 @@
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"driver_logic.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "App/bsp/driver_logic.c"
+  20              		.section	.text.DriverLogic_ClockCompose,"ax",%progbits
+  21              		.align	1
+  22              		.global	DriverLogic_ClockCompose
+  23              		.syntax unified
+  24              		.thumb
+  25              		.thumb_func
+  27              	DriverLogic_ClockCompose:
+  28              	.LVL0:
+  29              	.LFB0:
+   1:App/bsp/driver_logic.c **** #include "driver_logic.h"
+   2:App/bsp/driver_logic.c **** #include <stddef.h>
+   3:App/bsp/driver_logic.c **** 
+   4:App/bsp/driver_logic.c **** bool DriverLogic_ClockCompose(uint16_t low_before, uint16_t high,
+   5:App/bsp/driver_logic.c ****                              uint16_t low_after, uint32_t *raw)
+   6:App/bsp/driver_logic.c **** {
+  30              		.loc 1 6 1 view -0
+  31              		.cfi_startproc
+  32              		@ args = 0, pretend = 0, frame = 0
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              		@ link register save eliminated.
+   7:App/bsp/driver_logic.c ****     /* 进位跨外设同步需要若干内核周期；避开边界一整拍，不忙等。 */
+   8:App/bsp/driver_logic.c ****     if ((raw == NULL) || (low_before != low_after) ||
+  35              		.loc 1 8 5 view .LVU1
+  36              		.loc 1 8 8 is_stmt 0 view .LVU2
+  37 0000 9C46     		mov	ip, r3
+  38 0002 63B1     		cbz	r3, .L3
+  39              		.loc 1 8 23 discriminator 1 view .LVU3
+  40 0004 9042     		cmp	r0, r2
+  41 0006 0CD1     		bne	.L4
+  42              		.loc 1 8 52 discriminator 2 view .LVU4
+  43 0008 6AB1     		cbz	r2, .L5
+   9:App/bsp/driver_logic.c ****         (low_after == 0U) || (low_after == UINT16_MAX)) {
+  44              		.loc 1 9 27 view .LVU5
+  45 000a 4FF6FF73 		movw	r3, #65535
+  46              	.LVL1:
+  47              		.loc 1 9 27 view .LVU6
+  48 000e 9A42     		cmp	r2, r3
+  49 0010 0BD0     		beq	.L6
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 2
+
+
+  10:App/bsp/driver_logic.c ****         return false;
+  11:App/bsp/driver_logic.c ****     }
+  12:App/bsp/driver_logic.c ****     *raw = ((uint32_t)high << 16) | (uint32_t)low_after;
+  50              		.loc 1 12 5 is_stmt 1 view .LVU7
+  51              		.loc 1 12 35 is_stmt 0 view .LVU8
+  52 0012 42EA0141 		orr	r1, r2, r1, lsl #16
+  53              	.LVL2:
+  54              		.loc 1 12 10 view .LVU9
+  55 0016 CCF80010 		str	r1, [ip]
+  13:App/bsp/driver_logic.c ****     return true;
+  56              		.loc 1 13 5 is_stmt 1 view .LVU10
+  57              		.loc 1 13 12 is_stmt 0 view .LVU11
+  58 001a 0120     		movs	r0, #1
+  59              	.LVL3:
+  60              		.loc 1 13 12 view .LVU12
+  61 001c 7047     		bx	lr
+  62              	.LVL4:
+  63              	.L3:
+  10:App/bsp/driver_logic.c ****         return false;
+  64              		.loc 1 10 16 view .LVU13
+  65 001e 0020     		movs	r0, #0
+  66              	.LVL5:
+  10:App/bsp/driver_logic.c ****         return false;
+  67              		.loc 1 10 16 view .LVU14
+  68 0020 7047     		bx	lr
+  69              	.LVL6:
+  70              	.L4:
+  10:App/bsp/driver_logic.c ****         return false;
+  71              		.loc 1 10 16 view .LVU15
+  72 0022 0020     		movs	r0, #0
+  73              	.LVL7:
+  10:App/bsp/driver_logic.c ****         return false;
+  74              		.loc 1 10 16 view .LVU16
+  75 0024 7047     		bx	lr
+  76              	.LVL8:
+  77              	.L5:
+  10:App/bsp/driver_logic.c ****         return false;
+  78              		.loc 1 10 16 view .LVU17
+  79 0026 0020     		movs	r0, #0
+  80              	.LVL9:
+  10:App/bsp/driver_logic.c ****         return false;
+  81              		.loc 1 10 16 view .LVU18
+  82 0028 7047     		bx	lr
+  83              	.LVL10:
+  84              	.L6:
+  10:App/bsp/driver_logic.c ****         return false;
+  85              		.loc 1 10 16 view .LVU19
+  86 002a 0020     		movs	r0, #0
+  87              	.LVL11:
+  14:App/bsp/driver_logic.c **** }
+  88              		.loc 1 14 1 view .LVU20
+  89 002c 7047     		bx	lr
+  90              		.cfi_endproc
+  91              	.LFE0:
+  93              		.section	.text.DriverLogic_Advance,"ax",%progbits
+  94              		.align	1
+  95              		.global	DriverLogic_Advance
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 3
+
+
+  96              		.syntax unified
+  97              		.thumb
+  98              		.thumb_func
+ 100              	DriverLogic_Advance:
+ 101              	.LVL12:
+ 102              	.LFB1:
+  15:App/bsp/driver_logic.c **** 
+  16:App/bsp/driver_logic.c **** bool DriverLogic_Advance(driver_cursor_t *cursor, uint32_t head,
+  17:App/bsp/driver_logic.c ****                          uint64_t triggers, uint32_t ring_size)
+  18:App/bsp/driver_logic.c **** {
+ 103              		.loc 1 18 1 is_stmt 1 view -0
+ 104              		.cfi_startproc
+ 105              		@ args = 4, pretend = 0, frame = 0
+ 106              		@ frame_needed = 0, uses_anonymous_args = 0
+ 107              		@ link register save eliminated.
+ 108              		.loc 1 18 1 is_stmt 0 view .LVU22
+ 109 0000 70B4     		push	{r4, r5, r6}
+ 110              	.LCFI0:
+ 111              		.cfi_def_cfa_offset 12
+ 112              		.cfi_offset 4, -12
+ 113              		.cfi_offset 5, -8
+ 114              		.cfi_offset 6, -4
+ 115 0002 039C     		ldr	r4, [sp, #12]
+  19:App/bsp/driver_logic.c ****     uint32_t delta;
+ 116              		.loc 1 19 5 is_stmt 1 view .LVU23
+  20:App/bsp/driver_logic.c ****     uint64_t next;
+ 117              		.loc 1 20 5 view .LVU24
+  21:App/bsp/driver_logic.c ****     if ((cursor == NULL) || (ring_size == 0U) ||
+ 118              		.loc 1 21 5 view .LVU25
+ 119              		.loc 1 21 8 is_stmt 0 view .LVU26
+ 120 0004 50B3     		cbz	r0, .L9
+ 121 0006 8446     		mov	ip, r0
+ 122              		.loc 1 21 26 discriminator 1 view .LVU27
+ 123 0008 54B3     		cbz	r4, .L10
+ 124              		.loc 1 21 47 discriminator 2 view .LVU28
+ 125 000a 8C42     		cmp	r4, r1
+ 126 000c 2BD9     		bls	.L11
+  22:App/bsp/driver_logic.c ****         (head >= ring_size) || (cursor->head >= ring_size)) {
+ 127              		.loc 1 22 39 view .LVU29
+ 128 000e 8568     		ldr	r5, [r0, #8]
+ 129              		.loc 1 22 29 view .LVU30
+ 130 0010 A542     		cmp	r5, r4
+ 131 0012 2AD2     		bcs	.L12
+  23:App/bsp/driver_logic.c ****         return false;
+  24:App/bsp/driver_logic.c ****     }
+  25:App/bsp/driver_logic.c ****     delta = (head + ring_size - cursor->head) % ring_size;
+ 132              		.loc 1 25 5 is_stmt 1 view .LVU31
+ 133              		.loc 1 25 19 is_stmt 0 view .LVU32
+ 134 0014 6018     		adds	r0, r4, r1
+ 135              	.LVL13:
+ 136              		.loc 1 25 31 view .LVU33
+ 137 0016 401B     		subs	r0, r0, r5
+ 138              		.loc 1 25 11 view .LVU34
+ 139 0018 B0FBF4F5 		udiv	r5, r0, r4
+ 140 001c 04FB1500 		mls	r0, r4, r5, r0
+ 141              	.LVL14:
+  26:App/bsp/driver_logic.c ****     next = cursor->written + delta;
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 4
+
+
+ 142              		.loc 1 26 5 is_stmt 1 view .LVU35
+ 143              		.loc 1 26 18 is_stmt 0 view .LVU36
+ 144 0020 DCF80040 		ldr	r4, [ip]
+ 145 0024 DCF80450 		ldr	r5, [ip, #4]
+ 146              		.loc 1 26 10 view .LVU37
+ 147 0028 2018     		adds	r0, r4, r0
+ 148              	.LVL15:
+ 149              		.loc 1 26 10 view .LVU38
+ 150 002a 45F10006 		adc	r6, r5, #0
+ 151              	.LVL16:
+  27:App/bsp/driver_logic.c ****     /* 一个触发只提交一组平均值，允许最多一组转换/DMA 仍在途。 */
+  28:App/bsp/driver_logic.c ****     if ((next < cursor->written) || (next > triggers) ||
+ 152              		.loc 1 28 5 is_stmt 1 view .LVU39
+ 153              		.loc 1 28 8 is_stmt 0 view .LVU40
+ 154 002e A042     		cmp	r0, r4
+ 155 0030 76EB0505 		sbcs	r5, r6, r5
+ 156 0034 1BD3     		bcc	.L13
+ 157              		.loc 1 28 34 discriminator 1 view .LVU41
+ 158 0036 8242     		cmp	r2, r0
+ 159 0038 73EB0604 		sbcs	r4, r3, r6
+ 160 003c 19D3     		bcc	.L14
+  29:App/bsp/driver_logic.c ****         ((triggers - next) > 1U)) {
+ 161              		.loc 1 29 20 discriminator 2 view .LVU42
+ 162 003e 121A     		subs	r2, r2, r0
+ 163              	.LVL17:
+ 164              		.loc 1 29 20 discriminator 2 view .LVU43
+ 165 0040 63EB0603 		sbc	r3, r3, r6
+  28:App/bsp/driver_logic.c ****         ((triggers - next) > 1U)) {
+ 166              		.loc 1 28 55 discriminator 2 view .LVU44
+ 167 0044 022A     		cmp	r2, #2
+ 168 0046 73F10003 		sbcs	r3, r3, #0
+ 169 004a 14D2     		bcs	.L15
+  30:App/bsp/driver_logic.c ****         return false;
+  31:App/bsp/driver_logic.c ****     }
+  32:App/bsp/driver_logic.c ****     cursor->written = next;
+ 170              		.loc 1 32 5 is_stmt 1 view .LVU45
+ 171              		.loc 1 32 21 is_stmt 0 view .LVU46
+ 172 004c CCF80000 		str	r0, [ip]
+ 173 0050 CCF80460 		str	r6, [ip, #4]
+  33:App/bsp/driver_logic.c ****     cursor->head = head;
+ 174              		.loc 1 33 5 is_stmt 1 view .LVU47
+ 175              		.loc 1 33 18 is_stmt 0 view .LVU48
+ 176 0054 CCF80810 		str	r1, [ip, #8]
+ 177              	.LVL18:
+  34:App/bsp/driver_logic.c ****     return true;
+ 178              		.loc 1 34 5 is_stmt 1 view .LVU49
+ 179              		.loc 1 34 12 is_stmt 0 view .LVU50
+ 180 0058 0120     		movs	r0, #1
+ 181              	.LVL19:
+ 182              		.loc 1 34 12 view .LVU51
+ 183 005a 02E0     		b	.L8
+ 184              	.LVL20:
+ 185              	.L9:
+  23:App/bsp/driver_logic.c ****     }
+ 186              		.loc 1 23 16 view .LVU52
+ 187 005c 0020     		movs	r0, #0
+ 188              	.LVL21:
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 5
+
+
+  23:App/bsp/driver_logic.c ****     }
+ 189              		.loc 1 23 16 view .LVU53
+ 190 005e 00E0     		b	.L8
+ 191              	.LVL22:
+ 192              	.L10:
+  23:App/bsp/driver_logic.c ****     }
+ 193              		.loc 1 23 16 view .LVU54
+ 194 0060 0020     		movs	r0, #0
+ 195              	.LVL23:
+ 196              	.L8:
+  35:App/bsp/driver_logic.c **** }
+ 197              		.loc 1 35 1 view .LVU55
+ 198 0062 70BC     		pop	{r4, r5, r6}
+ 199              	.LCFI1:
+ 200              		.cfi_remember_state
+ 201              		.cfi_restore 6
+ 202              		.cfi_restore 5
+ 203              		.cfi_restore 4
+ 204              		.cfi_def_cfa_offset 0
+ 205              	.LVL24:
+ 206              		.loc 1 35 1 view .LVU56
+ 207 0064 7047     		bx	lr
+ 208              	.LVL25:
+ 209              	.L11:
+ 210              	.LCFI2:
+ 211              		.cfi_restore_state
+  23:App/bsp/driver_logic.c ****     }
+ 212              		.loc 1 23 16 view .LVU57
+ 213 0066 0020     		movs	r0, #0
+ 214              	.LVL26:
+  23:App/bsp/driver_logic.c ****     }
+ 215              		.loc 1 23 16 view .LVU58
+ 216 0068 FBE7     		b	.L8
+ 217              	.LVL27:
+ 218              	.L12:
+  23:App/bsp/driver_logic.c ****     }
+ 219              		.loc 1 23 16 view .LVU59
+ 220 006a 0020     		movs	r0, #0
+ 221              	.LVL28:
+  23:App/bsp/driver_logic.c ****     }
+ 222              		.loc 1 23 16 view .LVU60
+ 223 006c F9E7     		b	.L8
+ 224              	.LVL29:
+ 225              	.L13:
+  30:App/bsp/driver_logic.c ****     }
+ 226              		.loc 1 30 16 view .LVU61
+ 227 006e 0020     		movs	r0, #0
+ 228              	.LVL30:
+  30:App/bsp/driver_logic.c ****     }
+ 229              		.loc 1 30 16 view .LVU62
+ 230 0070 F7E7     		b	.L8
+ 231              	.LVL31:
+ 232              	.L14:
+  30:App/bsp/driver_logic.c ****     }
+ 233              		.loc 1 30 16 view .LVU63
+ 234 0072 0020     		movs	r0, #0
+ 235              	.LVL32:
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 6
+
+
+  30:App/bsp/driver_logic.c ****     }
+ 236              		.loc 1 30 16 view .LVU64
+ 237 0074 F5E7     		b	.L8
+ 238              	.LVL33:
+ 239              	.L15:
+  30:App/bsp/driver_logic.c ****     }
+ 240              		.loc 1 30 16 view .LVU65
+ 241 0076 0020     		movs	r0, #0
+ 242              	.LVL34:
+  30:App/bsp/driver_logic.c ****     }
+ 243              		.loc 1 30 16 view .LVU66
+ 244 0078 F3E7     		b	.L8
+ 245              		.cfi_endproc
+ 246              	.LFE1:
+ 248              		.global	__aeabi_uldivmod
+ 249              		.section	.text.DriverLogic_Window,"ax",%progbits
+ 250              		.align	1
+ 251              		.global	DriverLogic_Window
+ 252              		.syntax unified
+ 253              		.thumb
+ 254              		.thumb_func
+ 256              	DriverLogic_Window:
+ 257              	.LVL35:
+ 258              	.LFB2:
+  36:App/bsp/driver_logic.c **** 
+  37:App/bsp/driver_logic.c **** bool DriverLogic_Window(uint64_t written, uint64_t valid_begin,
+  38:App/bsp/driver_logic.c ****                         uint64_t first, uint32_t count, uint32_t ring_size,
+  39:App/bsp/driver_logic.c ****                         uint32_t guard, driver_spans_t *spans)
+  40:App/bsp/driver_logic.c **** {
+ 259              		.loc 1 40 1 is_stmt 1 view -0
+ 260              		.cfi_startproc
+ 261              		@ args = 24, pretend = 0, frame = 0
+ 262              		@ frame_needed = 0, uses_anonymous_args = 0
+ 263              		.loc 1 40 1 is_stmt 0 view .LVU68
+ 264 0000 2DE9F041 		push	{r4, r5, r6, r7, r8, lr}
+ 265              	.LCFI3:
+ 266              		.cfi_def_cfa_offset 24
+ 267              		.cfi_offset 4, -24
+ 268              		.cfi_offset 5, -20
+ 269              		.cfi_offset 6, -16
+ 270              		.cfi_offset 7, -12
+ 271              		.cfi_offset 8, -8
+ 272              		.cfi_offset 14, -4
+ 273 0004 9E46     		mov	lr, r3
+ 274 0006 069E     		ldr	r6, [sp, #24]
+ 275 0008 079F     		ldr	r7, [sp, #28]
+ 276 000a 089D     		ldr	r5, [sp, #32]
+  41:App/bsp/driver_logic.c ****     uint32_t offset;
+ 277              		.loc 1 41 5 is_stmt 1 view .LVU69
+  42:App/bsp/driver_logic.c ****     uint32_t tail;
+ 278              		.loc 1 42 5 view .LVU70
+  43:App/bsp/driver_logic.c ****     if ((spans == NULL) || (count == 0U) || (guard >= ring_size) ||
+ 279              		.loc 1 43 5 view .LVU71
+ 280              		.loc 1 43 8 is_stmt 0 view .LVU72
+ 281 000c 0B9B     		ldr	r3, [sp, #44]
+ 282 000e 93B3     		cbz	r3, .L19
+ 283              		.loc 1 43 25 discriminator 1 view .LVU73
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 7
+
+
+ 284 0010 9DB3     		cbz	r5, .L20
+ 285              		.loc 1 43 42 discriminator 2 view .LVU74
+ 286 0012 0A9C     		ldr	r4, [sp, #40]
+ 287 0014 099B     		ldr	r3, [sp, #36]
+ 288 0016 9C42     		cmp	r4, r3
+ 289 0018 32D2     		bcs	.L21
+  44:App/bsp/driver_logic.c ****         (count > (ring_size - guard)) || (first < valid_begin) ||
+ 290              		.loc 1 44 29 discriminator 3 view .LVU75
+ 291 001a A3EB040C 		sub	ip, r3, r4
+  43:App/bsp/driver_logic.c ****     if ((spans == NULL) || (count == 0U) || (guard >= ring_size) ||
+ 292              		.loc 1 43 66 discriminator 3 view .LVU76
+ 293 001e AC45     		cmp	ip, r5
+ 294 0020 30D3     		bcc	.L22
+ 295              		.loc 1 44 39 view .LVU77
+ 296 0022 9642     		cmp	r6, r2
+ 297 0024 77EB0E03 		sbcs	r3, r7, lr
+ 298 0028 2ED3     		bcc	.L23
+ 299              		.loc 1 44 64 discriminator 1 view .LVU78
+ 300 002a B042     		cmp	r0, r6
+ 301 002c 71EB0703 		sbcs	r3, r1, r7
+ 302 0030 2CD3     		bcc	.L24
+  45:App/bsp/driver_logic.c ****         (first > written) || ((uint64_t)count > (written - first)) ||
+ 303              		.loc 1 45 58 view .LVU79
+ 304 0032 801B     		subs	r0, r0, r6
+ 305              	.LVL36:
+ 306              		.loc 1 45 58 view .LVU80
+ 307 0034 61EB0701 		sbc	r1, r1, r7
+ 308              		.loc 1 45 27 view .LVU81
+ 309 0038 A842     		cmp	r0, r5
+ 310 003a 71F10003 		sbcs	r3, r1, #0
+ 311 003e 27D3     		bcc	.L25
+ 312              		.loc 1 45 68 discriminator 1 view .LVU82
+ 313 0040 8445     		cmp	ip, r0
+ 314 0042 4FF00003 		mov	r3, #0
+ 315 0046 8B41     		sbcs	r3, r3, r1
+ 316 0048 24D3     		bcc	.L26
+  46:App/bsp/driver_logic.c ****         ((written - first) > (uint64_t)(ring_size - guard))) {
+  47:App/bsp/driver_logic.c ****         return false;
+  48:App/bsp/driver_logic.c ****     }
+  49:App/bsp/driver_logic.c ****     offset = (uint32_t)(first % ring_size);
+ 317              		.loc 1 49 5 is_stmt 1 view .LVU83
+ 318              		.loc 1 49 31 is_stmt 0 view .LVU84
+ 319 004a 4FF00008 		mov	r8, #0
+ 320 004e 099A     		ldr	r2, [sp, #36]
+ 321              	.LVL37:
+ 322              		.loc 1 49 31 view .LVU85
+ 323 0050 4346     		mov	r3, r8
+ 324 0052 3046     		mov	r0, r6
+ 325 0054 3946     		mov	r1, r7
+ 326 0056 FFF7FEFF 		bl	__aeabi_uldivmod
+ 327              	.LVL38:
+  50:App/bsp/driver_logic.c ****     tail = ring_size - offset;
+ 328              		.loc 1 50 5 is_stmt 1 view .LVU86
+ 329              		.loc 1 50 10 is_stmt 0 view .LVU87
+ 330 005a 099B     		ldr	r3, [sp, #36]
+ 331 005c 9B1A     		subs	r3, r3, r2
+ 332              	.LVL39:
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 8
+
+
+  51:App/bsp/driver_logic.c ****     spans->offset[0] = offset;
+ 333              		.loc 1 51 5 is_stmt 1 view .LVU88
+ 334              		.loc 1 51 22 is_stmt 0 view .LVU89
+ 335 005e 0B99     		ldr	r1, [sp, #44]
+ 336 0060 0A60     		str	r2, [r1]
+  52:App/bsp/driver_logic.c ****     spans->length[0] = (count < tail) ? count : tail;
+ 337              		.loc 1 52 5 is_stmt 1 view .LVU90
+ 338              		.loc 1 52 47 is_stmt 0 view .LVU91
+ 339 0062 AB42     		cmp	r3, r5
+ 340 0064 28BF     		it	cs
+ 341 0066 2B46     		movcs	r3, r5
+ 342              	.LVL40:
+ 343              		.loc 1 52 22 view .LVU92
+ 344 0068 8B60     		str	r3, [r1, #8]
+  53:App/bsp/driver_logic.c ****     spans->offset[1] = 0U;
+ 345              		.loc 1 53 5 is_stmt 1 view .LVU93
+ 346              		.loc 1 53 22 is_stmt 0 view .LVU94
+ 347 006a C1F80480 		str	r8, [r1, #4]
+  54:App/bsp/driver_logic.c ****     spans->length[1] = count - spans->length[0];
+ 348              		.loc 1 54 5 is_stmt 1 view .LVU95
+ 349              		.loc 1 54 30 is_stmt 0 view .LVU96
+ 350 006e EB1A     		subs	r3, r5, r3
+ 351              		.loc 1 54 22 view .LVU97
+ 352 0070 CB60     		str	r3, [r1, #12]
+  55:App/bsp/driver_logic.c ****     return true;
+ 353              		.loc 1 55 5 is_stmt 1 view .LVU98
+ 354              		.loc 1 55 12 is_stmt 0 view .LVU99
+ 355 0072 0120     		movs	r0, #1
+ 356 0074 02E0     		b	.L18
+ 357              	.LVL41:
+ 358              	.L19:
+  47:App/bsp/driver_logic.c ****     }
+ 359              		.loc 1 47 16 view .LVU100
+ 360 0076 0020     		movs	r0, #0
+ 361              	.LVL42:
+  47:App/bsp/driver_logic.c ****     }
+ 362              		.loc 1 47 16 view .LVU101
+ 363 0078 00E0     		b	.L18
+ 364              	.LVL43:
+ 365              	.L20:
+  47:App/bsp/driver_logic.c ****     }
+ 366              		.loc 1 47 16 view .LVU102
+ 367 007a 0020     		movs	r0, #0
+ 368              	.LVL44:
+ 369              	.L18:
+  56:App/bsp/driver_logic.c **** }
+ 370              		.loc 1 56 1 view .LVU103
+ 371 007c BDE8F081 		pop	{r4, r5, r6, r7, r8, pc}
+ 372              	.LVL45:
+ 373              	.L21:
+  47:App/bsp/driver_logic.c ****     }
+ 374              		.loc 1 47 16 view .LVU104
+ 375 0080 0020     		movs	r0, #0
+ 376              	.LVL46:
+  47:App/bsp/driver_logic.c ****     }
+ 377              		.loc 1 47 16 view .LVU105
+ 378 0082 FBE7     		b	.L18
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 9
+
+
+ 379              	.LVL47:
+ 380              	.L22:
+  47:App/bsp/driver_logic.c ****     }
+ 381              		.loc 1 47 16 view .LVU106
+ 382 0084 0020     		movs	r0, #0
+ 383              	.LVL48:
+  47:App/bsp/driver_logic.c ****     }
+ 384              		.loc 1 47 16 view .LVU107
+ 385 0086 F9E7     		b	.L18
+ 386              	.LVL49:
+ 387              	.L23:
+  47:App/bsp/driver_logic.c ****     }
+ 388              		.loc 1 47 16 view .LVU108
+ 389 0088 0020     		movs	r0, #0
+ 390              	.LVL50:
+  47:App/bsp/driver_logic.c ****     }
+ 391              		.loc 1 47 16 view .LVU109
+ 392 008a F7E7     		b	.L18
+ 393              	.LVL51:
+ 394              	.L24:
+  47:App/bsp/driver_logic.c ****     }
+ 395              		.loc 1 47 16 view .LVU110
+ 396 008c 0020     		movs	r0, #0
+ 397              	.LVL52:
+  47:App/bsp/driver_logic.c ****     }
+ 398              		.loc 1 47 16 view .LVU111
+ 399 008e F5E7     		b	.L18
+ 400              	.L25:
+ 401 0090 0020     		movs	r0, #0
+ 402 0092 F3E7     		b	.L18
+ 403              	.L26:
+ 404 0094 0020     		movs	r0, #0
+ 405 0096 F1E7     		b	.L18
+ 406              		.cfi_endproc
+ 407              	.LFE2:
+ 409              		.section	.text.DriverLogic_QueuePush,"ax",%progbits
+ 410              		.align	1
+ 411              		.global	DriverLogic_QueuePush
+ 412              		.syntax unified
+ 413              		.thumb
+ 414              		.thumb_func
+ 416              	DriverLogic_QueuePush:
+ 417              	.LVL53:
+ 418              	.LFB3:
+  57:App/bsp/driver_logic.c **** 
+  58:App/bsp/driver_logic.c **** driver_queue_result_t DriverLogic_QueuePush(driver_pulse_queue_t *queue,
+  59:App/bsp/driver_logic.c ****     uint64_t now, uint64_t rise, uint32_t width, uint32_t lead,
+  60:App/bsp/driver_logic.c ****     uint32_t horizon, uint64_t active_fall)
+  61:App/bsp/driver_logic.c **** {
+ 419              		.loc 1 61 1 is_stmt 1 view -0
+ 420              		.cfi_startproc
+ 421              		@ args = 32, pretend = 0, frame = 8
+ 422              		@ frame_needed = 0, uses_anonymous_args = 0
+ 423              		.loc 1 61 1 is_stmt 0 view .LVU113
+ 424 0000 2DE9F04F 		push	{r4, r5, r6, r7, r8, r9, r10, fp, lr}
+ 425              	.LCFI4:
+ 426              		.cfi_def_cfa_offset 36
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 10
+
+
+ 427              		.cfi_offset 4, -36
+ 428              		.cfi_offset 5, -32
+ 429              		.cfi_offset 6, -28
+ 430              		.cfi_offset 7, -24
+ 431              		.cfi_offset 8, -20
+ 432              		.cfi_offset 9, -16
+ 433              		.cfi_offset 10, -12
+ 434              		.cfi_offset 11, -8
+ 435              		.cfi_offset 14, -4
+ 436 0004 83B0     		sub	sp, sp, #12
+ 437              	.LCFI5:
+ 438              		.cfi_def_cfa_offset 48
+ 439 0006 0C99     		ldr	r1, [sp, #48]
+ 440 0008 0D9C     		ldr	r4, [sp, #52]
+ 441 000a 129F     		ldr	r7, [sp, #72]
+ 442 000c 139E     		ldr	r6, [sp, #76]
+  62:App/bsp/driver_logic.c ****     uint8_t position;
+ 443              		.loc 1 62 5 is_stmt 1 view .LVU114
+  63:App/bsp/driver_logic.c ****     uint8_t i;
+ 444              		.loc 1 63 5 view .LVU115
+  64:App/bsp/driver_logic.c ****     if ((rise < now) || ((rise - now) < lead)) {
+ 445              		.loc 1 64 5 view .LVU116
+ 446              		.loc 1 64 8 is_stmt 0 view .LVU117
+ 447 000e 9142     		cmp	r1, r2
+ 448 0010 74EB0305 		sbcs	r5, r4, r3
+ 449 0014 6FD3     		bcc	.L38
+ 450              		.loc 1 64 32 discriminator 1 view .LVU118
+ 451 0016 8A1A     		subs	r2, r1, r2
+ 452              	.LVL54:
+ 453              		.loc 1 64 32 discriminator 1 view .LVU119
+ 454 0018 64EB0303 		sbc	r3, r4, r3
+ 455              		.loc 1 64 39 discriminator 1 view .LVU120
+ 456 001c 4FF0000A 		mov	r10, #0
+ 457 0020 0F9D     		ldr	r5, [sp, #60]
+ 458 0022 0095     		str	r5, [sp]
+ 459              		.loc 1 64 22 discriminator 1 view .LVU121
+ 460 0024 AA42     		cmp	r2, r5
+ 461 0026 73F10005 		sbcs	r5, r3, #0
+ 462 002a 68D3     		bcc	.L39
+  65:App/bsp/driver_logic.c ****         return DRIVER_QUEUE_LATE;
+  66:App/bsp/driver_logic.c ****     }
+  67:App/bsp/driver_logic.c ****     if (((rise - now) > horizon) || (rise > UINT64_MAX - width)) {
+ 463              		.loc 1 67 5 is_stmt 1 view .LVU122
+ 464              		.loc 1 67 8 is_stmt 0 view .LVU123
+ 465 002c 109D     		ldr	r5, [sp, #64]
+ 466 002e 9542     		cmp	r5, r2
+ 467 0030 5246     		mov	r2, r10
+ 468 0032 9A41     		sbcs	r2, r2, r3
+ 469 0034 65D3     		bcc	.L40
+ 470              		.loc 1 67 56 discriminator 1 view .LVU124
+ 471 0036 D346     		mov	fp, r10
+ 472 0038 0E9B     		ldr	r3, [sp, #56]
+ 473 003a 0193     		str	r3, [sp, #4]
+ 474 003c DB43     		mvns	r3, r3
+ 475              		.loc 1 67 34 discriminator 1 view .LVU125
+ 476 003e 8B42     		cmp	r3, r1
+ 477 0040 4FF0FF33 		mov	r3, #-1
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 11
+
+
+ 478 0044 A341     		sbcs	r3, r3, r4
+ 479 0046 5ED3     		bcc	.L41
+  68:App/bsp/driver_logic.c ****         return DRIVER_QUEUE_FAR;
+  69:App/bsp/driver_logic.c ****     }
+  70:App/bsp/driver_logic.c ****     if ((active_fall != 0U) &&
+ 480              		.loc 1 70 5 is_stmt 1 view .LVU126
+ 481              		.loc 1 70 8 is_stmt 0 view .LVU127
+ 482 0048 57EA0603 		orrs	r3, r7, r6
+ 483 004c 0BD0     		beq	.L30
+ 484              		.loc 1 70 29 discriminator 1 view .LVU128
+ 485 004e 8F42     		cmp	r7, r1
+ 486 0050 76EB0403 		sbcs	r3, r6, r4
+ 487 0054 59D2     		bcs	.L42
+  71:App/bsp/driver_logic.c ****         ((rise <= active_fall) || ((rise - active_fall) < lead))) {
+ 488              		.loc 1 71 42 view .LVU129
+ 489 0056 CF1B     		subs	r7, r1, r7
+ 490 0058 64EB0606 		sbc	r6, r4, r6
+ 491              		.loc 1 71 32 view .LVU130
+ 492 005c 0F9B     		ldr	r3, [sp, #60]
+ 493 005e 9F42     		cmp	r7, r3
+ 494 0060 76F10006 		sbcs	r6, r6, #0
+ 495 0064 53D3     		bcc	.L43
+ 496              	.L30:
+  72:App/bsp/driver_logic.c ****         return DRIVER_QUEUE_CONFLICT;
+  73:App/bsp/driver_logic.c ****     }
+  74:App/bsp/driver_logic.c ****     if (queue->count >= 8U) {
+ 497              		.loc 1 74 5 is_stmt 1 view .LVU131
+ 498              		.loc 1 74 14 is_stmt 0 view .LVU132
+ 499 0066 90F840E0 		ldrb	lr, [r0, #64]	@ zero_extendqisi2
+ 500              		.loc 1 74 8 view .LVU133
+ 501 006a BEF1070F 		cmp	lr, #7
+ 502 006e 50D8     		bhi	.L44
+  75:App/bsp/driver_logic.c ****         return DRIVER_QUEUE_FULL;
+  76:App/bsp/driver_logic.c ****     }
+  77:App/bsp/driver_logic.c ****     position = queue->count;
+ 503              		.loc 1 77 14 view .LVU134
+ 504 0070 F146     		mov	r9, lr
+  78:App/bsp/driver_logic.c ****     for (i = 0U; i < queue->count; ++i) {
+ 505              		.loc 1 78 12 view .LVU135
+ 506 0072 0023     		movs	r3, #0
+ 507 0074 10E0     		b	.L31
+ 508              	.LVL55:
+ 509              	.L32:
+ 510              	.LBB2:
+  79:App/bsp/driver_logic.c ****         uint64_t existing = queue->ticks[i];
+  80:App/bsp/driver_logic.c ****         uint64_t distance = (rise > existing) ? rise - existing : existing - rise;
+ 511              		.loc 1 80 65 discriminator 2 view .LVU136
+ 512 0076 B2EB0108 		subs	r8, r2, r1
+ 513 007a 65EB040C 		sbc	ip, r5, r4
+ 514              	.L33:
+ 515              	.LVL56:
+  81:App/bsp/driver_logic.c ****         if (distance < ((uint64_t)width + lead)) {
+ 516              		.loc 1 81 9 is_stmt 1 discriminator 4 view .LVU137
+ 517              		.loc 1 81 41 is_stmt 0 discriminator 4 view .LVU138
+ 518 007e 009E     		ldr	r6, [sp]
+ 519 0080 019F     		ldr	r7, [sp, #4]
+ 520 0082 F719     		adds	r7, r6, r7
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 12
+
+
+ 521 0084 4AEB0B06 		adc	r6, r10, fp
+ 522              		.loc 1 81 12 discriminator 4 view .LVU139
+ 523 0088 B845     		cmp	r8, r7
+ 524 008a 7CEB0606 		sbcs	r6, ip, r6
+ 525 008e 42D3     		bcc	.L45
+  82:App/bsp/driver_logic.c ****             return DRIVER_QUEUE_CONFLICT;
+  83:App/bsp/driver_logic.c ****         }
+  84:App/bsp/driver_logic.c ****         if ((position == queue->count) && (rise < existing)) {
+ 526              		.loc 1 84 9 is_stmt 1 view .LVU140
+ 527              		.loc 1 84 12 is_stmt 0 view .LVU141
+ 528 0090 CE45     		cmp	lr, r9
+ 529 0092 11D0     		beq	.L48
+ 530              	.LVL57:
+ 531              	.L34:
+ 532              		.loc 1 84 12 view .LVU142
+ 533              	.LBE2:
+  78:App/bsp/driver_logic.c ****         uint64_t existing = queue->ticks[i];
+ 534              		.loc 1 78 36 is_stmt 1 discriminator 2 view .LVU143
+ 535 0094 0133     		adds	r3, r3, #1
+ 536              	.LVL58:
+  78:App/bsp/driver_logic.c ****         uint64_t existing = queue->ticks[i];
+ 537              		.loc 1 78 36 is_stmt 0 discriminator 2 view .LVU144
+ 538 0096 DBB2     		uxtb	r3, r3
+ 539              	.LVL59:
+ 540              	.L31:
+  78:App/bsp/driver_logic.c ****         uint64_t existing = queue->ticks[i];
+ 541              		.loc 1 78 20 is_stmt 1 discriminator 1 view .LVU145
+ 542 0098 9E45     		cmp	lr, r3
+ 543 009a 13D9     		bls	.L49
+ 544              	.LBB3:
+  79:App/bsp/driver_logic.c ****         uint64_t distance = (rise > existing) ? rise - existing : existing - rise;
+ 545              		.loc 1 79 9 view .LVU146
+  79:App/bsp/driver_logic.c ****         uint64_t distance = (rise > existing) ? rise - existing : existing - rise;
+ 546              		.loc 1 79 18 is_stmt 0 view .LVU147
+ 547 009c 00EBC305 		add	r5, r0, r3, lsl #3
+ 548 00a0 50F83320 		ldr	r2, [r0, r3, lsl #3]
+ 549 00a4 6D68     		ldr	r5, [r5, #4]
+ 550              	.LVL60:
+  80:App/bsp/driver_logic.c ****         if (distance < ((uint64_t)width + lead)) {
+ 551              		.loc 1 80 9 is_stmt 1 view .LVU148
+  80:App/bsp/driver_logic.c ****         if (distance < ((uint64_t)width + lead)) {
+ 552              		.loc 1 80 65 is_stmt 0 view .LVU149
+ 553 00a6 8A42     		cmp	r2, r1
+ 554 00a8 75EB0406 		sbcs	r6, r5, r4
+ 555 00ac E3D2     		bcs	.L32
+  80:App/bsp/driver_logic.c ****         if (distance < ((uint64_t)width + lead)) {
+ 556              		.loc 1 80 65 discriminator 1 view .LVU150
+ 557 00ae B1EB0208 		subs	r8, r1, r2
+ 558 00b2 64EB050C 		sbc	ip, r4, r5
+ 559 00b6 E2E7     		b	.L33
+ 560              	.LVL61:
+ 561              	.L48:
+ 562              		.loc 1 84 40 discriminator 1 view .LVU151
+ 563 00b8 9142     		cmp	r1, r2
+ 564 00ba 74EB0505 		sbcs	r5, r4, r5
+ 565              	.LVL62:
+ 566              		.loc 1 84 40 discriminator 1 view .LVU152
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 13
+
+
+ 567 00be E9D2     		bcs	.L34
+  85:App/bsp/driver_logic.c ****             position = i;
+ 568              		.loc 1 85 22 view .LVU153
+ 569 00c0 9946     		mov	r9, r3
+ 570              	.LVL63:
+ 571              		.loc 1 85 22 view .LVU154
+ 572 00c2 E7E7     		b	.L34
+ 573              	.LVL64:
+ 574              	.L49:
+ 575              		.loc 1 85 22 view .LVU155
+ 576              	.LBE3:
+  86:App/bsp/driver_logic.c ****         }
+  87:App/bsp/driver_logic.c ****     }
+  88:App/bsp/driver_logic.c ****     for (i = queue->count; i > position; --i) {
+ 577              		.loc 1 88 12 view .LVU156
+ 578 00c4 7346     		mov	r3, lr
+ 579              	.LVL65:
+ 580              		.loc 1 88 12 view .LVU157
+ 581 00c6 09E0     		b	.L36
+ 582              	.LVL66:
+ 583              	.L37:
+  89:App/bsp/driver_logic.c ****         queue->ticks[i] = queue->ticks[i - 1U];
+ 584              		.loc 1 89 9 is_stmt 1 discriminator 3 view .LVU158
+ 585              		.loc 1 89 42 is_stmt 0 discriminator 3 view .LVU159
+ 586 00c8 5A1E     		subs	r2, r3, #1
+ 587              		.loc 1 89 39 discriminator 3 view .LVU160
+ 588 00ca 00EBC205 		add	r5, r0, r2, lsl #3
+ 589 00ce D5E90067 		ldrd	r6, [r5]
+ 590              		.loc 1 89 25 discriminator 3 view .LVU161
+ 591 00d2 00EBC303 		add	r3, r0, r3, lsl #3
+ 592              	.LVL67:
+ 593              		.loc 1 89 25 discriminator 3 view .LVU162
+ 594 00d6 C3E90067 		strd	r6, [r3]
+  88:App/bsp/driver_logic.c ****         queue->ticks[i] = queue->ticks[i - 1U];
+ 595              		.loc 1 88 42 is_stmt 1 discriminator 3 view .LVU163
+ 596 00da D3B2     		uxtb	r3, r2
+ 597              	.LVL68:
+ 598              	.L36:
+  88:App/bsp/driver_logic.c ****         queue->ticks[i] = queue->ticks[i - 1U];
+ 599              		.loc 1 88 30 discriminator 1 view .LVU164
+ 600 00dc 9945     		cmp	r9, r3
+ 601 00de F3D3     		bcc	.L37
+  90:App/bsp/driver_logic.c ****     }
+  91:App/bsp/driver_logic.c ****     queue->ticks[position] = rise;
+ 602              		.loc 1 91 5 view .LVU165
+ 603              		.loc 1 91 28 is_stmt 0 view .LVU166
+ 604 00e0 00EBC903 		add	r3, r0, r9, lsl #3
+ 605              	.LVL69:
+ 606              		.loc 1 91 28 view .LVU167
+ 607 00e4 40F83910 		str	r1, [r0, r9, lsl #3]
+ 608 00e8 5C60     		str	r4, [r3, #4]
+  92:App/bsp/driver_logic.c ****     ++queue->count;
+ 609              		.loc 1 92 5 is_stmt 1 view .LVU168
+ 610 00ea 0EF1010E 		add	lr, lr, #1
+ 611 00ee 80F840E0 		strb	lr, [r0, #64]
+  93:App/bsp/driver_logic.c ****     return DRIVER_QUEUE_OK;
+ 612              		.loc 1 93 5 view .LVU169
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 14
+
+
+ 613              		.loc 1 93 12 is_stmt 0 view .LVU170
+ 614 00f2 0020     		movs	r0, #0
+ 615              	.LVL70:
+ 616              		.loc 1 93 12 view .LVU171
+ 617 00f4 00E0     		b	.L29
+ 618              	.LVL71:
+ 619              	.L38:
+  65:App/bsp/driver_logic.c ****     }
+ 620              		.loc 1 65 16 view .LVU172
+ 621 00f6 0120     		movs	r0, #1
+ 622              	.LVL72:
+ 623              	.L29:
+  94:App/bsp/driver_logic.c **** }
+ 624              		.loc 1 94 1 view .LVU173
+ 625 00f8 03B0     		add	sp, sp, #12
+ 626              	.LCFI6:
+ 627              		.cfi_remember_state
+ 628              		.cfi_def_cfa_offset 36
+ 629              		@ sp needed
+ 630 00fa BDE8F08F 		pop	{r4, r5, r6, r7, r8, r9, r10, fp, pc}
+ 631              	.LVL73:
+ 632              	.L39:
+ 633              	.LCFI7:
+ 634              		.cfi_restore_state
+  65:App/bsp/driver_logic.c ****     }
+ 635              		.loc 1 65 16 view .LVU174
+ 636 00fe 0120     		movs	r0, #1
+ 637              	.LVL74:
+  65:App/bsp/driver_logic.c ****     }
+ 638              		.loc 1 65 16 view .LVU175
+ 639 0100 FAE7     		b	.L29
+ 640              	.LVL75:
+ 641              	.L40:
+  68:App/bsp/driver_logic.c ****     }
+ 642              		.loc 1 68 16 view .LVU176
+ 643 0102 0220     		movs	r0, #2
+ 644              	.LVL76:
+  68:App/bsp/driver_logic.c ****     }
+ 645              		.loc 1 68 16 view .LVU177
+ 646 0104 F8E7     		b	.L29
+ 647              	.LVL77:
+ 648              	.L41:
+  68:App/bsp/driver_logic.c ****     }
+ 649              		.loc 1 68 16 view .LVU178
+ 650 0106 0220     		movs	r0, #2
+ 651              	.LVL78:
+  68:App/bsp/driver_logic.c ****     }
+ 652              		.loc 1 68 16 view .LVU179
+ 653 0108 F6E7     		b	.L29
+ 654              	.LVL79:
+ 655              	.L42:
+  72:App/bsp/driver_logic.c ****     }
+ 656              		.loc 1 72 16 view .LVU180
+ 657 010a 0420     		movs	r0, #4
+ 658              	.LVL80:
+  72:App/bsp/driver_logic.c ****     }
+ 659              		.loc 1 72 16 view .LVU181
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 15
+
+
+ 660 010c F4E7     		b	.L29
+ 661              	.LVL81:
+ 662              	.L43:
+  72:App/bsp/driver_logic.c ****     }
+ 663              		.loc 1 72 16 view .LVU182
+ 664 010e 0420     		movs	r0, #4
+ 665              	.LVL82:
+  72:App/bsp/driver_logic.c ****     }
+ 666              		.loc 1 72 16 view .LVU183
+ 667 0110 F2E7     		b	.L29
+ 668              	.LVL83:
+ 669              	.L44:
+  75:App/bsp/driver_logic.c ****     }
+ 670              		.loc 1 75 16 view .LVU184
+ 671 0112 0320     		movs	r0, #3
+ 672              	.LVL84:
+  75:App/bsp/driver_logic.c ****     }
+ 673              		.loc 1 75 16 view .LVU185
+ 674 0114 F0E7     		b	.L29
+ 675              	.LVL85:
+ 676              	.L45:
+ 677              	.LBB4:
+  82:App/bsp/driver_logic.c ****         }
+ 678              		.loc 1 82 20 view .LVU186
+ 679 0116 0420     		movs	r0, #4
+ 680              	.LVL86:
+  82:App/bsp/driver_logic.c ****         }
+ 681              		.loc 1 82 20 view .LVU187
+ 682 0118 EEE7     		b	.L29
+ 683              	.LBE4:
+ 684              		.cfi_endproc
+ 685              	.LFE3:
+ 687              		.section	.text.DriverLogic_QueuePop,"ax",%progbits
+ 688              		.align	1
+ 689              		.global	DriverLogic_QueuePop
+ 690              		.syntax unified
+ 691              		.thumb
+ 692              		.thumb_func
+ 694              	DriverLogic_QueuePop:
+ 695              	.LVL87:
+ 696              	.LFB4:
+  95:App/bsp/driver_logic.c **** 
+  96:App/bsp/driver_logic.c **** bool DriverLogic_QueuePop(driver_pulse_queue_t *queue, uint64_t *rise)
+  97:App/bsp/driver_logic.c **** {
+ 697              		.loc 1 97 1 is_stmt 1 view -0
+ 698              		.cfi_startproc
+ 699              		@ args = 0, pretend = 0, frame = 0
+ 700              		@ frame_needed = 0, uses_anonymous_args = 0
+ 701              		@ link register save eliminated.
+  98:App/bsp/driver_logic.c ****     uint8_t i;
+ 702              		.loc 1 98 5 view .LVU189
+  99:App/bsp/driver_logic.c ****     if (queue->count == 0U) {
+ 703              		.loc 1 99 5 view .LVU190
+ 704              		.loc 1 99 14 is_stmt 0 view .LVU191
+ 705 0000 90F84030 		ldrb	r3, [r0, #64]	@ zero_extendqisi2
+ 706              		.loc 1 99 8 view .LVU192
+ 707 0004 CBB1     		cbz	r3, .L54
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 16
+
+
+ 100:App/bsp/driver_logic.c ****         return false;
+ 101:App/bsp/driver_logic.c ****     }
+ 102:App/bsp/driver_logic.c ****     *rise = queue->ticks[0];
+ 708              		.loc 1 102 5 is_stmt 1 view .LVU193
+ 709              		.loc 1 102 25 is_stmt 0 view .LVU194
+ 710 0006 D0E90023 		ldrd	r2, [r0]
+ 711              		.loc 1 102 11 view .LVU195
+ 712 000a C1E90023 		strd	r2, [r1]
+ 103:App/bsp/driver_logic.c ****     --queue->count;
+ 713              		.loc 1 103 5 is_stmt 1 view .LVU196
+ 714              		.loc 1 103 12 is_stmt 0 view .LVU197
+ 715 000e 90F84010 		ldrb	r1, [r0, #64]	@ zero_extendqisi2
+ 716              	.LVL88:
+ 717              		.loc 1 103 5 view .LVU198
+ 718 0012 0139     		subs	r1, r1, #1
+ 719 0014 C9B2     		uxtb	r1, r1
+ 720 0016 80F84010 		strb	r1, [r0, #64]
+ 104:App/bsp/driver_logic.c ****     for (i = 0U; i < queue->count; ++i) {
+ 721              		.loc 1 104 5 is_stmt 1 view .LVU199
+ 722              	.LVL89:
+ 723              		.loc 1 104 12 is_stmt 0 view .LVU200
+ 724 001a 0023     		movs	r3, #0
+ 725              		.loc 1 104 5 view .LVU201
+ 726 001c 09E0     		b	.L52
+ 727              	.LVL90:
+ 728              	.L53:
+ 105:App/bsp/driver_logic.c ****         queue->ticks[i] = queue->ticks[i + 1U];
+ 729              		.loc 1 105 9 is_stmt 1 discriminator 3 view .LVU202
+ 730              		.loc 1 105 42 is_stmt 0 discriminator 3 view .LVU203
+ 731 001e 5A1C     		adds	r2, r3, #1
+ 732              		.loc 1 105 39 discriminator 3 view .LVU204
+ 733 0020 00EBC20C 		add	ip, r0, r2, lsl #3
+ 734 0024 9CED007B 		vldr.64	d7, [ip]	@ int
+ 735              		.loc 1 105 25 discriminator 3 view .LVU205
+ 736 0028 00EBC303 		add	r3, r0, r3, lsl #3
+ 737              	.LVL91:
+ 738              		.loc 1 105 25 discriminator 3 view .LVU206
+ 739 002c 83ED007B 		vstr.64	d7, [r3]	@ int
+ 104:App/bsp/driver_logic.c ****     for (i = 0U; i < queue->count; ++i) {
+ 740              		.loc 1 104 36 is_stmt 1 discriminator 3 view .LVU207
+ 741 0030 D3B2     		uxtb	r3, r2
+ 742              	.LVL92:
+ 743              	.L52:
+ 104:App/bsp/driver_logic.c ****     for (i = 0U; i < queue->count; ++i) {
+ 744              		.loc 1 104 20 discriminator 1 view .LVU208
+ 745 0032 9942     		cmp	r1, r3
+ 746 0034 F3D8     		bhi	.L53
+ 106:App/bsp/driver_logic.c ****     }
+ 107:App/bsp/driver_logic.c ****     return true;
+ 747              		.loc 1 107 12 is_stmt 0 view .LVU209
+ 748 0036 0120     		movs	r0, #1
+ 749              	.LVL93:
+ 750              		.loc 1 107 12 view .LVU210
+ 751 0038 7047     		bx	lr
+ 752              	.LVL94:
+ 753              	.L54:
+ 100:App/bsp/driver_logic.c ****     }
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 17
+
+
+ 754              		.loc 1 100 16 view .LVU211
+ 755 003a 0020     		movs	r0, #0
+ 756              	.LVL95:
+ 108:App/bsp/driver_logic.c **** }
+ 757              		.loc 1 108 1 view .LVU212
+ 758 003c 7047     		bx	lr
+ 759              		.cfi_endproc
+ 760              	.LFE4:
+ 762              		.section	.text.DriverLogic_Isqrt,"ax",%progbits
+ 763              		.align	1
+ 764              		.global	DriverLogic_Isqrt
+ 765              		.syntax unified
+ 766              		.thumb
+ 767              		.thumb_func
+ 769              	DriverLogic_Isqrt:
+ 770              	.LVL96:
+ 771              	.LFB5:
+ 109:App/bsp/driver_logic.c **** 
+ 110:App/bsp/driver_logic.c **** uint32_t DriverLogic_Isqrt(uint32_t value)
+ 111:App/bsp/driver_logic.c **** {
+ 772              		.loc 1 111 1 is_stmt 1 view -0
+ 773              		.cfi_startproc
+ 774              		@ args = 0, pretend = 0, frame = 0
+ 775              		@ frame_needed = 0, uses_anonymous_args = 0
+ 776              		@ link register save eliminated.
+ 777              		.loc 1 111 1 is_stmt 0 view .LVU214
+ 778 0000 0146     		mov	r1, r0
+ 112:App/bsp/driver_logic.c ****     uint32_t result = 0U;
+ 779              		.loc 1 112 5 is_stmt 1 view .LVU215
+ 780              	.LVL97:
+ 113:App/bsp/driver_logic.c ****     uint32_t bit = 1UL << 30;
+ 781              		.loc 1 113 5 view .LVU216
+ 114:App/bsp/driver_logic.c ****     while (bit != 0U) {
+ 782              		.loc 1 114 5 view .LVU217
+ 113:App/bsp/driver_logic.c ****     uint32_t bit = 1UL << 30;
+ 783              		.loc 1 113 14 is_stmt 0 view .LVU218
+ 784 0002 4FF08043 		mov	r3, #1073741824
+ 112:App/bsp/driver_logic.c ****     uint32_t result = 0U;
+ 785              		.loc 1 112 14 view .LVU219
+ 786 0006 0020     		movs	r0, #0
+ 787              	.LVL98:
+ 788              		.loc 1 114 11 view .LVU220
+ 789 0008 01E0     		b	.L56
+ 790              	.LVL99:
+ 791              	.L57:
+ 115:App/bsp/driver_logic.c ****         if (value >= result + bit) {
+ 116:App/bsp/driver_logic.c ****             value -= result + bit;
+ 117:App/bsp/driver_logic.c ****             result = (result >> 1) + bit;
+ 118:App/bsp/driver_logic.c ****         } else {
+ 119:App/bsp/driver_logic.c ****             result >>= 1;
+ 792              		.loc 1 119 13 is_stmt 1 view .LVU221
+ 793              		.loc 1 119 20 is_stmt 0 view .LVU222
+ 794 000a 4008     		lsrs	r0, r0, #1
+ 795              	.LVL100:
+ 796              	.L58:
+ 120:App/bsp/driver_logic.c ****         }
+ 121:App/bsp/driver_logic.c ****         bit >>= 2;
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 18
+
+
+ 797              		.loc 1 121 9 is_stmt 1 view .LVU223
+ 798              		.loc 1 121 13 is_stmt 0 view .LVU224
+ 799 000c 9B08     		lsrs	r3, r3, #2
+ 800              	.LVL101:
+ 801              	.L56:
+ 114:App/bsp/driver_logic.c ****         if (value >= result + bit) {
+ 802              		.loc 1 114 16 is_stmt 1 view .LVU225
+ 803 000e 33B1     		cbz	r3, .L60
+ 115:App/bsp/driver_logic.c ****         if (value >= result + bit) {
+ 804              		.loc 1 115 9 view .LVU226
+ 115:App/bsp/driver_logic.c ****         if (value >= result + bit) {
+ 805              		.loc 1 115 29 is_stmt 0 view .LVU227
+ 806 0010 C218     		adds	r2, r0, r3
+ 115:App/bsp/driver_logic.c ****         if (value >= result + bit) {
+ 807              		.loc 1 115 12 view .LVU228
+ 808 0012 8A42     		cmp	r2, r1
+ 809 0014 F9D8     		bhi	.L57
+ 116:App/bsp/driver_logic.c ****             result = (result >> 1) + bit;
+ 810              		.loc 1 116 13 is_stmt 1 view .LVU229
+ 116:App/bsp/driver_logic.c ****             result = (result >> 1) + bit;
+ 811              		.loc 1 116 19 is_stmt 0 view .LVU230
+ 812 0016 891A     		subs	r1, r1, r2
+ 813              	.LVL102:
+ 117:App/bsp/driver_logic.c ****         } else {
+ 814              		.loc 1 117 13 is_stmt 1 view .LVU231
+ 117:App/bsp/driver_logic.c ****         } else {
+ 815              		.loc 1 117 20 is_stmt 0 view .LVU232
+ 816 0018 03EB5000 		add	r0, r3, r0, lsr #1
+ 817              	.LVL103:
+ 117:App/bsp/driver_logic.c ****         } else {
+ 818              		.loc 1 117 20 view .LVU233
+ 819 001c F6E7     		b	.L58
+ 820              	.L60:
+ 122:App/bsp/driver_logic.c ****     }
+ 123:App/bsp/driver_logic.c ****     return result;
+ 821              		.loc 1 123 5 is_stmt 1 view .LVU234
+ 124:App/bsp/driver_logic.c **** }
+ 822              		.loc 1 124 1 is_stmt 0 view .LVU235
+ 823 001e 7047     		bx	lr
+ 824              		.cfi_endproc
+ 825              	.LFE5:
+ 827              		.text
+ 828              	.Letext0:
+ 829              		.file 2 "e:\\programfile\\msys2\\mingw64\\arm-none-eabi\\include\\machine\\_default_types.h"
+ 830              		.file 3 "e:\\programfile\\msys2\\mingw64\\arm-none-eabi\\include\\sys\\_stdint.h"
+ 831              		.file 4 "App/bsp/driver_logic.h"
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s 			page 19
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 driver_logic.c
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s:21     .text.DriverLogic_ClockCompose:00000000 $t
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s:27     .text.DriverLogic_ClockCompose:00000000 DriverLogic_ClockCompose
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s:94     .text.DriverLogic_Advance:00000000 $t
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s:100    .text.DriverLogic_Advance:00000000 DriverLogic_Advance
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s:250    .text.DriverLogic_Window:00000000 $t
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s:256    .text.DriverLogic_Window:00000000 DriverLogic_Window
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s:410    .text.DriverLogic_QueuePush:00000000 $t
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s:416    .text.DriverLogic_QueuePush:00000000 DriverLogic_QueuePush
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s:688    .text.DriverLogic_QueuePop:00000000 $t
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s:694    .text.DriverLogic_QueuePop:00000000 DriverLogic_QueuePop
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s:763    .text.DriverLogic_Isqrt:00000000 $t
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccLgVKfm.s:769    .text.DriverLogic_Isqrt:00000000 DriverLogic_Isqrt
+
+UNDEFINED SYMBOLS
+__aeabi_uldivmod

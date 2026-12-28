@@ -1,0 +1,2489 @@
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.arch armv7e-m
+   3              		.fpu fpv4-sp-d16
+   4              		.eabi_attribute 27, 1
+   5              		.eabi_attribute 28, 1
+   6              		.eabi_attribute 20, 1
+   7              		.eabi_attribute 21, 1
+   8              		.eabi_attribute 23, 3
+   9              		.eabi_attribute 24, 1
+  10              		.eabi_attribute 25, 1
+  11              		.eabi_attribute 26, 1
+  12              		.eabi_attribute 30, 1
+  13              		.eabi_attribute 34, 1
+  14              		.eabi_attribute 18, 4
+  15              		.file	"stm32l4xx_hal_opamp.c"
+  16              		.text
+  17              	.Ltext0:
+  18              		.cfi_sections	.debug_frame
+  19              		.file 1 "Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c"
+  20              		.section	.text.HAL_OPAMP_MspInit,"ax",%progbits
+  21              		.align	1
+  22              		.weak	HAL_OPAMP_MspInit
+  23              		.syntax unified
+  24              		.thumb
+  25              		.thumb_func
+  27              	HAL_OPAMP_MspInit:
+  28              	.LVL0:
+  29              	.LFB418:
+   1:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /**
+   2:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   ******************************************************************************
+   3:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @file    stm32l4xx_hal_opamp.c
+   4:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @author  MCD Application Team
+   5:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @brief   OPAMP HAL module driver.
+   6:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *          This file provides firmware functions to manage the following
+   7:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *          functionalities of the operational amplifier(s) peripheral:
+   8:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *           + Initialization and de-initialization functions
+   9:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *           + IO operation functions
+  10:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *           + Peripheral Control functions
+  11:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *           + Peripheral State functions
+  12:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *
+  13:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   ******************************************************************************
+  14:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @attention
+  15:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *
+  16:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * Copyright (c) 2017 STMicroelectronics.
+  17:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * All rights reserved.
+  18:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *
+  19:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * This software is licensed under terms that can be found in the LICENSE file
+  20:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * in the root directory of this software component.
+  21:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * If no LICENSE file comes with this software, it is provided AS-IS.
+  22:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *
+  23:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   ******************************************************************************
+  24:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   @verbatim
+  25:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** ================================================================================
+  26:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****           ##### OPAMP Peripheral Features #####
+  27:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** ================================================================================
+  28:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  29:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   [..] The device integrates 1 or 2 operational amplifiers OPAMP1 & OPAMP2
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 2
+
+
+  30:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  31:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (#) The OPAMP(s) provide(s) several exclusive running modes.
+  32:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (++) 1 OPAMP: STM32L412xx STM32L422xx STM32L431xx STM32L432xx STM32L433xx STM32L442xx STM32L
+  33:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (++) 2 OPAMP: STM32L471xx STM32L475xx STM32L476xx STM32L485xx STM32L486xx
+  34:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  35:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (#) The OPAMP(s) provide(s) several exclusive running modes.
+  36:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (++) Standalone mode
+  37:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (++) Programmable Gain Amplifier (PGA) mode (Resistor feedback output)
+  38:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (++) Follower mode
+  39:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  40:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (#) All OPAMP (same for all OPAMPs) can operate in
+  41:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (++) Either Low range (VDDA < 2.4V) power supply
+  42:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (++) Or High range (VDDA > 2.4V) power supply
+  43:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  44:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (#) Each OPAMP(s) can be configured in normal and low power mode.
+  45:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  46:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (#) The OPAMP(s) provide(s) calibration capabilities.
+  47:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (++) Calibration aims at correcting some offset for running mode.
+  48:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (++) The OPAMP uses either factory calibration settings OR user defined
+  49:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****            calibration (trimming) settings (i.e. trimming mode).
+  50:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (++) The user defined settings can be figured out using self calibration
+  51:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****            handled by HAL_OPAMP_SelfCalibrate, HAL_OPAMPEx_SelfCalibrateAll
+  52:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (++) HAL_OPAMP_SelfCalibrate:
+  53:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (+++) Runs automatically the calibration.
+  54:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (+++) Enables the user trimming mode
+  55:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (+++) Updates the init structure with trimming values with fresh calibration
+  56:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****             results.
+  57:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****             The user may store the calibration results for larger
+  58:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****             (ex monitoring the trimming as a function of temperature
+  59:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****             for instance)
+  60:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (+++) HAL_OPAMPEx_SelfCalibrateAll
+  61:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****             runs calibration of all OPAMPs in parallel to save search time.
+  62:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  63:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (#) Running mode: Standalone mode
+  64:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (++) Gain is set externally (gain depends on external loads).
+  65:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (++) Follower mode also possible externally by connecting the inverting input to
+  66:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****            the output.
+  67:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  68:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (#) Running mode: Follower mode
+  69:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (++) No Inverting Input is connected.
+  70:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  71:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (#) Running mode: Programmable Gain Amplifier (PGA) mode
+  72:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****            (Resistor feedback output)
+  73:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (++) The OPAMP(s) output(s) can be internally connected to resistor feedback
+  74:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****            output.
+  75:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (++) OPAMP gain is either 2, 4, 8 or 16.
+  76:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  77:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (#) The OPAMPs inverting input can be selected according to the Reference Manual
+  78:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****            "OPAMP function description" chapter.
+  79:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  80:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (#) The OPAMPs non inverting input can be selected according to the Reference Manual
+  81:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****            "OPAMP function description" chapter.
+  82:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  83:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  84:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****             ##### How to use this driver #####
+  85:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** ================================================================================
+  86:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   [..]
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 3
+
+
+  87:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  88:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     *** Power supply range ***
+  89:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     ============================================
+  90:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     [..] To run in low power mode:
+  91:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  92:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (#) Configure the OPAMP using HAL_OPAMP_Init() function:
+  93:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (++) Select OPAMP_POWERSUPPLY_LOW (VDDA lower than 2.4V)
+  94:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (++) Otherwise select OPAMP_POWERSUPPLY_HIGH (VDDA higher than 2.4V)
+  95:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  96:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     *** Low / normal power mode ***
+  97:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     ============================================
+  98:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     [..] To run in low power mode:
+  99:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 100:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (#) Configure the OPAMP using HAL_OPAMP_Init() function:
+ 101:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (++) Select OPAMP_POWERMODE_LOWPOWER
+ 102:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (++) Otherwise select OPAMP_POWERMODE_NORMALPOWER
+ 103:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 104:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     *** Calibration ***
+ 105:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     ============================================
+ 106:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     [..] To run the OPAMP calibration self calibration:
+ 107:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 108:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (#) Start calibration using HAL_OPAMP_SelfCalibrate.
+ 109:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****            Store the calibration results.
+ 110:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 111:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     *** Running mode ***
+ 112:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     ============================================
+ 113:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 114:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     [..] To use the OPAMP, perform the following steps:
+ 115:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 116:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (#) Fill in the HAL_OPAMP_MspInit() to
+ 117:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (++) Enable the OPAMP Peripheral clock using macro __HAL_RCC_OPAMP_CLK_ENABLE()
+ 118:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (++) Configure the OPAMP input AND output in analog mode using
+ 119:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****            HAL_GPIO_Init() to map the OPAMP output to the GPIO pin.
+ 120:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 121:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (#) Registrate Callbacks
+ 122:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (++) The compilation define  USE_HAL_OPAMP_REGISTER_CALLBACKS when set to 1
+ 123:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****            allows the user to configure dynamically the driver callbacks.
+ 124:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 125:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (++) Use Functions HAL_OPAMP_RegisterCallback() to register a user callback,
+ 126:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****            it allows to register following callbacks:
+ 127:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (+++) MspInitCallback         : OPAMP MspInit.
+ 128:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (+++) MspDeInitCallback       : OPAMP MspFeInit.
+ 129:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****            This function takes as parameters the HAL peripheral handle, the Callback ID
+ 130:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****            and a pointer to the user callback function.
+ 131:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 132:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (++) Use function HAL_OPAMP_UnRegisterCallback() to reset a callback to the default
+ 133:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****            weak (overridden) function. It allows to reset following callbacks:
+ 134:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (+++) MspInitCallback         : OPAMP MspInit.
+ 135:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (+++) MspDeInitCallback       : OPAMP MspdeInit.
+ 136:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (+++) All Callbacks
+ 137:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 138:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (#) Configure the OPAMP using HAL_OPAMP_Init() function:
+ 139:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (++) Select the mode
+ 140:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (++) Select the inverting input
+ 141:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (++) Select the non-inverting input
+ 142:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (++) If PGA mode is enabled, Select if inverting input is connected.
+ 143:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (++) Select either factory or user defined trimming mode.
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 4
+
+
+ 144:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (++) If the user-defined trimming mode is enabled, select PMOS & NMOS trimming values
+ 145:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****           (typically values set by HAL_OPAMP_SelfCalibrate function).
+ 146:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 147:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (#) Enable the OPAMP using HAL_OPAMP_Start() function.
+ 148:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 149:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (#) Disable the OPAMP using HAL_OPAMP_Stop() function.
+ 150:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 151:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (#) Lock the OPAMP in running mode using HAL_OPAMP_Lock() function.
+ 152:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****           Caution: On STM32L4, HAL OPAMP lock is software lock only (not
+ 153:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****           hardware lock as on some other STM32 devices)
+ 154:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 155:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (#) If needed, unlock the OPAMP using HAL_OPAMPEx_Unlock() function.
+ 156:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 157:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     *** Running mode: change of configuration while OPAMP ON  ***
+ 158:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     ============================================
+ 159:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     [..] To Re-configure OPAMP when OPAMP is ON (change on the fly)
+ 160:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (#) If needed, fill in the HAL_OPAMP_MspInit()
+ 161:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (++) This is the case for instance if you wish to use new OPAMP I/O
+ 162:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 163:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (#) Configure the OPAMP using HAL_OPAMP_Init() function:
+ 164:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (++) As in configure case, select first the parameters you wish to modify.
+ 165:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 166:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       (#) Change from low power mode to normal power mode (& vice versa) requires
+ 167:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****           first HAL_OPAMP_DeInit() (force OPAMP OFF) and then HAL_OPAMP_Init().
+ 168:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****           In other words, of OPAMP is ON, HAL_OPAMP_Init can NOT change power mode
+ 169:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****           alone.
+ 170:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 171:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   @endverbatim
+ 172:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   ******************************************************************************
+ 173:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 174:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       Table 1.  OPAMPs inverting/non-inverting inputs for the STM32L4 devices:
+ 175:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       +------------------------------------------------------------------------|
+ 176:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       |                 |         | OPAMP1               | OPAMP2              |
+ 177:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       |-----------------|---------|----------------------|---------------------|
+ 178:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       | Inverting Input | VM_SEL  |                      |                     |
+ 179:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       |                 |         |  IO0-> PA1           | IO0-> PA7           |
+ 180:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       |                 |         |  LOW LEAKAGE IO (2)  | LOW LEAKAGE IO (2)  |
+ 181:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       |                 |         |  Not connected       | Not connected       |
+ 182:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       | (1)             |         |    PGA mode only     |   PGA mode only     |
+ 183:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       |-----------------|---------|----------------------|---------------------|
+ 184:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       |  Non Inverting  | VP_SEL  |                      |                     |
+ 185:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       |                 |         |  IO0-> PA0 (GPIO)    | IO0-> PA6  (GPIO)   |
+ 186:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       |    Input        |         |  DAC1_OUT1 internal  | DAC1_OUT2 internal  |
+ 187:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       +------------------------------------------------------------------------|
+ 188:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (1): NA in follower mode.
+ 189:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (2): Available on some package only (ex. BGA132).
+ 190:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 191:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 192:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       Table 2.  OPAMPs outputs for the STM32L4 devices:
+ 193:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 194:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       +-------------------------------------------------------------------------
+ 195:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       |                 |        | OPAMP1                | OPAMP2              |
+ 196:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       |-----------------|--------|-----------------------|---------------------|
+ 197:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       | Output          |  VOUT  |  PA3                  |  PB0                |
+ 198:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       |                 |        |  & (1) ADC12_IN if    | & (1) ADC12_IN if   |
+ 199:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       |                 |        |  connected internally | connected internally|
+ 200:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       |-----------------|--------|-----------------------|---------------------|
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 5
+
+
+ 201:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****        (1): ADC1 or ADC2 shall select IN15.
+ 202:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 203:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 204:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 205:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /* Includes ------------------------------------------------------------------*/
+ 206:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #include "stm32l4xx_hal.h"
+ 207:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 208:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /** @addtogroup STM32L4xx_HAL_Driver
+ 209:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @{
+ 210:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 211:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 212:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /** @defgroup OPAMP OPAMP
+ 213:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @brief OPAMP module driver
+ 214:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @{
+ 215:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 216:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 217:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #ifdef HAL_OPAMP_MODULE_ENABLED
+ 218:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 219:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /* Private types -------------------------------------------------------------*/
+ 220:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /* Private variables ---------------------------------------------------------*/
+ 221:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /* Private constants ---------------------------------------------------------*/
+ 222:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /** @addtogroup OPAMP_Private_Constants
+ 223:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @{
+ 224:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 225:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 226:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /* CSR register reset value */
+ 227:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #define OPAMP_CSR_RESET_VALUE             ((uint32_t)0x00000000)
+ 228:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 229:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #define OPAMP_CSR_RESET_BITS    (OPAMP_CSR_OPAMPxEN | OPAMP_CSR_OPALPM | OPAMP_CSR_OPAMODE \
+ 230:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                | OPAMP_CSR_PGGAIN | OPAMP_CSR_VMSEL | OPAMP_CSR_VPSEL \
+ 231:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                | OPAMP_CSR_CALON | OPAMP_CSR_USERTRIM)
+ 232:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 233:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /* CSR Init masks */
+ 234:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #define OPAMP_CSR_INIT_MASK_PGA (OPAMP_CSR_OPALPM | OPAMP_CSR_OPAMODE| OPAMP_CSR_PGGAIN \
+ 235:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                | OPAMP_CSR_VMSEL | OPAMP_CSR_VPSEL | OPAMP_CSR_USERTRIM)
+ 236:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 237:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #define OPAMP_CSR_INIT_MASK_FOLLOWER (OPAMP_CSR_OPALPM | OPAMP_CSR_OPAMODE| OPAMP_CSR_VPSEL \
+ 238:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                     | OPAMP_CSR_USERTRIM)
+ 239:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 240:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #define OPAMP_CSR_INIT_MASK_STANDALONE (OPAMP_CSR_OPALPM | OPAMP_CSR_OPAMODE| OPAMP_CSR_VPSEL \
+ 241:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                       | OPAMP_CSR_VMSEL | OPAMP_CSR_USERTRIM)
+ 242:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 243:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 244:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /**
+ 245:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @}
+ 246:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 247:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 248:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /* Private macros ------------------------------------------------------------*/
+ 249:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /* Private functions ---------------------------------------------------------*/
+ 250:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /* Exported functions --------------------------------------------------------*/
+ 251:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 252:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /** @defgroup OPAMP_Exported_Functions OPAMP Exported Functions
+ 253:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @{
+ 254:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 255:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 256:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /** @defgroup OPAMP_Exported_Functions_Group1 Initialization and de-initialization functions
+ 257:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****  *  @brief    Initialization and Configuration functions
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 6
+
+
+ 258:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****  *
+ 259:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** @verbatim
+ 260:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   ==============================================================================
+ 261:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****               ##### Initialization and de-initialization functions #####
+ 262:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   ==============================================================================
+ 263:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 264:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** @endverbatim
+ 265:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @{
+ 266:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 267:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 268:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /**
+ 269:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @brief  Initializes the OPAMP according to the specified
+ 270:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *         parameters in the OPAMP_InitTypeDef and initialize the associated handle.
+ 271:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @note   If the selected opamp is locked, initialization can't be performed.
+ 272:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *         To unlock the configuration, perform a system reset.
+ 273:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @param  hopamp OPAMP handle
+ 274:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @retval HAL status
+ 275:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 276:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** HAL_StatusTypeDef HAL_OPAMP_Init(OPAMP_HandleTypeDef *hopamp)
+ 277:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** {
+ 278:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   HAL_StatusTypeDef status = HAL_OK;
+ 279:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   uint32_t updateotrlpotr;
+ 280:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 281:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Check the OPAMP handle allocation and lock status */
+ 282:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Init not allowed if calibration is ongoing */
+ 283:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   if(hopamp == NULL)
+ 284:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 285:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     return HAL_ERROR;
+ 286:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 287:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   else if(hopamp->State == HAL_OPAMP_STATE_BUSYLOCKED)
+ 288:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 289:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     return HAL_ERROR;
+ 290:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 291:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   else if(hopamp->State == HAL_OPAMP_STATE_CALIBBUSY)
+ 292:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 293:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     return HAL_ERROR;
+ 294:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 295:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   else
+ 296:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 297:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Check the parameter */
+ 298:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     assert_param(IS_OPAMP_ALL_INSTANCE(hopamp->Instance));
+ 299:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 300:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Set OPAMP parameters */
+ 301:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     assert_param(IS_OPAMP_POWER_SUPPLY_RANGE(hopamp->Init.PowerSupplyRange));
+ 302:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     assert_param(IS_OPAMP_POWERMODE(hopamp->Init.PowerMode));
+ 303:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     assert_param(IS_OPAMP_FUNCTIONAL_NORMALMODE(hopamp->Init.Mode));
+ 304:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     assert_param(IS_OPAMP_NONINVERTING_INPUT(hopamp->Init.NonInvertingInput));
+ 305:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 306:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #if (USE_HAL_OPAMP_REGISTER_CALLBACKS == 1)
+ 307:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     if(hopamp->State == HAL_OPAMP_STATE_RESET)
+ 308:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 309:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       if(hopamp->MspInitCallback == NULL)
+ 310:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 311:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         hopamp->MspInitCallback               = HAL_OPAMP_MspInit;
+ 312:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 313:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 314:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #endif /* USE_HAL_OPAMP_REGISTER_CALLBACKS */
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 7
+
+
+ 315:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 316:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     if ((hopamp->Init.Mode) == OPAMP_STANDALONE_MODE)
+ 317:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 318:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       assert_param(IS_OPAMP_INVERTING_INPUT_STANDALONE(hopamp->Init.InvertingInput));
+ 319:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 320:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 321:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     if ((hopamp->Init.Mode) == OPAMP_PGA_MODE)
+ 322:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 323:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       assert_param(IS_OPAMP_INVERTING_INPUT_PGA(hopamp->Init.InvertingInput));
+ 324:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 325:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 326:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     if ((hopamp->Init.Mode) == OPAMP_PGA_MODE)
+ 327:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 328:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       assert_param(IS_OPAMP_PGA_GAIN(hopamp->Init.PgaGain));
+ 329:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 330:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 331:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     assert_param(IS_OPAMP_TRIMMING(hopamp->Init.UserTrimming));
+ 332:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     if ((hopamp->Init.UserTrimming) == OPAMP_TRIMMING_USER)
+ 333:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 334:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       if (hopamp->Init.PowerMode == OPAMP_POWERMODE_NORMALPOWER)
+ 335:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 336:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         assert_param(IS_OPAMP_TRIMMINGVALUE(hopamp->Init.TrimmingValueP));
+ 337:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         assert_param(IS_OPAMP_TRIMMINGVALUE(hopamp->Init.TrimmingValueN));
+ 338:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 339:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     else
+ 340:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 341:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         assert_param(IS_OPAMP_TRIMMINGVALUE(hopamp->Init.TrimmingValuePLowPower));
+ 342:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         assert_param(IS_OPAMP_TRIMMINGVALUE(hopamp->Init.TrimmingValueNLowPower));
+ 343:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 344:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 345:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 346:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     if(hopamp->State == HAL_OPAMP_STATE_RESET)
+ 347:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 348:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Allocate lock resource and initialize it */
+ 349:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       hopamp->Lock = HAL_UNLOCKED;
+ 350:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 351:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 352:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #if (USE_HAL_OPAMP_REGISTER_CALLBACKS == 1)
+ 353:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     hopamp->MspInitCallback(hopamp);
+ 354:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #else
+ 355:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Call MSP init function */
+ 356:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     HAL_OPAMP_MspInit(hopamp);
+ 357:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #endif /* USE_HAL_OPAMP_REGISTER_CALLBACKS */
+ 358:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 359:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Set operating mode */
+ 360:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     CLEAR_BIT(hopamp->Instance->CSR, OPAMP_CSR_CALON);
+ 361:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 362:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     if (hopamp->Init.Mode == OPAMP_PGA_MODE)
+ 363:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 364:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       MODIFY_REG(hopamp->Instance->CSR, OPAMP_CSR_INIT_MASK_PGA, \
+ 365:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.PowerMode | \
+ 366:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.Mode | \
+ 367:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.PgaGain | \
+ 368:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.InvertingInput    | \
+ 369:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.NonInvertingInput | \
+ 370:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.UserTrimming);
+ 371:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 8
+
+
+ 372:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 373:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     if (hopamp->Init.Mode == OPAMP_FOLLOWER_MODE)
+ 374:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 375:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* In Follower mode InvertingInput is Not Applicable  */
+ 376:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     MODIFY_REG(hopamp->Instance->CSR, OPAMP_CSR_INIT_MASK_FOLLOWER, \
+ 377:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.PowerMode | \
+ 378:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.Mode | \
+ 379:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.NonInvertingInput | \
+ 380:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.UserTrimming);
+ 381:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 382:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 383:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     if (hopamp->Init.Mode == OPAMP_STANDALONE_MODE)
+ 384:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 385:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       MODIFY_REG(hopamp->Instance->CSR, OPAMP_CSR_INIT_MASK_STANDALONE, \
+ 386:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.PowerMode | \
+ 387:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.Mode | \
+ 388:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.InvertingInput    | \
+ 389:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.NonInvertingInput | \
+ 390:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.UserTrimming);
+ 391:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 392:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 393:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     if (hopamp->Init.UserTrimming == OPAMP_TRIMMING_USER)
+ 394:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 395:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Set power mode and associated calibration parameters */
+ 396:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       if (hopamp->Init.PowerMode != OPAMP_POWERMODE_LOWPOWER)
+ 397:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 398:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* OPAMP_POWERMODE_NORMALPOWER */
+ 399:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Set calibration mode (factory or user) and values for            */
+ 400:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* transistors differential pair high (PMOS) and low (NMOS) for     */
+ 401:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* normal mode.                                                     */
+ 402:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         updateotrlpotr = (((hopamp->Init.TrimmingValueP) << (OPAMP_INPUT_NONINVERTING)) \
+ 403:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                          | (hopamp->Init.TrimmingValueN));
+ 404:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         MODIFY_REG(hopamp->Instance->OTR, OPAMP_OTR_TRIMOFFSETN | OPAMP_OTR_TRIMOFFSETP, updateotrl
+ 405:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 406:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       else
+ 407:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 408:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* OPAMP_POWERMODE_LOWPOWER */
+ 409:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* transistors differential pair high (PMOS) and low (NMOS) for     */
+ 410:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* low power mode.                                                     */
+ 411:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         updateotrlpotr = (((hopamp->Init.TrimmingValuePLowPower) << (OPAMP_INPUT_NONINVERTING)) \
+ 412:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                          | (hopamp->Init.TrimmingValueNLowPower));
+ 413:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         MODIFY_REG(hopamp->Instance->LPOTR, OPAMP_OTR_TRIMOFFSETN | OPAMP_OTR_TRIMOFFSETP, updateot
+ 414:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 415:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 416:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 417:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Configure the power supply range */
+ 418:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* The OPAMP_CSR_OPARANGE is common configuration for all OPAMPs */
+ 419:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* bit OPAMP1_CSR_OPARANGE is used for both OPAMPs */
+ 420:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     MODIFY_REG(OPAMP1->CSR, OPAMP1_CSR_OPARANGE, hopamp->Init.PowerSupplyRange);
+ 421:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 422:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Update the OPAMP state*/
+ 423:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     if (hopamp->State == HAL_OPAMP_STATE_RESET)
+ 424:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 425:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* From RESET state to READY State */
+ 426:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       hopamp->State = HAL_OPAMP_STATE_READY;
+ 427:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 428:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* else: remain in READY or BUSY state (no update) */
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 9
+
+
+ 429:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     return status;
+ 430:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 431:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** }
+ 432:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 433:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /**
+ 434:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @brief  DeInitialize the OPAMP peripheral.
+ 435:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @note   Deinitialization can be performed if the OPAMP configuration is locked.
+ 436:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *         (the lock is SW in L4)
+ 437:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @param  hopamp OPAMP handle
+ 438:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @retval HAL status
+ 439:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 440:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** HAL_StatusTypeDef HAL_OPAMP_DeInit(OPAMP_HandleTypeDef *hopamp)
+ 441:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** {
+ 442:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   HAL_StatusTypeDef status = HAL_OK;
+ 443:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 444:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Check the OPAMP handle allocation */
+ 445:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* DeInit not allowed if calibration is ongoing */
+ 446:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   if(hopamp == NULL)
+ 447:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 448:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     status = HAL_ERROR;
+ 449:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 450:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   else if(hopamp->State == HAL_OPAMP_STATE_CALIBBUSY)
+ 451:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 452:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     status = HAL_ERROR;
+ 453:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 454:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   else
+ 455:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 456:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Check the parameter */
+ 457:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     assert_param(IS_OPAMP_ALL_INSTANCE(hopamp->Instance));
+ 458:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 459:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Set OPAMP_CSR register to reset value */
+ 460:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Mind that OPAMP1_CSR_OPARANGE of CSR of OPAMP1 remains unchanged (applies to both OPAMPs) */
+ 461:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* OPAMP shall be disabled first separately */
+ 462:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     CLEAR_BIT(hopamp->Instance->CSR, OPAMP_CSR_OPAMPxEN);
+ 463:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     MODIFY_REG(hopamp->Instance->CSR, OPAMP_CSR_RESET_BITS, OPAMP_CSR_RESET_VALUE);
+ 464:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 465:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #if (USE_HAL_OPAMP_REGISTER_CALLBACKS == 1)
+ 466:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   if(hopamp->MspDeInitCallback == NULL)
+ 467:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 468:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     hopamp->MspDeInitCallback = HAL_OPAMP_MspDeInit;
+ 469:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 470:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* DeInit the low level hardware */
+ 471:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   hopamp->MspDeInitCallback(hopamp);
+ 472:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #else
+ 473:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* DeInit the low level hardware: GPIO, CLOCK and NVIC */
+ 474:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     HAL_OPAMP_MspDeInit(hopamp);
+ 475:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #endif /* USE_HAL_OPAMP_REGISTER_CALLBACKS */
+ 476:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Update the OPAMP state*/
+ 477:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     hopamp->State = HAL_OPAMP_STATE_RESET;
+ 478:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 479:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Process unlocked */
+ 480:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     __HAL_UNLOCK(hopamp);
+ 481:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 482:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   return status;
+ 483:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** }
+ 484:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 485:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /**
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 10
+
+
+ 486:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @brief  Initialize the OPAMP MSP.
+ 487:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @param  hopamp OPAMP handle
+ 488:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @retval None
+ 489:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 490:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** __weak void HAL_OPAMP_MspInit(OPAMP_HandleTypeDef *hopamp)
+ 491:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** {
+  30              		.loc 1 491 1 view -0
+  31              		.cfi_startproc
+  32              		@ args = 0, pretend = 0, frame = 0
+  33              		@ frame_needed = 0, uses_anonymous_args = 0
+  34              		@ link register save eliminated.
+ 492:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Prevent unused argument(s) compilation warning */
+ 493:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   UNUSED(hopamp);
+  35              		.loc 1 493 3 view .LVU1
+ 494:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 495:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* NOTE : This function should not be modified, when the callback is needed,
+ 496:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****             the function "HAL_OPAMP_MspInit()" must be implemented in the user file.
+ 497:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****    */
+ 498:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** }
+  36              		.loc 1 498 1 is_stmt 0 view .LVU2
+  37 0000 7047     		bx	lr
+  38              		.cfi_endproc
+  39              	.LFE418:
+  41              		.section	.text.HAL_OPAMP_Init,"ax",%progbits
+  42              		.align	1
+  43              		.global	HAL_OPAMP_Init
+  44              		.syntax unified
+  45              		.thumb
+  46              		.thumb_func
+  48              	HAL_OPAMP_Init:
+  49              	.LVL1:
+  50              	.LFB416:
+ 277:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   HAL_StatusTypeDef status = HAL_OK;
+  51              		.loc 1 277 1 is_stmt 1 view -0
+  52              		.cfi_startproc
+  53              		@ args = 0, pretend = 0, frame = 0
+  54              		@ frame_needed = 0, uses_anonymous_args = 0
+ 278:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   uint32_t updateotrlpotr;
+  55              		.loc 1 278 3 view .LVU4
+ 279:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  56              		.loc 1 279 3 view .LVU5
+ 283:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+  57              		.loc 1 283 3 view .LVU6
+ 283:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+  58              		.loc 1 283 5 is_stmt 0 view .LVU7
+  59 0000 0028     		cmp	r0, #0
+  60 0002 00F08380 		beq	.L11
+ 277:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   HAL_StatusTypeDef status = HAL_OK;
+  61              		.loc 1 277 1 view .LVU8
+  62 0006 10B5     		push	{r4, lr}
+  63              	.LCFI0:
+  64              		.cfi_def_cfa_offset 8
+  65              		.cfi_offset 4, -8
+  66              		.cfi_offset 14, -4
+  67 0008 0446     		mov	r4, r0
+ 287:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+  68              		.loc 1 287 8 is_stmt 1 view .LVU9
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 11
+
+
+ 287:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+  69              		.loc 1 287 17 is_stmt 0 view .LVU10
+  70 000a 90F83230 		ldrb	r3, [r0, #50]	@ zero_extendqisi2
+  71 000e DBB2     		uxtb	r3, r3
+ 287:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+  72              		.loc 1 287 10 view .LVU11
+  73 0010 052B     		cmp	r3, #5
+  74 0012 7DD0     		beq	.L12
+ 291:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+  75              		.loc 1 291 8 is_stmt 1 view .LVU12
+ 291:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+  76              		.loc 1 291 17 is_stmt 0 view .LVU13
+  77 0014 90F83230 		ldrb	r3, [r0, #50]	@ zero_extendqisi2
+  78 0018 DBB2     		uxtb	r3, r3
+ 291:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+  79              		.loc 1 291 10 view .LVU14
+  80 001a 022B     		cmp	r3, #2
+  81 001c 7AD0     		beq	.L13
+ 298:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  82              		.loc 1 298 5 is_stmt 1 view .LVU15
+ 301:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     assert_param(IS_OPAMP_POWERMODE(hopamp->Init.PowerMode));
+  83              		.loc 1 301 5 view .LVU16
+ 302:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     assert_param(IS_OPAMP_FUNCTIONAL_NORMALMODE(hopamp->Init.Mode));
+  84              		.loc 1 302 5 view .LVU17
+ 303:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     assert_param(IS_OPAMP_NONINVERTING_INPUT(hopamp->Init.NonInvertingInput));
+  85              		.loc 1 303 5 view .LVU18
+ 304:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+  86              		.loc 1 304 5 view .LVU19
+ 316:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+  87              		.loc 1 316 5 view .LVU20
+ 318:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+  88              		.loc 1 318 7 view .LVU21
+ 321:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+  89              		.loc 1 321 5 view .LVU22
+ 323:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+  90              		.loc 1 323 7 view .LVU23
+ 326:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+  91              		.loc 1 326 5 view .LVU24
+ 328:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+  92              		.loc 1 328 7 view .LVU25
+ 331:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     if ((hopamp->Init.UserTrimming) == OPAMP_TRIMMING_USER)
+  93              		.loc 1 331 5 view .LVU26
+ 332:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+  94              		.loc 1 332 5 view .LVU27
+ 341:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         assert_param(IS_OPAMP_TRIMMINGVALUE(hopamp->Init.TrimmingValueNLowPower));
+  95              		.loc 1 341 9 view .LVU28
+ 342:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+  96              		.loc 1 342 9 view .LVU29
+ 346:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+  97              		.loc 1 346 5 view .LVU30
+ 346:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+  98              		.loc 1 346 14 is_stmt 0 view .LVU31
+  99 001e 90F83230 		ldrb	r3, [r0, #50]	@ zero_extendqisi2
+ 346:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 100              		.loc 1 346 7 view .LVU32
+ 101 0022 0BB9     		cbnz	r3, .L4
+ 349:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 12
+
+
+ 102              		.loc 1 349 7 is_stmt 1 view .LVU33
+ 349:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 103              		.loc 1 349 20 is_stmt 0 view .LVU34
+ 104 0024 80F83130 		strb	r3, [r0, #49]
+ 105              	.L4:
+ 356:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #endif /* USE_HAL_OPAMP_REGISTER_CALLBACKS */
+ 106              		.loc 1 356 5 is_stmt 1 view .LVU35
+ 107 0028 2046     		mov	r0, r4
+ 108              	.LVL2:
+ 356:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #endif /* USE_HAL_OPAMP_REGISTER_CALLBACKS */
+ 109              		.loc 1 356 5 is_stmt 0 view .LVU36
+ 110 002a FFF7FEFF 		bl	HAL_OPAMP_MspInit
+ 111              	.LVL3:
+ 360:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 112              		.loc 1 360 5 is_stmt 1 view .LVU37
+ 113 002e 2268     		ldr	r2, [r4]
+ 114 0030 1368     		ldr	r3, [r2]
+ 115 0032 23F48053 		bic	r3, r3, #4096
+ 116 0036 1360     		str	r3, [r2]
+ 362:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 117              		.loc 1 362 5 view .LVU38
+ 362:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 118              		.loc 1 362 21 is_stmt 0 view .LVU39
+ 119 0038 E368     		ldr	r3, [r4, #12]
+ 362:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 120              		.loc 1 362 8 view .LVU40
+ 121 003a 082B     		cmp	r3, #8
+ 122 003c 27D0     		beq	.L18
+ 123              	.L5:
+ 373:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 124              		.loc 1 373 5 is_stmt 1 view .LVU41
+ 373:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 125              		.loc 1 373 21 is_stmt 0 view .LVU42
+ 126 003e E368     		ldr	r3, [r4, #12]
+ 373:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 127              		.loc 1 373 8 view .LVU43
+ 128 0040 0C2B     		cmp	r3, #12
+ 129 0042 37D0     		beq	.L19
+ 130              	.L6:
+ 383:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 131              		.loc 1 383 5 is_stmt 1 view .LVU44
+ 383:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 132              		.loc 1 383 21 is_stmt 0 view .LVU45
+ 133 0044 E368     		ldr	r3, [r4, #12]
+ 383:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 134              		.loc 1 383 8 view .LVU46
+ 135 0046 7BB9     		cbnz	r3, .L7
+ 385:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.PowerMode | \
+ 136              		.loc 1 385 7 is_stmt 1 view .LVU47
+ 137 0048 2168     		ldr	r1, [r4]
+ 138 004a 0A68     		ldr	r2, [r1]
+ 139 004c 22F48E42 		bic	r2, r2, #18176
+ 140 0050 22F00E02 		bic	r2, r2, #14
+ 141 0054 A068     		ldr	r0, [r4, #8]
+ 142 0056 0343     		orrs	r3, r3, r0
+ 143 0058 2069     		ldr	r0, [r4, #16]
+ 144 005a 0343     		orrs	r3, r3, r0
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 13
+
+
+ 145 005c 6069     		ldr	r0, [r4, #20]
+ 146 005e 0343     		orrs	r3, r3, r0
+ 147 0060 E069     		ldr	r0, [r4, #28]
+ 148 0062 0343     		orrs	r3, r3, r0
+ 149 0064 1A43     		orrs	r2, r2, r3
+ 150 0066 0A60     		str	r2, [r1]
+ 151              	.L7:
+ 393:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 152              		.loc 1 393 5 view .LVU48
+ 393:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 153              		.loc 1 393 21 is_stmt 0 view .LVU49
+ 154 0068 E369     		ldr	r3, [r4, #28]
+ 393:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 155              		.loc 1 393 8 view .LVU50
+ 156 006a B3F5804F 		cmp	r3, #16384
+ 157 006e 30D0     		beq	.L20
+ 158              	.L8:
+ 420:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 159              		.loc 1 420 5 is_stmt 1 view .LVU51
+ 160 0070 294A     		ldr	r2, .L21
+ 161 0072 1368     		ldr	r3, [r2]
+ 162 0074 23F00043 		bic	r3, r3, #-2147483648
+ 163 0078 6168     		ldr	r1, [r4, #4]
+ 164 007a 0B43     		orrs	r3, r3, r1
+ 165 007c 1360     		str	r3, [r2]
+ 423:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 166              		.loc 1 423 5 view .LVU52
+ 423:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 167              		.loc 1 423 15 is_stmt 0 view .LVU53
+ 168 007e 94F83230 		ldrb	r3, [r4, #50]	@ zero_extendqisi2
+ 423:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 169              		.loc 1 423 8 view .LVU54
+ 170 0082 13B9     		cbnz	r3, .L10
+ 426:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 171              		.loc 1 426 7 is_stmt 1 view .LVU55
+ 426:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 172              		.loc 1 426 21 is_stmt 0 view .LVU56
+ 173 0084 0123     		movs	r3, #1
+ 174 0086 84F83230 		strb	r3, [r4, #50]
+ 175              	.L10:
+ 429:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 176              		.loc 1 429 5 is_stmt 1 view .LVU57
+ 429:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 177              		.loc 1 429 12 is_stmt 0 view .LVU58
+ 178 008a 0020     		movs	r0, #0
+ 179              	.L3:
+ 431:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 180              		.loc 1 431 1 view .LVU59
+ 181 008c 10BD     		pop	{r4, pc}
+ 182              	.LVL4:
+ 183              	.L18:
+ 364:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.PowerMode | \
+ 184              		.loc 1 364 7 is_stmt 1 view .LVU60
+ 185 008e 2168     		ldr	r1, [r4]
+ 186 0090 0A68     		ldr	r2, [r1]
+ 187 0092 22F48E42 		bic	r2, r2, #18176
+ 188 0096 22F03E02 		bic	r2, r2, #62
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 14
+
+
+ 189 009a A068     		ldr	r0, [r4, #8]
+ 190 009c 0343     		orrs	r3, r3, r0
+ 191 009e A069     		ldr	r0, [r4, #24]
+ 192 00a0 0343     		orrs	r3, r3, r0
+ 193 00a2 2069     		ldr	r0, [r4, #16]
+ 194 00a4 0343     		orrs	r3, r3, r0
+ 195 00a6 6069     		ldr	r0, [r4, #20]
+ 196 00a8 0343     		orrs	r3, r3, r0
+ 197 00aa E069     		ldr	r0, [r4, #28]
+ 198 00ac 0343     		orrs	r3, r3, r0
+ 199 00ae 1A43     		orrs	r2, r2, r3
+ 200 00b0 0A60     		str	r2, [r1]
+ 201 00b2 C4E7     		b	.L5
+ 202              	.L19:
+ 376:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                                         hopamp->Init.PowerMode | \
+ 203              		.loc 1 376 5 view .LVU61
+ 204 00b4 2168     		ldr	r1, [r4]
+ 205 00b6 0A68     		ldr	r2, [r1]
+ 206 00b8 22F48842 		bic	r2, r2, #17408
+ 207 00bc 22F00E02 		bic	r2, r2, #14
+ 208 00c0 A068     		ldr	r0, [r4, #8]
+ 209 00c2 0343     		orrs	r3, r3, r0
+ 210 00c4 6069     		ldr	r0, [r4, #20]
+ 211 00c6 0343     		orrs	r3, r3, r0
+ 212 00c8 E069     		ldr	r0, [r4, #28]
+ 213 00ca 0343     		orrs	r3, r3, r0
+ 214 00cc 1A43     		orrs	r2, r2, r3
+ 215 00ce 0A60     		str	r2, [r1]
+ 216 00d0 B8E7     		b	.L6
+ 217              	.L20:
+ 396:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 218              		.loc 1 396 7 view .LVU62
+ 396:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 219              		.loc 1 396 23 is_stmt 0 view .LVU63
+ 220 00d2 A368     		ldr	r3, [r4, #8]
+ 396:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 221              		.loc 1 396 10 view .LVU64
+ 222 00d4 022B     		cmp	r3, #2
+ 223 00d6 0CD0     		beq	.L9
+ 402:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                          | (hopamp->Init.TrimmingValueN));
+ 224              		.loc 1 402 9 is_stmt 1 view .LVU65
+ 402:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                          | (hopamp->Init.TrimmingValueN));
+ 225              		.loc 1 402 41 is_stmt 0 view .LVU66
+ 226 00d8 226A     		ldr	r2, [r4, #32]
+ 403:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         MODIFY_REG(hopamp->Instance->OTR, OPAMP_OTR_TRIMOFFSETN | OPAMP_OTR_TRIMOFFSETP, updateotrl
+ 227              		.loc 1 403 41 view .LVU67
+ 228 00da 636A     		ldr	r3, [r4, #36]
+ 402:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                          | (hopamp->Init.TrimmingValueN));
+ 229              		.loc 1 402 24 view .LVU68
+ 230 00dc 43EA0222 		orr	r2, r3, r2, lsl #8
+ 231              	.LVL5:
+ 404:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 232              		.loc 1 404 9 is_stmt 1 view .LVU69
+ 233 00e0 2168     		ldr	r1, [r4]
+ 234 00e2 4B68     		ldr	r3, [r1, #4]
+ 235 00e4 23F4F853 		bic	r3, r3, #7936
+ 236 00e8 23F01F03 		bic	r3, r3, #31
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 15
+
+
+ 237 00ec 1343     		orrs	r3, r3, r2
+ 238 00ee 4B60     		str	r3, [r1, #4]
+ 239 00f0 BEE7     		b	.L8
+ 240              	.LVL6:
+ 241              	.L9:
+ 411:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                          | (hopamp->Init.TrimmingValueNLowPower));
+ 242              		.loc 1 411 9 view .LVU70
+ 411:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                          | (hopamp->Init.TrimmingValueNLowPower));
+ 243              		.loc 1 411 41 is_stmt 0 view .LVU71
+ 244 00f2 A26A     		ldr	r2, [r4, #40]
+ 412:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         MODIFY_REG(hopamp->Instance->LPOTR, OPAMP_OTR_TRIMOFFSETN | OPAMP_OTR_TRIMOFFSETP, updateot
+ 245              		.loc 1 412 41 view .LVU72
+ 246 00f4 E36A     		ldr	r3, [r4, #44]
+ 411:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                          | (hopamp->Init.TrimmingValueNLowPower));
+ 247              		.loc 1 411 24 view .LVU73
+ 248 00f6 43EA0222 		orr	r2, r3, r2, lsl #8
+ 249              	.LVL7:
+ 413:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 250              		.loc 1 413 9 is_stmt 1 view .LVU74
+ 251 00fa 2168     		ldr	r1, [r4]
+ 252 00fc 8B68     		ldr	r3, [r1, #8]
+ 253 00fe 23F4F853 		bic	r3, r3, #7936
+ 254 0102 23F01F03 		bic	r3, r3, #31
+ 255 0106 1343     		orrs	r3, r3, r2
+ 256 0108 8B60     		str	r3, [r1, #8]
+ 257 010a B1E7     		b	.L8
+ 258              	.LVL8:
+ 259              	.L11:
+ 260              	.LCFI1:
+ 261              		.cfi_def_cfa_offset 0
+ 262              		.cfi_restore 4
+ 263              		.cfi_restore 14
+ 285:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 264              		.loc 1 285 12 is_stmt 0 view .LVU75
+ 265 010c 0120     		movs	r0, #1
+ 266              	.LVL9:
+ 431:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 267              		.loc 1 431 1 view .LVU76
+ 268 010e 7047     		bx	lr
+ 269              	.LVL10:
+ 270              	.L12:
+ 271              	.LCFI2:
+ 272              		.cfi_def_cfa_offset 8
+ 273              		.cfi_offset 4, -8
+ 274              		.cfi_offset 14, -4
+ 289:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 275              		.loc 1 289 12 view .LVU77
+ 276 0110 0120     		movs	r0, #1
+ 277              	.LVL11:
+ 289:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 278              		.loc 1 289 12 view .LVU78
+ 279 0112 BBE7     		b	.L3
+ 280              	.LVL12:
+ 281              	.L13:
+ 293:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 282              		.loc 1 293 12 view .LVU79
+ 283 0114 0120     		movs	r0, #1
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 16
+
+
+ 284              	.LVL13:
+ 293:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 285              		.loc 1 293 12 view .LVU80
+ 286 0116 B9E7     		b	.L3
+ 287              	.L22:
+ 288              		.align	2
+ 289              	.L21:
+ 290 0118 00780040 		.word	1073772544
+ 291              		.cfi_endproc
+ 292              	.LFE416:
+ 294              		.section	.text.HAL_OPAMP_MspDeInit,"ax",%progbits
+ 295              		.align	1
+ 296              		.weak	HAL_OPAMP_MspDeInit
+ 297              		.syntax unified
+ 298              		.thumb
+ 299              		.thumb_func
+ 301              	HAL_OPAMP_MspDeInit:
+ 302              	.LVL14:
+ 303              	.LFB419:
+ 499:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 500:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /**
+ 501:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @brief  DeInitialize OPAMP MSP.
+ 502:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @param  hopamp OPAMP handle
+ 503:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @retval None
+ 504:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 505:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** __weak void HAL_OPAMP_MspDeInit(OPAMP_HandleTypeDef *hopamp)
+ 506:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** {
+ 304              		.loc 1 506 1 is_stmt 1 view -0
+ 305              		.cfi_startproc
+ 306              		@ args = 0, pretend = 0, frame = 0
+ 307              		@ frame_needed = 0, uses_anonymous_args = 0
+ 308              		@ link register save eliminated.
+ 507:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Prevent unused argument(s) compilation warning */
+ 508:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   UNUSED(hopamp);
+ 309              		.loc 1 508 3 view .LVU82
+ 509:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 510:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* NOTE : This function should not be modified, when the callback is needed,
+ 511:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****             the function "HAL_OPAMP_MspDeInit()" must be implemented in the user file.
+ 512:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****    */
+ 513:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** }
+ 310              		.loc 1 513 1 is_stmt 0 view .LVU83
+ 311 0000 7047     		bx	lr
+ 312              		.cfi_endproc
+ 313              	.LFE419:
+ 315              		.section	.text.HAL_OPAMP_DeInit,"ax",%progbits
+ 316              		.align	1
+ 317              		.global	HAL_OPAMP_DeInit
+ 318              		.syntax unified
+ 319              		.thumb
+ 320              		.thumb_func
+ 322              	HAL_OPAMP_DeInit:
+ 323              	.LVL15:
+ 324              	.LFB417:
+ 441:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   HAL_StatusTypeDef status = HAL_OK;
+ 325              		.loc 1 441 1 is_stmt 1 view -0
+ 326              		.cfi_startproc
+ 327              		@ args = 0, pretend = 0, frame = 0
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 17
+
+
+ 328              		@ frame_needed = 0, uses_anonymous_args = 0
+ 442:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 329              		.loc 1 442 3 view .LVU85
+ 446:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 330              		.loc 1 446 3 view .LVU86
+ 446:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 331              		.loc 1 446 5 is_stmt 0 view .LVU87
+ 332 0000 E0B1     		cbz	r0, .L26
+ 441:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   HAL_StatusTypeDef status = HAL_OK;
+ 333              		.loc 1 441 1 view .LVU88
+ 334 0002 10B5     		push	{r4, lr}
+ 335              	.LCFI3:
+ 336              		.cfi_def_cfa_offset 8
+ 337              		.cfi_offset 4, -8
+ 338              		.cfi_offset 14, -4
+ 339 0004 0446     		mov	r4, r0
+ 450:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 340              		.loc 1 450 8 is_stmt 1 view .LVU89
+ 450:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 341              		.loc 1 450 17 is_stmt 0 view .LVU90
+ 342 0006 90F83230 		ldrb	r3, [r0, #50]	@ zero_extendqisi2
+ 343 000a DBB2     		uxtb	r3, r3
+ 450:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 344              		.loc 1 450 10 view .LVU91
+ 345 000c 022B     		cmp	r3, #2
+ 346 000e 01D1     		bne	.L32
+ 452:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 347              		.loc 1 452 12 view .LVU92
+ 348 0010 0120     		movs	r0, #1
+ 349              	.LVL16:
+ 350              	.L25:
+ 480:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 351              		.loc 1 480 5 is_stmt 1 discriminator 1 view .LVU93
+ 482:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** }
+ 352              		.loc 1 482 3 discriminator 1 view .LVU94
+ 483:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 353              		.loc 1 483 1 is_stmt 0 discriminator 1 view .LVU95
+ 354 0012 10BD     		pop	{r4, pc}
+ 355              	.LVL17:
+ 356              	.L32:
+ 457:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 357              		.loc 1 457 5 is_stmt 1 view .LVU96
+ 462:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     MODIFY_REG(hopamp->Instance->CSR, OPAMP_CSR_RESET_BITS, OPAMP_CSR_RESET_VALUE);
+ 358              		.loc 1 462 5 view .LVU97
+ 359 0014 0268     		ldr	r2, [r0]
+ 360 0016 1368     		ldr	r3, [r2]
+ 361 0018 23F00103 		bic	r3, r3, #1
+ 362 001c 1360     		str	r3, [r2]
+ 463:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 363              		.loc 1 463 5 view .LVU98
+ 364 001e 0268     		ldr	r2, [r0]
+ 365 0020 1368     		ldr	r3, [r2]
+ 366 0022 23F4AE43 		bic	r3, r3, #22272
+ 367 0026 23F03F03 		bic	r3, r3, #63
+ 368 002a 1360     		str	r3, [r2]
+ 474:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** #endif /* USE_HAL_OPAMP_REGISTER_CALLBACKS */
+ 369              		.loc 1 474 5 view .LVU99
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 18
+
+
+ 370 002c FFF7FEFF 		bl	HAL_OPAMP_MspDeInit
+ 371              	.LVL18:
+ 477:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 372              		.loc 1 477 5 view .LVU100
+ 477:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 373              		.loc 1 477 19 is_stmt 0 view .LVU101
+ 374 0030 0020     		movs	r0, #0
+ 375 0032 84F83200 		strb	r0, [r4, #50]
+ 480:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 376              		.loc 1 480 5 is_stmt 1 view .LVU102
+ 480:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 377              		.loc 1 480 5 view .LVU103
+ 378 0036 84F83100 		strb	r0, [r4, #49]
+ 379 003a EAE7     		b	.L25
+ 380              	.LVL19:
+ 381              	.L26:
+ 382              	.LCFI4:
+ 383              		.cfi_def_cfa_offset 0
+ 384              		.cfi_restore 4
+ 385              		.cfi_restore 14
+ 448:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 386              		.loc 1 448 12 is_stmt 0 view .LVU104
+ 387 003c 0120     		movs	r0, #1
+ 388              	.LVL20:
+ 480:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 389              		.loc 1 480 5 is_stmt 1 view .LVU105
+ 482:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** }
+ 390              		.loc 1 482 3 view .LVU106
+ 483:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 391              		.loc 1 483 1 is_stmt 0 view .LVU107
+ 392 003e 7047     		bx	lr
+ 393              		.cfi_endproc
+ 394              	.LFE417:
+ 396              		.section	.text.HAL_OPAMP_Start,"ax",%progbits
+ 397              		.align	1
+ 398              		.global	HAL_OPAMP_Start
+ 399              		.syntax unified
+ 400              		.thumb
+ 401              		.thumb_func
+ 403              	HAL_OPAMP_Start:
+ 404              	.LVL21:
+ 405              	.LFB420:
+ 514:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 515:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /**
+ 516:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @}
+ 517:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 518:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 519:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 520:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /** @defgroup OPAMP_Exported_Functions_Group2 IO operation functions
+ 521:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****  *  @brief   IO operation functions
+ 522:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****  *
+ 523:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** @verbatim
+ 524:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****  ===============================================================================
+ 525:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                         ##### IO operation functions #####
+ 526:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****  ===============================================================================
+ 527:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     [..]
+ 528:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     This subsection provides a set of functions allowing to manage the OPAMP
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 19
+
+
+ 529:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     start, stop and calibration actions.
+ 530:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 531:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** @endverbatim
+ 532:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @{
+ 533:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 534:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 535:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /**
+ 536:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @brief  Start the OPAMP.
+ 537:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @param  hopamp OPAMP handle
+ 538:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @retval HAL status
+ 539:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 540:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 541:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** HAL_StatusTypeDef HAL_OPAMP_Start(OPAMP_HandleTypeDef *hopamp)
+ 542:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** {
+ 406              		.loc 1 542 1 is_stmt 1 view -0
+ 407              		.cfi_startproc
+ 408              		@ args = 0, pretend = 0, frame = 0
+ 409              		@ frame_needed = 0, uses_anonymous_args = 0
+ 410              		@ link register save eliminated.
+ 543:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   HAL_StatusTypeDef status = HAL_OK;
+ 411              		.loc 1 543 3 view .LVU109
+ 544:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 545:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Check the OPAMP handle allocation */
+ 546:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Check if OPAMP locked */
+ 547:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   if(hopamp == NULL)
+ 412              		.loc 1 547 3 view .LVU110
+ 413              		.loc 1 547 5 is_stmt 0 view .LVU111
+ 414 0000 A8B1     		cbz	r0, .L35
+ 548:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 549:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     status = HAL_ERROR;
+ 550:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 551:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   else if(hopamp->State == HAL_OPAMP_STATE_BUSYLOCKED)
+ 415              		.loc 1 551 8 is_stmt 1 view .LVU112
+ 416              		.loc 1 551 17 is_stmt 0 view .LVU113
+ 417 0002 90F83230 		ldrb	r3, [r0, #50]	@ zero_extendqisi2
+ 418 0006 DBB2     		uxtb	r3, r3
+ 419              		.loc 1 551 10 view .LVU114
+ 420 0008 052B     		cmp	r3, #5
+ 421 000a 12D0     		beq	.L36
+ 552:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 553:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     status = HAL_ERROR;
+ 554:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 555:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   else
+ 556:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 557:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Check the parameter */
+ 558:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     assert_param(IS_OPAMP_ALL_INSTANCE(hopamp->Instance));
+ 422              		.loc 1 558 5 is_stmt 1 view .LVU115
+ 559:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 560:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     if(hopamp->State == HAL_OPAMP_STATE_READY)
+ 423              		.loc 1 560 5 view .LVU116
+ 424              		.loc 1 560 14 is_stmt 0 view .LVU117
+ 425 000c 90F83230 		ldrb	r3, [r0, #50]	@ zero_extendqisi2
+ 426 0010 DBB2     		uxtb	r3, r3
+ 427              		.loc 1 560 7 view .LVU118
+ 428 0012 012B     		cmp	r3, #1
+ 429 0014 01D0     		beq	.L38
+ 561:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 20
+
+
+ 562:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Enable the selected opamp */
+ 563:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       SET_BIT (hopamp->Instance->CSR, OPAMP_CSR_OPAMPxEN);
+ 564:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 565:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Update the OPAMP state*/
+ 566:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* From HAL_OPAMP_STATE_READY to HAL_OPAMP_STATE_BUSY */
+ 567:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       hopamp->State = HAL_OPAMP_STATE_BUSY;
+ 568:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 569:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     else
+ 570:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 571:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       status = HAL_ERROR;
+ 430              		.loc 1 571 14 view .LVU119
+ 431 0016 0120     		movs	r0, #1
+ 432              	.LVL22:
+ 572:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 573:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 574:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****    }
+ 575:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   return status;
+ 433              		.loc 1 575 3 is_stmt 1 view .LVU120
+ 576:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** }
+ 434              		.loc 1 576 1 is_stmt 0 view .LVU121
+ 435 0018 7047     		bx	lr
+ 436              	.LVL23:
+ 437              	.L38:
+ 563:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 438              		.loc 1 563 7 is_stmt 1 view .LVU122
+ 439 001a 0168     		ldr	r1, [r0]
+ 440 001c 0B68     		ldr	r3, [r1]
+ 441 001e 43F00103 		orr	r3, r3, #1
+ 442 0022 0B60     		str	r3, [r1]
+ 567:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 443              		.loc 1 567 7 view .LVU123
+ 567:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 444              		.loc 1 567 21 is_stmt 0 view .LVU124
+ 445 0024 0423     		movs	r3, #4
+ 446 0026 80F83230 		strb	r3, [r0, #50]
+ 543:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 447              		.loc 1 543 21 view .LVU125
+ 448 002a 0020     		movs	r0, #0
+ 449              	.LVL24:
+ 543:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 450              		.loc 1 543 21 view .LVU126
+ 451 002c 7047     		bx	lr
+ 452              	.LVL25:
+ 453              	.L35:
+ 549:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 454              		.loc 1 549 12 view .LVU127
+ 455 002e 0120     		movs	r0, #1
+ 456              	.LVL26:
+ 549:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 457              		.loc 1 549 12 view .LVU128
+ 458 0030 7047     		bx	lr
+ 459              	.LVL27:
+ 460              	.L36:
+ 553:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 461              		.loc 1 553 12 view .LVU129
+ 462 0032 0120     		movs	r0, #1
+ 463              	.LVL28:
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 21
+
+
+ 553:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 464              		.loc 1 553 12 view .LVU130
+ 465 0034 7047     		bx	lr
+ 466              		.cfi_endproc
+ 467              	.LFE420:
+ 469              		.section	.text.HAL_OPAMP_Stop,"ax",%progbits
+ 470              		.align	1
+ 471              		.global	HAL_OPAMP_Stop
+ 472              		.syntax unified
+ 473              		.thumb
+ 474              		.thumb_func
+ 476              	HAL_OPAMP_Stop:
+ 477              	.LVL29:
+ 478              	.LFB421:
+ 577:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 578:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /**
+ 579:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @brief  Stop the OPAMP.
+ 580:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @param  hopamp OPAMP handle
+ 581:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @retval HAL status
+ 582:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 583:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** HAL_StatusTypeDef HAL_OPAMP_Stop(OPAMP_HandleTypeDef *hopamp)
+ 584:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** {
+ 479              		.loc 1 584 1 is_stmt 1 view -0
+ 480              		.cfi_startproc
+ 481              		@ args = 0, pretend = 0, frame = 0
+ 482              		@ frame_needed = 0, uses_anonymous_args = 0
+ 483              		@ link register save eliminated.
+ 585:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   HAL_StatusTypeDef status = HAL_OK;
+ 484              		.loc 1 585 3 view .LVU132
+ 586:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 587:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Check the OPAMP handle allocation */
+ 588:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Check if OPAMP locked */
+ 589:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Check if OPAMP calibration ongoing */
+ 590:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   if(hopamp == NULL)
+ 485              		.loc 1 590 3 view .LVU133
+ 486              		.loc 1 590 5 is_stmt 0 view .LVU134
+ 487 0000 D0B1     		cbz	r0, .L41
+ 591:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 592:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     status = HAL_ERROR;
+ 593:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 594:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   else if(hopamp->State == HAL_OPAMP_STATE_BUSYLOCKED)
+ 488              		.loc 1 594 8 is_stmt 1 view .LVU135
+ 489              		.loc 1 594 17 is_stmt 0 view .LVU136
+ 490 0002 90F83230 		ldrb	r3, [r0, #50]	@ zero_extendqisi2
+ 491 0006 DBB2     		uxtb	r3, r3
+ 492              		.loc 1 594 10 view .LVU137
+ 493 0008 052B     		cmp	r3, #5
+ 494 000a 17D0     		beq	.L42
+ 595:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 596:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     status = HAL_ERROR;
+ 597:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 598:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   else if(hopamp->State == HAL_OPAMP_STATE_CALIBBUSY)
+ 495              		.loc 1 598 8 is_stmt 1 view .LVU138
+ 496              		.loc 1 598 17 is_stmt 0 view .LVU139
+ 497 000c 90F83230 		ldrb	r3, [r0, #50]	@ zero_extendqisi2
+ 498 0010 DBB2     		uxtb	r3, r3
+ 499              		.loc 1 598 10 view .LVU140
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 22
+
+
+ 500 0012 022B     		cmp	r3, #2
+ 501 0014 14D0     		beq	.L43
+ 599:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 600:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     status = HAL_ERROR;
+ 601:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 602:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   else
+ 603:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 604:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Check the parameter */
+ 605:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     assert_param(IS_OPAMP_ALL_INSTANCE(hopamp->Instance));
+ 502              		.loc 1 605 5 is_stmt 1 view .LVU141
+ 606:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 607:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     if(hopamp->State == HAL_OPAMP_STATE_BUSY)
+ 503              		.loc 1 607 5 view .LVU142
+ 504              		.loc 1 607 14 is_stmt 0 view .LVU143
+ 505 0016 90F83230 		ldrb	r3, [r0, #50]	@ zero_extendqisi2
+ 506 001a DBB2     		uxtb	r3, r3
+ 507              		.loc 1 607 7 view .LVU144
+ 508 001c 042B     		cmp	r3, #4
+ 509 001e 01D0     		beq	.L45
+ 608:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 609:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Disable the selected opamp */
+ 610:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       CLEAR_BIT (hopamp->Instance->CSR, OPAMP_CSR_OPAMPxEN);
+ 611:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 612:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Update the OPAMP state*/
+ 613:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* From  HAL_OPAMP_STATE_BUSY to HAL_OPAMP_STATE_READY*/
+ 614:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       hopamp->State = HAL_OPAMP_STATE_READY;
+ 615:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 616:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     else
+ 617:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 618:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       status = HAL_ERROR;
+ 510              		.loc 1 618 14 view .LVU145
+ 511 0020 0120     		movs	r0, #1
+ 512              	.LVL30:
+ 619:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 620:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 621:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   return status;
+ 513              		.loc 1 621 3 is_stmt 1 view .LVU146
+ 622:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** }
+ 514              		.loc 1 622 1 is_stmt 0 view .LVU147
+ 515 0022 7047     		bx	lr
+ 516              	.LVL31:
+ 517              	.L45:
+ 610:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 518              		.loc 1 610 7 is_stmt 1 view .LVU148
+ 519 0024 0168     		ldr	r1, [r0]
+ 520 0026 0B68     		ldr	r3, [r1]
+ 521 0028 23F00103 		bic	r3, r3, #1
+ 522 002c 0B60     		str	r3, [r1]
+ 614:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 523              		.loc 1 614 7 view .LVU149
+ 614:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 524              		.loc 1 614 21 is_stmt 0 view .LVU150
+ 525 002e 0123     		movs	r3, #1
+ 526 0030 80F83230 		strb	r3, [r0, #50]
+ 585:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 527              		.loc 1 585 21 view .LVU151
+ 528 0034 0020     		movs	r0, #0
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 23
+
+
+ 529              	.LVL32:
+ 585:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 530              		.loc 1 585 21 view .LVU152
+ 531 0036 7047     		bx	lr
+ 532              	.LVL33:
+ 533              	.L41:
+ 592:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 534              		.loc 1 592 12 view .LVU153
+ 535 0038 0120     		movs	r0, #1
+ 536              	.LVL34:
+ 592:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 537              		.loc 1 592 12 view .LVU154
+ 538 003a 7047     		bx	lr
+ 539              	.LVL35:
+ 540              	.L42:
+ 596:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 541              		.loc 1 596 12 view .LVU155
+ 542 003c 0120     		movs	r0, #1
+ 543              	.LVL36:
+ 596:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 544              		.loc 1 596 12 view .LVU156
+ 545 003e 7047     		bx	lr
+ 546              	.LVL37:
+ 547              	.L43:
+ 600:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 548              		.loc 1 600 12 view .LVU157
+ 549 0040 0120     		movs	r0, #1
+ 550              	.LVL38:
+ 600:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 551              		.loc 1 600 12 view .LVU158
+ 552 0042 7047     		bx	lr
+ 553              		.cfi_endproc
+ 554              	.LFE421:
+ 556              		.section	.text.HAL_OPAMP_SelfCalibrate,"ax",%progbits
+ 557              		.align	1
+ 558              		.global	HAL_OPAMP_SelfCalibrate
+ 559              		.syntax unified
+ 560              		.thumb
+ 561              		.thumb_func
+ 563              	HAL_OPAMP_SelfCalibrate:
+ 564              	.LVL39:
+ 565              	.LFB422:
+ 623:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 624:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /**
+ 625:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @brief  Run the self calibration of one OPAMP.
+ 626:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @note   Calibration is performed in the mode specified in OPAMP init
+ 627:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *         structure (mode normal or low-power). To perform calibration for
+ 628:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *         both modes, repeat this function twice after OPAMP init structure
+ 629:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *         accordingly updated.
+ 630:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @note   Calibration runs about 10 ms.
+ 631:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @param  hopamp handle
+ 632:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @retval Updated offset trimming values (PMOS & NMOS), user trimming is enabled
+ 633:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @retval HAL status
+ 634:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 635:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 636:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 637:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** HAL_StatusTypeDef HAL_OPAMP_SelfCalibrate(OPAMP_HandleTypeDef *hopamp)
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 24
+
+
+ 638:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** {
+ 566              		.loc 1 638 1 is_stmt 1 view -0
+ 567              		.cfi_startproc
+ 568              		@ args = 0, pretend = 0, frame = 0
+ 569              		@ frame_needed = 0, uses_anonymous_args = 0
+ 639:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 640:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   HAL_StatusTypeDef status = HAL_OK;
+ 570              		.loc 1 640 3 view .LVU160
+ 641:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 642:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   uint32_t trimmingvaluen;
+ 571              		.loc 1 642 3 view .LVU161
+ 643:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   uint32_t trimmingvaluep;
+ 572              		.loc 1 643 3 view .LVU162
+ 644:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   uint32_t delta;
+ 573              		.loc 1 644 3 view .LVU163
+ 645:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   uint32_t opampmode;
+ 574              		.loc 1 645 3 view .LVU164
+ 646:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 647:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   __IO uint32_t* tmp_opamp_reg_trimming;   /* Selection of register of trimming depending on power 
+ 575              		.loc 1 647 3 view .LVU165
+ 648:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 649:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Check the OPAMP handle allocation */
+ 650:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Check if OPAMP locked */
+ 651:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   if(hopamp == NULL)
+ 576              		.loc 1 651 3 view .LVU166
+ 577              		.loc 1 651 5 is_stmt 0 view .LVU167
+ 578 0000 0028     		cmp	r0, #0
+ 579 0002 00F0B280 		beq	.L62
+ 638:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 580              		.loc 1 638 1 view .LVU168
+ 581 0006 2DE9F843 		push	{r3, r4, r5, r6, r7, r8, r9, lr}
+ 582              	.LCFI5:
+ 583              		.cfi_def_cfa_offset 32
+ 584              		.cfi_offset 3, -32
+ 585              		.cfi_offset 4, -28
+ 586              		.cfi_offset 5, -24
+ 587              		.cfi_offset 6, -20
+ 588              		.cfi_offset 7, -16
+ 589              		.cfi_offset 8, -12
+ 590              		.cfi_offset 9, -8
+ 591              		.cfi_offset 14, -4
+ 592 000a 0446     		mov	r4, r0
+ 652:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 653:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     status = HAL_ERROR;
+ 654:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 655:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   else if(hopamp->State == HAL_OPAMP_STATE_BUSYLOCKED)
+ 593              		.loc 1 655 8 is_stmt 1 view .LVU169
+ 594              		.loc 1 655 17 is_stmt 0 view .LVU170
+ 595 000c 90F83230 		ldrb	r3, [r0, #50]	@ zero_extendqisi2
+ 596 0010 DBB2     		uxtb	r3, r3
+ 597              		.loc 1 655 10 view .LVU171
+ 598 0012 052B     		cmp	r3, #5
+ 599 0014 00F0AB80 		beq	.L63
+ 656:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 657:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     status = HAL_ERROR;
+ 658:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 659:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   else
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 25
+
+
+ 660:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 661:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Check if OPAMP in calibration mode and calibration not yet enable */
+ 662:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     if(hopamp->State ==  HAL_OPAMP_STATE_READY)
+ 600              		.loc 1 662 5 is_stmt 1 view .LVU172
+ 601              		.loc 1 662 14 is_stmt 0 view .LVU173
+ 602 0018 90F83230 		ldrb	r3, [r0, #50]	@ zero_extendqisi2
+ 603 001c DBB2     		uxtb	r3, r3
+ 604              		.loc 1 662 7 view .LVU174
+ 605 001e 012B     		cmp	r3, #1
+ 606 0020 02D0     		beq	.L69
+ 663:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 664:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Check the parameter */
+ 665:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       assert_param(IS_OPAMP_ALL_INSTANCE(hopamp->Instance));
+ 666:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       assert_param(IS_OPAMP_POWERMODE(hopamp->Init.PowerMode));
+ 667:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 668:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Save OPAMP mode as in                                       */
+ 669:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* STM32L471xx STM32L475xx STM32L476xx STM32L485xx STM32L486xx */
+ 670:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* the calibration is not working in PGA mode                  */
+ 671:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       opampmode = READ_BIT(hopamp->Instance->CSR,OPAMP_CSR_OPAMODE);
+ 672:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 673:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Use of standalone mode */
+ 674:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       MODIFY_REG(hopamp->Instance->CSR, OPAMP_CSR_OPAMODE, OPAMP_STANDALONE_MODE);
+ 675:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 676:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /*  user trimming values are used for offset calibration */
+ 677:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       SET_BIT(hopamp->Instance->CSR, OPAMP_CSR_USERTRIM);
+ 678:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 679:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Select trimming settings depending on power mode */
+ 680:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       if (hopamp->Init.PowerMode == OPAMP_POWERMODE_NORMALPOWER)
+ 681:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 682:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         tmp_opamp_reg_trimming = &hopamp->Instance->OTR;
+ 683:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 684:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       else
+ 685:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 686:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         tmp_opamp_reg_trimming = &hopamp->Instance->LPOTR;
+ 687:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 688:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 689:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Enable calibration */
+ 690:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       SET_BIT (hopamp->Instance->CSR, OPAMP_CSR_CALON);
+ 691:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 692:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* 1st calibration - N */
+ 693:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       CLEAR_BIT (hopamp->Instance->CSR, OPAMP_CSR_CALSEL);
+ 694:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 695:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Enable the selected opamp */
+ 696:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       SET_BIT (hopamp->Instance->CSR, OPAMP_CSR_OPAMPxEN);
+ 697:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 698:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Init trimming counter */
+ 699:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Medium value */
+ 700:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       trimmingvaluen = 16U;
+ 701:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       delta = 8U;
+ 702:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 703:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       while (delta != 0U)
+ 704:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 705:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Set candidate trimming */
+ 706:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* OPAMP_POWERMODE_NORMALPOWER */
+ 707:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         MODIFY_REG(*tmp_opamp_reg_trimming, OPAMP_OTR_TRIMOFFSETN, trimmingvaluen);
+ 708:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 709:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* OFFTRIMmax delay 1 ms as per datasheet (electrical characteristics */
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 26
+
+
+ 710:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Offset trim time: during calibration, minimum time needed between */
+ 711:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* two steps to have 1 mV accuracy */
+ 712:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         HAL_Delay(OPAMP_TRIMMING_DELAY);
+ 713:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 714:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         if (READ_BIT(hopamp->Instance->CSR, OPAMP_CSR_CALOUT) != 0U)
+ 715:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         {
+ 716:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****           /* OPAMP_CSR_CALOUT is HIGH try higher trimming */
+ 717:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****           trimmingvaluen -= delta;
+ 718:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         }
+ 719:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         else
+ 720:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         {
+ 721:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****           /* OPAMP_CSR_CALOUT is LOW try lower trimming */
+ 722:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****           trimmingvaluen += delta;
+ 723:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         }
+ 724:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Divide range by 2 to continue dichotomy sweep */
+ 725:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         delta >>= 1U;
+ 726:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 727:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 728:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Still need to check if right calibration is current value or one step below */
+ 729:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Indeed the first value that causes the OUTCAL bit to change from 0 to 1  */
+ 730:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Set candidate trimming */
+ 731:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       MODIFY_REG(*tmp_opamp_reg_trimming, OPAMP_OTR_TRIMOFFSETN, trimmingvaluen);
+ 732:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 733:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* OFFTRIMmax delay 1 ms as per datasheet (electrical characteristics */
+ 734:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Offset trim time: during calibration, minimum time needed between */
+ 735:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* two steps to have 1 mV accuracy */
+ 736:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       HAL_Delay(OPAMP_TRIMMING_DELAY);
+ 737:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 738:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       if ((READ_BIT(hopamp->Instance->CSR, OPAMP_CSR_CALOUT)) == 0U)
+ 739:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 740:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Trimming value is actually one value more */
+ 741:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         trimmingvaluen++;
+ 742:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Set right trimming */
+ 743:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         MODIFY_REG(*tmp_opamp_reg_trimming, OPAMP_OTR_TRIMOFFSETN, trimmingvaluen);
+ 744:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 745:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 746:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* 2nd calibration - P */
+ 747:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       SET_BIT (hopamp->Instance->CSR, OPAMP_CSR_CALSEL);
+ 748:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 749:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Init trimming counter */
+ 750:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Medium value */
+ 751:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       trimmingvaluep = 16U;
+ 752:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       delta = 8U;
+ 753:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 754:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       while (delta != 0U)
+ 755:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 756:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Set candidate trimming */
+ 757:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* OPAMP_POWERMODE_NORMALPOWER */
+ 758:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         MODIFY_REG(*tmp_opamp_reg_trimming, OPAMP_OTR_TRIMOFFSETP, (trimmingvaluep<<OPAMP_INPUT_NON
+ 759:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 760:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* OFFTRIMmax delay 1 ms as per datasheet (electrical characteristics */
+ 761:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Offset trim time: during calibration, minimum time needed between */
+ 762:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* two steps to have 1 mV accuracy */
+ 763:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         HAL_Delay(OPAMP_TRIMMING_DELAY);
+ 764:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 765:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         if (READ_BIT(hopamp->Instance->CSR, OPAMP_CSR_CALOUT) != 0U)
+ 766:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         {
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 27
+
+
+ 767:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****           /* OPAMP_CSR_CALOUT is HIGH try higher trimming */
+ 768:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****           trimmingvaluep += delta;
+ 769:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         }
+ 770:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         else
+ 771:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         {
+ 772:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****           /* OPAMP_CSR_CALOUT  is LOW try lower trimming */
+ 773:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****           trimmingvaluep -= delta;
+ 774:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         }
+ 775:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 776:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Divide range by 2 to continue dichotomy sweep */
+ 777:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         delta >>= 1U;
+ 778:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 779:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 780:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Still need to check if right calibration is current value or one step below */
+ 781:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Indeed the first value that causes the OUTCAL bit to change from 1 to 0  */
+ 782:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Set candidate trimming */
+ 783:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       MODIFY_REG(*tmp_opamp_reg_trimming, OPAMP_OTR_TRIMOFFSETP, (trimmingvaluep<<OPAMP_INPUT_NONIN
+ 784:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 785:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* OFFTRIMmax delay 1 ms as per datasheet (electrical characteristics */
+ 786:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Offset trim time: during calibration, minimum time needed between */
+ 787:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* two steps to have 1 mV accuracy */
+ 788:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       HAL_Delay(OPAMP_TRIMMING_DELAY);
+ 789:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 790:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       if (READ_BIT(hopamp->Instance->CSR, OPAMP_CSR_CALOUT) != 0U)
+ 791:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 792:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Trimming value is actually one value more */
+ 793:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         trimmingvaluep++;
+ 794:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         MODIFY_REG(*tmp_opamp_reg_trimming, OPAMP_OTR_TRIMOFFSETP, (trimmingvaluep<<OPAMP_INPUT_NON
+ 795:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 796:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 797:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Disable the OPAMP */
+ 798:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       CLEAR_BIT (hopamp->Instance->CSR, OPAMP_CSR_OPAMPxEN);
+ 799:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 800:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Disable calibration & set normal mode (operating mode) */
+ 801:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       CLEAR_BIT (hopamp->Instance->CSR, OPAMP_CSR_CALON);
+ 802:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 803:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Self calibration is successful  */
+ 804:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Store calibration(user trimming) results in init structure. */
+ 805:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 806:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Set user trimming mode */
+ 807:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       hopamp->Init.UserTrimming = OPAMP_TRIMMING_USER;
+ 808:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 809:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Affect calibration parameters depending on mode normal/low power */
+ 810:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       if (hopamp->Init.PowerMode != OPAMP_POWERMODE_LOWPOWER)
+ 811:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 812:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Write calibration result N */
+ 813:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         hopamp->Init.TrimmingValueN = trimmingvaluen;
+ 814:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Write calibration result P */
+ 815:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         hopamp->Init.TrimmingValueP = trimmingvaluep;
+ 816:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 817:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       else
+ 818:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 819:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Write calibration result N */
+ 820:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         hopamp->Init.TrimmingValueNLowPower = trimmingvaluen;
+ 821:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Write calibration result P */
+ 822:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         hopamp->Init.TrimmingValuePLowPower = trimmingvaluep;
+ 823:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 28
+
+
+ 824:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 825:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Restore OPAMP mode after calibration */
+ 826:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     MODIFY_REG(hopamp->Instance->CSR, OPAMP_CSR_OPAMODE, opampmode);
+ 827:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 828:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     else
+ 829:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 830:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* OPAMP can not be calibrated from this mode */
+ 831:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       status = HAL_ERROR;
+ 607              		.loc 1 831 14 view .LVU175
+ 608 0022 0120     		movs	r0, #1
+ 609              	.LVL40:
+ 610              	.L47:
+ 832:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 833:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 834:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   return status;
+ 611              		.loc 1 834 3 is_stmt 1 view .LVU176
+ 835:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** }
+ 612              		.loc 1 835 1 is_stmt 0 view .LVU177
+ 613 0024 BDE8F883 		pop	{r3, r4, r5, r6, r7, r8, r9, pc}
+ 614              	.LVL41:
+ 615              	.L69:
+ 665:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       assert_param(IS_OPAMP_POWERMODE(hopamp->Init.PowerMode));
+ 616              		.loc 1 665 7 is_stmt 1 view .LVU178
+ 666:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 617              		.loc 1 666 7 view .LVU179
+ 671:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 618              		.loc 1 671 7 view .LVU180
+ 671:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 619              		.loc 1 671 19 is_stmt 0 view .LVU181
+ 620 0028 0368     		ldr	r3, [r0]
+ 621 002a 1A68     		ldr	r2, [r3]
+ 671:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 622              		.loc 1 671 17 view .LVU182
+ 623 002c 02F00C09 		and	r9, r2, #12
+ 624              	.LVL42:
+ 674:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 625              		.loc 1 674 7 is_stmt 1 view .LVU183
+ 626 0030 1A68     		ldr	r2, [r3]
+ 627 0032 22F00C02 		bic	r2, r2, #12
+ 628 0036 1A60     		str	r2, [r3]
+ 677:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 629              		.loc 1 677 7 view .LVU184
+ 630 0038 0268     		ldr	r2, [r0]
+ 631 003a 1368     		ldr	r3, [r2]
+ 632 003c 43F48043 		orr	r3, r3, #16384
+ 633 0040 1360     		str	r3, [r2]
+ 680:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 634              		.loc 1 680 7 view .LVU185
+ 680:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 635              		.loc 1 680 23 is_stmt 0 view .LVU186
+ 636 0042 8368     		ldr	r3, [r0, #8]
+ 680:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 637              		.loc 1 680 10 view .LVU187
+ 638 0044 A3B9     		cbnz	r3, .L48
+ 682:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 639              		.loc 1 682 9 is_stmt 1 view .LVU188
+ 682:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 29
+
+
+ 640              		.loc 1 682 41 is_stmt 0 view .LVU189
+ 641 0046 0568     		ldr	r5, [r0]
+ 682:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 642              		.loc 1 682 32 view .LVU190
+ 643 0048 0435     		adds	r5, r5, #4
+ 644              	.LVL43:
+ 645              	.L49:
+ 690:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 646              		.loc 1 690 7 is_stmt 1 view .LVU191
+ 647 004a 2268     		ldr	r2, [r4]
+ 648 004c 1368     		ldr	r3, [r2]
+ 649 004e 43F48053 		orr	r3, r3, #4096
+ 650 0052 1360     		str	r3, [r2]
+ 693:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 651              		.loc 1 693 7 view .LVU192
+ 652 0054 2268     		ldr	r2, [r4]
+ 653 0056 1368     		ldr	r3, [r2]
+ 654 0058 23F40053 		bic	r3, r3, #8192
+ 655 005c 1360     		str	r3, [r2]
+ 696:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 656              		.loc 1 696 7 view .LVU193
+ 657 005e 2268     		ldr	r2, [r4]
+ 658 0060 1368     		ldr	r3, [r2]
+ 659 0062 43F00103 		orr	r3, r3, #1
+ 660 0066 1360     		str	r3, [r2]
+ 700:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       delta = 8U;
+ 661              		.loc 1 700 7 view .LVU194
+ 662              	.LVL44:
+ 701:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 663              		.loc 1 701 7 view .LVU195
+ 703:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 664              		.loc 1 703 7 view .LVU196
+ 701:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 665              		.loc 1 701 13 is_stmt 0 view .LVU197
+ 666 0068 0826     		movs	r6, #8
+ 700:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       delta = 8U;
+ 667              		.loc 1 700 22 view .LVU198
+ 668 006a 4FF01008 		mov	r8, #16
+ 703:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 669              		.loc 1 703 13 view .LVU199
+ 670 006e 04E0     		b	.L50
+ 671              	.LVL45:
+ 672              	.L48:
+ 686:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 673              		.loc 1 686 9 is_stmt 1 view .LVU200
+ 686:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 674              		.loc 1 686 41 is_stmt 0 view .LVU201
+ 675 0070 0568     		ldr	r5, [r0]
+ 686:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 676              		.loc 1 686 32 view .LVU202
+ 677 0072 0835     		adds	r5, r5, #8
+ 678              	.LVL46:
+ 686:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 679              		.loc 1 686 32 view .LVU203
+ 680 0074 E9E7     		b	.L49
+ 681              	.LVL47:
+ 682              	.L51:
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 30
+
+
+ 722:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         }
+ 683              		.loc 1 722 11 is_stmt 1 view .LVU204
+ 722:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         }
+ 684              		.loc 1 722 26 is_stmt 0 view .LVU205
+ 685 0076 B044     		add	r8, r8, r6
+ 686              	.LVL48:
+ 687              	.L52:
+ 725:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 688              		.loc 1 725 9 is_stmt 1 view .LVU206
+ 725:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 689              		.loc 1 725 15 is_stmt 0 view .LVU207
+ 690 0078 7608     		lsrs	r6, r6, #1
+ 691              	.LVL49:
+ 692              	.L50:
+ 703:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 693              		.loc 1 703 20 is_stmt 1 view .LVU208
+ 694 007a 86B1     		cbz	r6, .L70
+ 707:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 695              		.loc 1 707 9 view .LVU209
+ 696 007c 2B68     		ldr	r3, [r5]
+ 697 007e 23F01F03 		bic	r3, r3, #31
+ 698 0082 43EA0803 		orr	r3, r3, r8
+ 699 0086 2B60     		str	r3, [r5]
+ 712:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 700              		.loc 1 712 9 view .LVU210
+ 701 0088 0120     		movs	r0, #1
+ 702 008a FFF7FEFF 		bl	HAL_Delay
+ 703              	.LVL50:
+ 714:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         {
+ 704              		.loc 1 714 9 view .LVU211
+ 714:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         {
+ 705              		.loc 1 714 13 is_stmt 0 view .LVU212
+ 706 008e 2368     		ldr	r3, [r4]
+ 707 0090 1B68     		ldr	r3, [r3]
+ 714:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         {
+ 708              		.loc 1 714 12 view .LVU213
+ 709 0092 13F4004F 		tst	r3, #32768
+ 710 0096 EED0     		beq	.L51
+ 717:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         }
+ 711              		.loc 1 717 11 is_stmt 1 view .LVU214
+ 717:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         }
+ 712              		.loc 1 717 26 is_stmt 0 view .LVU215
+ 713 0098 A8EB0608 		sub	r8, r8, r6
+ 714              	.LVL51:
+ 717:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         }
+ 715              		.loc 1 717 26 view .LVU216
+ 716 009c ECE7     		b	.L52
+ 717              	.L70:
+ 731:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 718              		.loc 1 731 7 is_stmt 1 view .LVU217
+ 719 009e 2B68     		ldr	r3, [r5]
+ 720 00a0 23F01F03 		bic	r3, r3, #31
+ 721 00a4 43EA0803 		orr	r3, r3, r8
+ 722 00a8 2B60     		str	r3, [r5]
+ 736:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 723              		.loc 1 736 7 view .LVU218
+ 724 00aa 0120     		movs	r0, #1
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 31
+
+
+ 725 00ac FFF7FEFF 		bl	HAL_Delay
+ 726              	.LVL52:
+ 738:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 727              		.loc 1 738 7 view .LVU219
+ 738:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 728              		.loc 1 738 12 is_stmt 0 view .LVU220
+ 729 00b0 2368     		ldr	r3, [r4]
+ 730 00b2 1B68     		ldr	r3, [r3]
+ 738:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 731              		.loc 1 738 10 view .LVU221
+ 732 00b4 13F4004F 		tst	r3, #32768
+ 733 00b8 07D1     		bne	.L54
+ 741:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Set right trimming */
+ 734              		.loc 1 741 9 is_stmt 1 view .LVU222
+ 741:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Set right trimming */
+ 735              		.loc 1 741 23 is_stmt 0 view .LVU223
+ 736 00ba 08F10108 		add	r8, r8, #1
+ 737              	.LVL53:
+ 743:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 738              		.loc 1 743 9 is_stmt 1 view .LVU224
+ 739 00be 2B68     		ldr	r3, [r5]
+ 740 00c0 23F01F03 		bic	r3, r3, #31
+ 741 00c4 43EA0803 		orr	r3, r3, r8
+ 742 00c8 2B60     		str	r3, [r5]
+ 743              	.L54:
+ 747:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 744              		.loc 1 747 7 view .LVU225
+ 745 00ca 2268     		ldr	r2, [r4]
+ 746 00cc 1368     		ldr	r3, [r2]
+ 747 00ce 43F40053 		orr	r3, r3, #8192
+ 748 00d2 1360     		str	r3, [r2]
+ 751:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       delta = 8U;
+ 749              		.loc 1 751 7 view .LVU226
+ 750              	.LVL54:
+ 752:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 751              		.loc 1 752 7 view .LVU227
+ 754:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 752              		.loc 1 754 7 view .LVU228
+ 752:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 753              		.loc 1 752 13 is_stmt 0 view .LVU229
+ 754 00d4 0826     		movs	r6, #8
+ 751:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       delta = 8U;
+ 755              		.loc 1 751 22 view .LVU230
+ 756 00d6 1027     		movs	r7, #16
+ 754:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 757              		.loc 1 754 13 view .LVU231
+ 758 00d8 01E0     		b	.L55
+ 759              	.LVL55:
+ 760              	.L56:
+ 773:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         }
+ 761              		.loc 1 773 11 is_stmt 1 view .LVU232
+ 773:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         }
+ 762              		.loc 1 773 26 is_stmt 0 view .LVU233
+ 763 00da BF1B     		subs	r7, r7, r6
+ 764              	.LVL56:
+ 765              	.L57:
+ 777:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 32
+
+
+ 766              		.loc 1 777 9 is_stmt 1 view .LVU234
+ 777:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 767              		.loc 1 777 15 is_stmt 0 view .LVU235
+ 768 00dc 7608     		lsrs	r6, r6, #1
+ 769              	.LVL57:
+ 770              	.L55:
+ 754:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 771              		.loc 1 754 20 is_stmt 1 view .LVU236
+ 772 00de 7EB1     		cbz	r6, .L71
+ 758:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 773              		.loc 1 758 9 view .LVU237
+ 774 00e0 2B68     		ldr	r3, [r5]
+ 775 00e2 23F4F853 		bic	r3, r3, #7936
+ 776 00e6 43EA0723 		orr	r3, r3, r7, lsl #8
+ 777 00ea 2B60     		str	r3, [r5]
+ 763:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 778              		.loc 1 763 9 view .LVU238
+ 779 00ec 0120     		movs	r0, #1
+ 780 00ee FFF7FEFF 		bl	HAL_Delay
+ 781              	.LVL58:
+ 765:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         {
+ 782              		.loc 1 765 9 view .LVU239
+ 765:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         {
+ 783              		.loc 1 765 13 is_stmt 0 view .LVU240
+ 784 00f2 2368     		ldr	r3, [r4]
+ 785 00f4 1B68     		ldr	r3, [r3]
+ 765:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         {
+ 786              		.loc 1 765 12 view .LVU241
+ 787 00f6 13F4004F 		tst	r3, #32768
+ 788 00fa EED0     		beq	.L56
+ 768:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         }
+ 789              		.loc 1 768 11 is_stmt 1 view .LVU242
+ 768:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         }
+ 790              		.loc 1 768 26 is_stmt 0 view .LVU243
+ 791 00fc 3744     		add	r7, r7, r6
+ 792              	.LVL59:
+ 768:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         }
+ 793              		.loc 1 768 26 view .LVU244
+ 794 00fe EDE7     		b	.L57
+ 795              	.L71:
+ 783:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 796              		.loc 1 783 7 is_stmt 1 view .LVU245
+ 797 0100 2B68     		ldr	r3, [r5]
+ 798 0102 23F4F853 		bic	r3, r3, #7936
+ 799 0106 43EA0723 		orr	r3, r3, r7, lsl #8
+ 800 010a 2B60     		str	r3, [r5]
+ 788:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 801              		.loc 1 788 7 view .LVU246
+ 802 010c 0120     		movs	r0, #1
+ 803 010e FFF7FEFF 		bl	HAL_Delay
+ 804              	.LVL60:
+ 790:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 805              		.loc 1 790 7 view .LVU247
+ 790:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 806              		.loc 1 790 11 is_stmt 0 view .LVU248
+ 807 0112 2368     		ldr	r3, [r4]
+ 808 0114 1B68     		ldr	r3, [r3]
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 33
+
+
+ 790:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 809              		.loc 1 790 10 view .LVU249
+ 810 0116 13F4004F 		tst	r3, #32768
+ 811 011a 06D0     		beq	.L59
+ 793:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         MODIFY_REG(*tmp_opamp_reg_trimming, OPAMP_OTR_TRIMOFFSETP, (trimmingvaluep<<OPAMP_INPUT_NON
+ 812              		.loc 1 793 9 is_stmt 1 view .LVU250
+ 793:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         MODIFY_REG(*tmp_opamp_reg_trimming, OPAMP_OTR_TRIMOFFSETP, (trimmingvaluep<<OPAMP_INPUT_NON
+ 813              		.loc 1 793 23 is_stmt 0 view .LVU251
+ 814 011c 0137     		adds	r7, r7, #1
+ 815              	.LVL61:
+ 794:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 816              		.loc 1 794 9 is_stmt 1 view .LVU252
+ 817 011e 2B68     		ldr	r3, [r5]
+ 818 0120 23F4F853 		bic	r3, r3, #7936
+ 819 0124 43EA0723 		orr	r3, r3, r7, lsl #8
+ 820 0128 2B60     		str	r3, [r5]
+ 821              	.L59:
+ 798:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 822              		.loc 1 798 7 view .LVU253
+ 823 012a 2268     		ldr	r2, [r4]
+ 824 012c 1368     		ldr	r3, [r2]
+ 825 012e 23F00103 		bic	r3, r3, #1
+ 826 0132 1360     		str	r3, [r2]
+ 801:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 827              		.loc 1 801 7 view .LVU254
+ 828 0134 2268     		ldr	r2, [r4]
+ 829 0136 1368     		ldr	r3, [r2]
+ 830 0138 23F48053 		bic	r3, r3, #4096
+ 831 013c 1360     		str	r3, [r2]
+ 807:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 832              		.loc 1 807 7 view .LVU255
+ 807:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 833              		.loc 1 807 33 is_stmt 0 view .LVU256
+ 834 013e 4FF48043 		mov	r3, #16384
+ 835 0142 E361     		str	r3, [r4, #28]
+ 810:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 836              		.loc 1 810 7 is_stmt 1 view .LVU257
+ 810:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 837              		.loc 1 810 23 is_stmt 0 view .LVU258
+ 838 0144 A368     		ldr	r3, [r4, #8]
+ 810:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 839              		.loc 1 810 10 view .LVU259
+ 840 0146 022B     		cmp	r3, #2
+ 841 0148 0BD0     		beq	.L60
+ 813:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Write calibration result P */
+ 842              		.loc 1 813 9 is_stmt 1 view .LVU260
+ 813:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Write calibration result P */
+ 843              		.loc 1 813 37 is_stmt 0 view .LVU261
+ 844 014a C4F82480 		str	r8, [r4, #36]
+ 815:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 845              		.loc 1 815 9 is_stmt 1 view .LVU262
+ 815:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 846              		.loc 1 815 37 is_stmt 0 view .LVU263
+ 847 014e 2762     		str	r7, [r4, #32]
+ 848              	.L61:
+ 826:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 849              		.loc 1 826 5 is_stmt 1 view .LVU264
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 34
+
+
+ 850 0150 2268     		ldr	r2, [r4]
+ 851 0152 1368     		ldr	r3, [r2]
+ 852 0154 23F00C03 		bic	r3, r3, #12
+ 853 0158 43EA0903 		orr	r3, r3, r9
+ 854 015c 1360     		str	r3, [r2]
+ 640:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 855              		.loc 1 640 21 is_stmt 0 view .LVU265
+ 856 015e 0020     		movs	r0, #0
+ 857 0160 60E7     		b	.L47
+ 858              	.L60:
+ 820:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Write calibration result P */
+ 859              		.loc 1 820 9 is_stmt 1 view .LVU266
+ 820:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* Write calibration result P */
+ 860              		.loc 1 820 45 is_stmt 0 view .LVU267
+ 861 0162 C4F82C80 		str	r8, [r4, #44]
+ 822:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 862              		.loc 1 822 9 is_stmt 1 view .LVU268
+ 822:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 863              		.loc 1 822 45 is_stmt 0 view .LVU269
+ 864 0166 A762     		str	r7, [r4, #40]
+ 865 0168 F2E7     		b	.L61
+ 866              	.LVL62:
+ 867              	.L62:
+ 868              	.LCFI6:
+ 869              		.cfi_def_cfa_offset 0
+ 870              		.cfi_restore 3
+ 871              		.cfi_restore 4
+ 872              		.cfi_restore 5
+ 873              		.cfi_restore 6
+ 874              		.cfi_restore 7
+ 875              		.cfi_restore 8
+ 876              		.cfi_restore 9
+ 877              		.cfi_restore 14
+ 653:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 878              		.loc 1 653 12 view .LVU270
+ 879 016a 0120     		movs	r0, #1
+ 880              	.LVL63:
+ 834:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** }
+ 881              		.loc 1 834 3 is_stmt 1 view .LVU271
+ 882              		.loc 1 835 1 is_stmt 0 view .LVU272
+ 883 016c 7047     		bx	lr
+ 884              	.LVL64:
+ 885              	.L63:
+ 886              	.LCFI7:
+ 887              		.cfi_def_cfa_offset 32
+ 888              		.cfi_offset 3, -32
+ 889              		.cfi_offset 4, -28
+ 890              		.cfi_offset 5, -24
+ 891              		.cfi_offset 6, -20
+ 892              		.cfi_offset 7, -16
+ 893              		.cfi_offset 8, -12
+ 894              		.cfi_offset 9, -8
+ 895              		.cfi_offset 14, -4
+ 657:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 896              		.loc 1 657 12 view .LVU273
+ 897 016e 0120     		movs	r0, #1
+ 898              	.LVL65:
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 35
+
+
+ 657:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 899              		.loc 1 657 12 view .LVU274
+ 900 0170 58E7     		b	.L47
+ 901              		.cfi_endproc
+ 902              	.LFE422:
+ 904              		.section	.text.HAL_OPAMP_Lock,"ax",%progbits
+ 905              		.align	1
+ 906              		.global	HAL_OPAMP_Lock
+ 907              		.syntax unified
+ 908              		.thumb
+ 909              		.thumb_func
+ 911              	HAL_OPAMP_Lock:
+ 912              	.LVL66:
+ 913              	.LFB423:
+ 836:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 837:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /**
+ 838:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @}
+ 839:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 840:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 841:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /** @defgroup OPAMP_Exported_Functions_Group3 Peripheral Control functions
+ 842:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****  *  @brief   Peripheral Control functions
+ 843:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****  *
+ 844:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** @verbatim
+ 845:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****  ===============================================================================
+ 846:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                       ##### Peripheral Control functions #####
+ 847:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****  ===============================================================================
+ 848:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     [..]
+ 849:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     This subsection provides a set of functions allowing to control the OPAMP data
+ 850:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     transfers.
+ 851:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 852:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 853:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 854:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** @endverbatim
+ 855:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @{
+ 856:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 857:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 858:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /**
+ 859:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @brief  Lock the selected OPAMP configuration.
+ 860:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @note   On STM32L4, HAL OPAMP lock is software lock only (in
+ 861:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *         contrast of hardware lock available on some other STM32
+ 862:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *         devices).
+ 863:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @param  hopamp OPAMP handle
+ 864:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @retval HAL status
+ 865:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 866:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** HAL_StatusTypeDef HAL_OPAMP_Lock(OPAMP_HandleTypeDef *hopamp)
+ 867:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** {
+ 914              		.loc 1 867 1 is_stmt 1 view -0
+ 915              		.cfi_startproc
+ 916              		@ args = 0, pretend = 0, frame = 0
+ 917              		@ frame_needed = 0, uses_anonymous_args = 0
+ 918              		@ link register save eliminated.
+ 868:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   HAL_StatusTypeDef status = HAL_OK;
+ 919              		.loc 1 868 3 view .LVU276
+ 869:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 870:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Check the OPAMP handle allocation */
+ 871:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Check if OPAMP locked */
+ 872:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* OPAMP can be locked when enabled and running in normal mode */
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 36
+
+
+ 873:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /*   It is meaningless otherwise */
+ 874:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   if(hopamp == NULL)
+ 920              		.loc 1 874 3 view .LVU277
+ 921              		.loc 1 874 5 is_stmt 0 view .LVU278
+ 922 0000 58B1     		cbz	r0, .L74
+ 875:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 876:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     status = HAL_ERROR;
+ 877:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 878:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   else if(hopamp->State == HAL_OPAMP_STATE_BUSY)
+ 923              		.loc 1 878 8 is_stmt 1 view .LVU279
+ 924              		.loc 1 878 17 is_stmt 0 view .LVU280
+ 925 0002 90F83230 		ldrb	r3, [r0, #50]	@ zero_extendqisi2
+ 926 0006 DBB2     		uxtb	r3, r3
+ 927              		.loc 1 878 10 view .LVU281
+ 928 0008 042B     		cmp	r3, #4
+ 929 000a 01D0     		beq	.L76
+ 879:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 880:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Check the parameter */
+ 881:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     assert_param(IS_OPAMP_ALL_INSTANCE(hopamp->Instance));
+ 882:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 883:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****    /* OPAMP state changed to locked */
+ 884:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     hopamp->State = HAL_OPAMP_STATE_BUSYLOCKED;
+ 885:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 886:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   else
+ 887:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 888:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     status = HAL_ERROR;
+ 930              		.loc 1 888 12 view .LVU282
+ 931 000c 0120     		movs	r0, #1
+ 932              	.LVL67:
+ 889:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 890:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   return status;
+ 933              		.loc 1 890 3 is_stmt 1 view .LVU283
+ 891:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** }
+ 934              		.loc 1 891 1 is_stmt 0 view .LVU284
+ 935 000e 7047     		bx	lr
+ 936              	.LVL68:
+ 937              	.L76:
+ 881:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 938              		.loc 1 881 5 is_stmt 1 view .LVU285
+ 884:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 939              		.loc 1 884 5 view .LVU286
+ 884:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 940              		.loc 1 884 19 is_stmt 0 view .LVU287
+ 941 0010 0523     		movs	r3, #5
+ 942 0012 80F83230 		strb	r3, [r0, #50]
+ 868:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 943              		.loc 1 868 21 view .LVU288
+ 944 0016 0020     		movs	r0, #0
+ 945              	.LVL69:
+ 868:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 946              		.loc 1 868 21 view .LVU289
+ 947 0018 7047     		bx	lr
+ 948              	.LVL70:
+ 949              	.L74:
+ 876:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 950              		.loc 1 876 12 view .LVU290
+ 951 001a 0120     		movs	r0, #1
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 37
+
+
+ 952              	.LVL71:
+ 876:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 953              		.loc 1 876 12 view .LVU291
+ 954 001c 7047     		bx	lr
+ 955              		.cfi_endproc
+ 956              	.LFE423:
+ 958              		.section	.text.HAL_OPAMP_GetTrimOffset,"ax",%progbits
+ 959              		.align	1
+ 960              		.global	HAL_OPAMP_GetTrimOffset
+ 961              		.syntax unified
+ 962              		.thumb
+ 963              		.thumb_func
+ 965              	HAL_OPAMP_GetTrimOffset:
+ 966              	.LVL72:
+ 967              	.LFB424:
+ 892:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 893:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /**
+ 894:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @brief  Return the OPAMP factory trimming value.
+ 895:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @note            On STM32L4 OPAMP, user can retrieve factory trimming if
+ 896:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *                  OPAMP has never been set to user trimming before.
+ 897:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *                  Therefore, this function must be called when OPAMP init
+ 898:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *                  parameter "UserTrimming" is set to trimming factory,
+ 899:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *                  and before OPAMP  calibration (function
+ 900:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *                  "HAL_OPAMP_SelfCalibrate()").
+ 901:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *                  Otherwise, factory trimming value cannot be retrieved and
+ 902:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *                  error status is returned.
+ 903:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @param  hopamp : OPAMP handle
+ 904:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @param  trimmingoffset : Trimming offset (P or N)
+ 905:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *         This parameter must be a value of @ref OPAMP_FactoryTrimming
+ 906:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @note   Calibration parameter retrieved is corresponding to the mode
+ 907:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *         specified in OPAMP init structure (mode normal or low-power).
+ 908:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *         To retrieve calibration parameters for both modes, repeat this
+ 909:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *         function after OPAMP init structure accordingly updated.
+ 910:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @retval Trimming value (P or N): range: 0->31
+ 911:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *         or OPAMP_FACTORYTRIMMING_DUMMY if trimming value is not available
+ 912:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   *
+ 913:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 914:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 915:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** HAL_OPAMP_TrimmingValueTypeDef HAL_OPAMP_GetTrimOffset (OPAMP_HandleTypeDef *hopamp, uint32_t trimm
+ 916:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** {
+ 968              		.loc 1 916 1 is_stmt 1 view -0
+ 969              		.cfi_startproc
+ 970              		@ args = 0, pretend = 0, frame = 0
+ 971              		@ frame_needed = 0, uses_anonymous_args = 0
+ 972              		@ link register save eliminated.
+ 917:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   HAL_OPAMP_TrimmingValueTypeDef trimmingvalue;
+ 973              		.loc 1 917 3 view .LVU293
+ 918:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   __IO uint32_t* tmp_opamp_reg_trimming;  /* Selection of register of trimming depending on power m
+ 974              		.loc 1 918 3 view .LVU294
+ 919:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 920:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Check the OPAMP handle allocation */
+ 921:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Value can be retrieved in HAL_OPAMP_STATE_READY state */
+ 922:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   if(hopamp == NULL)
+ 975              		.loc 1 922 3 view .LVU295
+ 976              		.loc 1 922 5 is_stmt 0 view .LVU296
+ 977 0000 C0B1     		cbz	r0, .L81
+ 923:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 38
+
+
+ 924:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     return OPAMP_FACTORYTRIMMING_DUMMY;
+ 925:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 926:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 927:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Check the OPAMP handle allocation */
+ 928:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Value can be retrieved in HAL_OPAMP_STATE_READY state */
+ 929:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   if(hopamp->State == HAL_OPAMP_STATE_READY)
+ 978              		.loc 1 929 3 is_stmt 1 view .LVU297
+ 979              		.loc 1 929 12 is_stmt 0 view .LVU298
+ 980 0002 90F83230 		ldrb	r3, [r0, #50]	@ zero_extendqisi2
+ 981 0006 DBB2     		uxtb	r3, r3
+ 982              		.loc 1 929 5 view .LVU299
+ 983 0008 012B     		cmp	r3, #1
+ 984 000a 16D1     		bne	.L82
+ 930:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 931:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Check the parameter */
+ 932:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     assert_param(IS_OPAMP_ALL_INSTANCE(hopamp->Instance));
+ 985              		.loc 1 932 5 is_stmt 1 view .LVU300
+ 933:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     assert_param(IS_OPAMP_FACTORYTRIMMING(trimmingoffset));
+ 986              		.loc 1 933 5 view .LVU301
+ 934:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     assert_param(IS_OPAMP_POWERMODE(hopamp->Init.PowerMode));
+ 987              		.loc 1 934 5 view .LVU302
+ 935:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 936:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     /* Check the trimming mode */
+ 937:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     if (READ_BIT(hopamp->Instance->CSR,OPAMP_CSR_USERTRIM) != 0U)
+ 988              		.loc 1 937 5 view .LVU303
+ 989              		.loc 1 937 9 is_stmt 0 view .LVU304
+ 990 000c 0368     		ldr	r3, [r0]
+ 991 000e 1B68     		ldr	r3, [r3]
+ 992              		.loc 1 937 8 view .LVU305
+ 993 0010 13F4804F 		tst	r3, #16384
+ 994 0014 14D1     		bne	.L83
+ 938:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 939:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* This function must called when OPAMP init parameter "UserTrimming"   */
+ 940:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* is set to trimming factory, and before OPAMP calibration (function   */
+ 941:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* "HAL_OPAMP_SelfCalibrate()").                                        */
+ 942:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Otherwise, factory trimming value cannot be retrieved and error       */
+ 943:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* status is returned.                                                  */
+ 944:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       trimmingvalue = OPAMP_FACTORYTRIMMING_DUMMY;
+ 945:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 946:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     else
+ 947:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     {
+ 948:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Select trimming settings depending on power mode */
+ 949:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       if (hopamp->Init.PowerMode == OPAMP_POWERMODE_NORMALPOWER)
+ 995              		.loc 1 949 7 is_stmt 1 view .LVU306
+ 996              		.loc 1 949 23 is_stmt 0 view .LVU307
+ 997 0016 8368     		ldr	r3, [r0, #8]
+ 998              		.loc 1 949 10 view .LVU308
+ 999 0018 33B9     		cbnz	r3, .L84
+ 950:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 951:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         tmp_opamp_reg_trimming = &OPAMP->OTR;
+ 1000              		.loc 1 951 32 view .LVU309
+ 1001 001a 0B4B     		ldr	r3, .L86
+ 1002              	.L79:
+ 1003              	.LVL73:
+ 952:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 953:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       else
+ 954:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 39
+
+
+ 955:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         tmp_opamp_reg_trimming = &OPAMP->LPOTR;
+ 956:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 957:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 958:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       /* Get factory trimming  */
+ 959:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       if (trimmingoffset == OPAMP_FACTORYTRIMMING_P)
+ 1004              		.loc 1 959 7 is_stmt 1 view .LVU310
+ 1005              		.loc 1 959 10 is_stmt 0 view .LVU311
+ 1006 001c 0129     		cmp	r1, #1
+ 1007 001e 05D0     		beq	.L85
+ 960:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 961:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* OPAMP_FACTORYTRIMMING_P */
+ 962:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         trimmingvalue = ((*tmp_opamp_reg_trimming) & OPAMP_OTR_TRIMOFFSETP) >> OPAMP_INPUT_NONINVER
+ 963:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 964:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       else
+ 965:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       {
+ 966:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         /* OPAMP_FACTORYTRIMMING_N */
+ 967:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****         trimmingvalue = (*tmp_opamp_reg_trimming) & OPAMP_OTR_TRIMOFFSETN;
+ 1008              		.loc 1 967 9 is_stmt 1 view .LVU312
+ 1009              		.loc 1 967 26 is_stmt 0 view .LVU313
+ 1010 0020 1868     		ldr	r0, [r3]
+ 1011              	.LVL74:
+ 1012              		.loc 1 967 23 view .LVU314
+ 1013 0022 00F01F00 		and	r0, r0, #31
+ 1014              	.LVL75:
+ 1015              		.loc 1 967 23 view .LVU315
+ 1016 0026 7047     		bx	lr
+ 1017              	.LVL76:
+ 1018              	.L84:
+ 955:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 1019              		.loc 1 955 32 view .LVU316
+ 1020 0028 084B     		ldr	r3, .L86+4
+ 1021 002a F7E7     		b	.L79
+ 1022              	.LVL77:
+ 1023              	.L85:
+ 962:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 1024              		.loc 1 962 9 is_stmt 1 view .LVU317
+ 962:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 1025              		.loc 1 962 27 is_stmt 0 view .LVU318
+ 1026 002c 1868     		ldr	r0, [r3]
+ 1027              	.LVL78:
+ 962:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 1028              		.loc 1 962 23 view .LVU319
+ 1029 002e C0F30420 		ubfx	r0, r0, #8, #5
+ 1030              	.LVL79:
+ 962:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 1031              		.loc 1 962 23 view .LVU320
+ 1032 0032 7047     		bx	lr
+ 1033              	.LVL80:
+ 1034              	.L81:
+ 924:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 1035              		.loc 1 924 12 view .LVU321
+ 1036 0034 4FF0FF30 		mov	r0, #-1
+ 1037              	.LVL81:
+ 924:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 1038              		.loc 1 924 12 view .LVU322
+ 1039 0038 7047     		bx	lr
+ 1040              	.LVL82:
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 40
+
+
+ 1041              	.L82:
+ 968:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****       }
+ 969:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 970:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 971:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   else
+ 972:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+ 973:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     return OPAMP_FACTORYTRIMMING_DUMMY;
+ 1042              		.loc 1 973 12 view .LVU323
+ 1043 003a 4FF0FF30 		mov	r0, #-1
+ 1044              	.LVL83:
+ 1045              		.loc 1 973 12 view .LVU324
+ 1046 003e 7047     		bx	lr
+ 1047              	.LVL84:
+ 1048              	.L83:
+ 944:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     }
+ 1049              		.loc 1 944 21 view .LVU325
+ 1050 0040 4FF0FF30 		mov	r0, #-1
+ 1051              	.LVL85:
+ 974:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 975:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   return trimmingvalue;
+ 976:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** }
+ 1052              		.loc 1 976 1 view .LVU326
+ 1053 0044 7047     		bx	lr
+ 1054              	.L87:
+ 1055 0046 00BF     		.align	2
+ 1056              	.L86:
+ 1057 0048 04780040 		.word	1073772548
+ 1058 004c 08780040 		.word	1073772552
+ 1059              		.cfi_endproc
+ 1060              	.LFE424:
+ 1062              		.section	.text.HAL_OPAMP_GetState,"ax",%progbits
+ 1063              		.align	1
+ 1064              		.global	HAL_OPAMP_GetState
+ 1065              		.syntax unified
+ 1066              		.thumb
+ 1067              		.thumb_func
+ 1069              	HAL_OPAMP_GetState:
+ 1070              	.LVL86:
+ 1071              	.LFB425:
+ 977:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 978:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /**
+ 979:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @}
+ 980:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 981:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 982:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 983:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /** @defgroup OPAMP_Exported_Functions_Group4 Peripheral State functions
+ 984:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****  *  @brief   Peripheral State functions
+ 985:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****  *
+ 986:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** @verbatim
+ 987:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****  ===============================================================================
+ 988:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****                       ##### Peripheral State functions #####
+ 989:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****  ===============================================================================
+ 990:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     [..]
+ 991:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     This subsection permits to get in run-time the status of the peripheral.
+ 992:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 993:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** @endverbatim
+ 994:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @{
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 41
+
+
+ 995:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+ 996:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+ 997:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** /**
+ 998:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @brief  Return the OPAMP handle state.
+ 999:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @param  hopamp : OPAMP handle
+1000:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   * @retval HAL state
+1001:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   */
+1002:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** HAL_OPAMP_StateTypeDef HAL_OPAMP_GetState(OPAMP_HandleTypeDef *hopamp)
+1003:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** {
+ 1072              		.loc 1 1003 1 is_stmt 1 view -0
+ 1073              		.cfi_startproc
+ 1074              		@ args = 0, pretend = 0, frame = 0
+ 1075              		@ frame_needed = 0, uses_anonymous_args = 0
+ 1076              		@ link register save eliminated.
+1004:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Check the OPAMP handle allocation */
+1005:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   if(hopamp == NULL)
+ 1077              		.loc 1 1005 3 view .LVU328
+ 1078              		.loc 1 1005 5 is_stmt 0 view .LVU329
+ 1079 0000 18B1     		cbz	r0, .L90
+1006:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   {
+1007:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****     return HAL_OPAMP_STATE_RESET;
+1008:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+1009:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+1010:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Check the parameter */
+1011:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   assert_param(IS_OPAMP_ALL_INSTANCE(hopamp->Instance));
+ 1080              		.loc 1 1011 3 is_stmt 1 view .LVU330
+1012:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** 
+1013:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   /* Return OPAMP handle state */
+1014:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   return hopamp->State;
+ 1081              		.loc 1 1014 3 view .LVU331
+ 1082              		.loc 1 1014 16 is_stmt 0 view .LVU332
+ 1083 0002 90F83200 		ldrb	r0, [r0, #50]	@ zero_extendqisi2
+ 1084              	.LVL87:
+ 1085              		.loc 1 1014 16 view .LVU333
+ 1086 0006 C0B2     		uxtb	r0, r0
+ 1087 0008 7047     		bx	lr
+ 1088              	.LVL88:
+ 1089              	.L90:
+1007:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c ****   }
+ 1090              		.loc 1 1007 12 view .LVU334
+ 1091 000a 0020     		movs	r0, #0
+ 1092              	.LVL89:
+1015:Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c **** }
+ 1093              		.loc 1 1015 1 view .LVU335
+ 1094 000c 7047     		bx	lr
+ 1095              		.cfi_endproc
+ 1096              	.LFE425:
+ 1098              		.text
+ 1099              	.Letext0:
+ 1100              		.file 2 "e:\\programfile\\msys2\\mingw64\\arm-none-eabi\\include\\machine\\_default_types.h"
+ 1101              		.file 3 "e:\\programfile\\msys2\\mingw64\\arm-none-eabi\\include\\sys\\_stdint.h"
+ 1102              		.file 4 "Drivers/CMSIS/Device/ST/STM32L4xx/Include/stm32l432xx.h"
+ 1103              		.file 5 "Drivers/STM32L4xx_HAL_Driver/Inc/stm32l4xx_hal_def.h"
+ 1104              		.file 6 "Drivers/STM32L4xx_HAL_Driver/Inc/stm32l4xx_hal_opamp.h"
+ 1105              		.file 7 "Drivers/STM32L4xx_HAL_Driver/Inc/stm32l4xx_ll_dma.h"
+ 1106              		.file 8 "Drivers/STM32L4xx_HAL_Driver/Inc/stm32l4xx_hal.h"
+ARM GAS  C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s 			page 42
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 stm32l4xx_hal_opamp.c
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:21     .text.HAL_OPAMP_MspInit:00000000 $t
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:27     .text.HAL_OPAMP_MspInit:00000000 HAL_OPAMP_MspInit
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:42     .text.HAL_OPAMP_Init:00000000 $t
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:48     .text.HAL_OPAMP_Init:00000000 HAL_OPAMP_Init
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:290    .text.HAL_OPAMP_Init:00000118 $d
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:295    .text.HAL_OPAMP_MspDeInit:00000000 $t
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:301    .text.HAL_OPAMP_MspDeInit:00000000 HAL_OPAMP_MspDeInit
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:316    .text.HAL_OPAMP_DeInit:00000000 $t
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:322    .text.HAL_OPAMP_DeInit:00000000 HAL_OPAMP_DeInit
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:397    .text.HAL_OPAMP_Start:00000000 $t
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:403    .text.HAL_OPAMP_Start:00000000 HAL_OPAMP_Start
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:470    .text.HAL_OPAMP_Stop:00000000 $t
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:476    .text.HAL_OPAMP_Stop:00000000 HAL_OPAMP_Stop
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:557    .text.HAL_OPAMP_SelfCalibrate:00000000 $t
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:563    .text.HAL_OPAMP_SelfCalibrate:00000000 HAL_OPAMP_SelfCalibrate
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:905    .text.HAL_OPAMP_Lock:00000000 $t
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:911    .text.HAL_OPAMP_Lock:00000000 HAL_OPAMP_Lock
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:959    .text.HAL_OPAMP_GetTrimOffset:00000000 $t
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:965    .text.HAL_OPAMP_GetTrimOffset:00000000 HAL_OPAMP_GetTrimOffset
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:1057   .text.HAL_OPAMP_GetTrimOffset:00000048 $d
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:1063   .text.HAL_OPAMP_GetState:00000000 $t
+C:\Users\SHUCHE~1\AppData\Local\Temp\ccGSSXH9.s:1069   .text.HAL_OPAMP_GetState:00000000 HAL_OPAMP_GetState
+
+UNDEFINED SYMBOLS
+HAL_Delay

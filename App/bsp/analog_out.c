@@ -1,11 +1,12 @@
 #include "analog_out.h"
 
-static uint32_t s_settle_deadline;
-static uint32_t s_comp_deadline;
-static bool s_initialized;
-volatile uint32_t s_dac_code;
-volatile uint32_t s_dac_updates;
-volatile uint32_t s_comp_enabled;
+typedef struct {
+    uint32_t settle_deadline;
+    uint32_t comparator_deadline;
+    bool initialized;
+} analog_out_private_t;
+static analog_out_private_t s_analog_private;
+volatile analog_out_metrics_t s_analog;
 
 board_result_t AnalogOut_Init(void)
 {
@@ -14,9 +15,9 @@ board_result_t AnalogOut_Init(void)
         (HAL_DAC_Start(&hdac1, DAC_CHANNEL_1) != HAL_OK)) {
         return BOARD_ERROR;
     }
-    s_dac_code = 2048U;
-    s_settle_deadline = HAL_GetTick() + 1U;
-    s_initialized = true;
+    s_analog.dac_code = 2048U;
+    s_analog_private.settle_deadline = HAL_GetTick() + 1U;
+    s_analog_private.initialized = true;
     return BOARD_OK;
 }
 
@@ -25,48 +26,49 @@ board_result_t AnalogOut_SetThreshold(uint16_t code)
     if (code > 4095U) {
         return BOARD_INVALID;
     }
-    if (!s_initialized) {
+    if (!s_analog_private.initialized) {
         return BOARD_NOT_READY;
     }
     /* 无触发模式下写 DHR 即由硬件更新 DOR，不等待模拟建立。 */
     if (HAL_DAC_SetValue(&hdac1, DAC_CHANNEL_1, DAC_ALIGN_12B_R, code) != HAL_OK) {
         return BOARD_ERROR;
     }
-    s_dac_code = code;
-    ++s_dac_updates;
-    s_settle_deadline = HAL_GetTick() + 1U;
+    s_analog.dac_code = code;
+    ++s_analog.dac_updates;
+    s_analog_private.settle_deadline = HAL_GetTick() + 1U;
     return BOARD_OK;
 }
 
 bool AnalogOut_ThresholdSettled(void)
 {
-    return s_initialized && Board_DeadlineReached(HAL_GetTick(), s_settle_deadline);
+    return s_analog_private.initialized &&
+           Board_DeadlineReached(HAL_GetTick(), s_analog_private.settle_deadline);
 }
 
 board_result_t AnalogOut_EnableComparator(bool enabled)
 {
-    if (!s_initialized) {
+    if (!s_analog_private.initialized) {
         return BOARD_NOT_READY;
     }
     if (enabled) {
         /* 启动/建立分离，避免 HAL_COMP_Start 内的延时循环进入主循环。 */
         SET_BIT(COMP2->CSR, COMP_CSR_EN);
-        s_comp_deadline = HAL_GetTick() + 1U;
-        s_comp_enabled = 1U;
+        s_analog_private.comparator_deadline = HAL_GetTick() + 1U;
+        s_analog.comparator_enabled = 1U;
     } else {
         CLEAR_BIT(COMP2->CSR, COMP_CSR_EN);
-        s_comp_enabled = 0U;
+        s_analog.comparator_enabled = 0U;
     }
     return BOARD_OK;
 }
 
 board_result_t AnalogOut_ReadComparator(bool *high)
 {
-    if ((high == NULL) || (s_comp_enabled == 0U)) {
+    if ((high == NULL) || (s_analog.comparator_enabled == 0U)) {
         return BOARD_NOT_READY;
     }
     if (!AnalogOut_ThresholdSettled() ||
-        !Board_DeadlineReached(HAL_GetTick(), s_comp_deadline)) {
+        !Board_DeadlineReached(HAL_GetTick(), s_analog_private.comparator_deadline)) {
         return BOARD_BUSY;
     }
     *high = (COMP2->CSR & COMP_CSR_VALUE) != 0U;

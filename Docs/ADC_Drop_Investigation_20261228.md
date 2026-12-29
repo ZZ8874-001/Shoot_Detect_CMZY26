@@ -41,15 +41,15 @@
 | `BOARD_EXPIRED` | 窗口覆盖或保护裕量不足，可丢弃切片并累计覆盖计数 |
 | `BOARD_ERROR/NOT_READY/INVALID` | 不作为正常丢样推进，交由采样段/故障状态处理 |
 
-原布尔查询保留兼容；false仍可能表示忙，禁止新消费者用它决定丢弃。新增可观测量：`s_adc_snapshot_busy`、`s_adc_read_retries`、`s_adc_read_overwritten`、`s_adc_dma_written`、`s_adc_consumer_pos`、`s_adc_backlog_max`。
+原布尔查询保留兼容；false仍可能表示忙，禁止新消费者用它决定丢弃。新增可观测量：`s_adc.snapshot_busy`、`s_adc.read_retries`、`s_adc.read_overwritten`、`s_adc.dma_written`、`s_adc.consumer_pos`、`s_adc.backlog_max`。
 
 回归测试轮流在消费前、视图获取、消费后和最终校验四次快照中注入竞争，共128次；要求每次只重试、不丢弃、不提前提交，随后样本恰好消费一次。另让生产速率长期高于每圈64点消费预算，要求真实历史覆盖仍报告`read_overwritten/read_dropped`，避免通过关闭校验掩盖问题。原有整圈缺失、边界停钟、诊断恢复、脉冲、DAC/PWM和CAN测试继续执行。
 
 ## 上板复测
 
-新镜像尚未烧写。重测时确认版本为`0.1.1-adc-read-retry`并使用相同ELF调试符号，观察至少90秒：
+结构整理后的当前新镜像版本为`0.1.2-grouped-metrics`，尚未烧写。重测时同时确认该版本与匹配ELF，观察至少90秒：
 
-- 允许`s_adc_snapshot_busy`和`s_adc_read_retries`增长。
+- 允许`s_adc.snapshot_busy`和`s_adc.read_retries`增长。
 - 正常负载下`read_dropped=0`、`read_overwritten=0`、overrun/DMA/clock错误为0，segment保持不变。
 - 积压峰值应远低于8160点；记录相同Ozone刷新设置下的poll/loop峰值。
 - 原记录CH8全为4095，属于另一个模拟量程问题。没有脱离满量程前，RMS=0不能用于评价降噪效果。
@@ -58,6 +58,8 @@
 
 ## 后续澄清：DMApending每秒数十次是否为丢样
 
-`s_adc_dma_pending`仅在半满和全满回调各加1，没有消费递减逻辑，也不参与采样连续性判定。名称是历史命名，含义为累计DMA边界事件。8192点环、100 k输出/s下，两个回调各约12.207次/秒，交替每40.96 ms发生一次，合计约24.414次/秒。这种增长正常。
+`s_adc.dma_pending`仅在半满和全满回调各加1，没有消费递减逻辑，也不参与采样连续性判定。名称是历史命名，含义为累计DMA边界事件。8192点环、100 k输出/s下，两个回调各约12.207次/秒，交替每40.96 ms发生一次，合计约24.414次/秒。这种增长正常。
 
 原快照2066次通知对应名义采样时间约84.6秒，符合该数量级。4x内部转换只发布一次平均值，DMA每10 µs搬一个半字，吞吐200,000字节/秒。仅凭通知增长无法判断DMA是否丢样或总线是否来不及搬运；最新版本是否仍实际丢样，需要新的`read_dropped/read_overwritten`、overrun、DMA/clock错误、积压峰值及版本信息。
+
+0.1.2把同模块调试量集中为`volatile adc_stream_metrics_t s_adc`，字段用`s_adc.read_dropped`等结构成员访问；其他模块对应`s_pulse`、`s_can`、`s_analog`、`s_emitter`与`s_app`。静态运行状态分别聚合在具名模块私有结构内，不作为Ozone公共接口。原用户CSV与旧build是0.1.1的证据，不可与0.1.2符号地址混用。

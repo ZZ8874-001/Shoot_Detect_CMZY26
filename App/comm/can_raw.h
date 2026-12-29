@@ -14,15 +14,19 @@ board_result_t CanRaw_Init(void);
 board_result_t CanRaw_Send(const can_raw_frame_t *frame);
 board_result_t CanRaw_Receive(can_raw_frame_t *frame);
 void CanRaw_Service(void);
-extern volatile uint32_t s_can_rx_frames;
-extern volatile uint32_t s_can_tx_frames;
-extern volatile uint32_t s_can_rx_dropped;
-extern volatile uint32_t s_can_tx_dropped;
-extern volatile uint32_t s_can_errors;
-extern volatile uint32_t s_can_last_error;
-extern volatile uint32_t s_can_bus_off;
-extern volatile uint32_t s_can_tx_timeouts;
-extern volatile uint32_t s_can_rx_queue_peak;
-extern volatile uint32_t s_can_tx_queue_peak;
+typedef struct {
+    uint32_t rx_frames;
+    uint32_t tx_frames;
+    uint32_t rx_dropped;
+    uint32_t tx_dropped;
+    uint32_t errors;
+    uint32_t last_error;
+    uint32_t bus_off;
+    uint32_t tx_timeouts;
+    uint32_t rx_queue_peak;
+    uint32_t tx_queue_peak;
+} can_raw_metrics_t;
+
+extern volatile can_raw_metrics_t s_can;
 
 #endif

@@ -130,14 +130,14 @@ static void TestStream(void)
     assert(mock_dma_starts == 1U);
     Produce(4095U); /* 启动首组不得被统计 */
     for (i = 1U; i <= 512U; ++i) Produce((i & 1U) ? 2000U : 2100U);
-    assert(s_adc_samples == 512U);
-    assert(s_adc_last_count == 256U && s_adc_last_min == 2000U && s_adc_last_max == 2100U);
-    assert(s_adc_last_mean == 2050U && s_adc_last_rms == 50U);
+    assert(s_adc.samples == 512U);
+    assert(s_adc.last_count == 256U && s_adc.last_min == 2000U && s_adc.last_max == 2100U);
+    assert(s_adc.last_mean == 2050U && s_adc.last_rms == 50U);
     for (i = 0U; i < 128U; ++i) {
-        uint32_t consumed = s_adc_samples;
-        uint32_t dropped = s_adc_read_dropped;
-        uint32_t retried = s_adc_read_retries;
-        uint32_t busy = s_adc_snapshot_busy;
+        uint32_t consumed = s_adc.samples;
+        uint32_t dropped = s_adc.read_dropped;
+        uint32_t retried = s_adc.read_retries;
+        uint32_t busy = s_adc.snapshot_busy;
         mock_timer_access_count = 0U;
         /* 轮流击中前快照、视图获取、读取后快照和最终校验的普通采样边沿。 */
         mock_timer_access_target = ((i % 4U) + 1U) * 2U;
@@ -145,13 +145,13 @@ static void TestStream(void)
         Produce(2048U);
         assert(mock_timer_edge_injected);
         assert(AdcStream_IsRunning());
-        assert(s_adc_overruns == 0U && s_adc_dma_errors == 0U && s_adc_clock_errors == 0U);
-        assert(s_adc_read_dropped == dropped); /* 忙状态不得消费或丢弃待提交切片。 */
-        assert(s_adc_samples == consumed);
-        assert(s_adc_read_retries == retried + 1U && s_adc_snapshot_busy == busy + 1U);
+        assert(s_adc.overruns == 0U && s_adc.dma_errors == 0U && s_adc.clock_errors == 0U);
+        assert(s_adc.read_dropped == dropped); /* 忙状态不得消费或丢弃待提交切片。 */
+        assert(s_adc.samples == consumed);
+        assert(s_adc.read_retries == retried + 1U && s_adc.snapshot_busy == busy + 1U);
         AdcStream_Service();
-        assert(s_adc_samples == consumed + 1U);
-        assert(s_adc_read_dropped == dropped);
+        assert(s_adc.samples == consumed + 1U);
+        assert(s_adc.read_dropped == dropped);
     }
     assert(AdcStream_GetSnapshot(&snapshot) == BOARD_OK);
     assert(AdcStream_GetView(&snapshot, 1U, 16U, &view) == BOARD_OK);
@@ -178,8 +178,8 @@ static void TestStream(void)
         AdcStream_Service();
     }
     assert(AdcStream_IsRunning());
-    assert(s_adc_read_overwritten != 0U && s_adc_read_dropped == s_adc_read_overwritten);
-    assert(s_adc_backlog_max > (BOARD_ADC_RING_SIZE - BOARD_ADC_READ_GUARD));
+    assert(s_adc.read_overwritten != 0U && s_adc.read_dropped == s_adc.read_overwritten);
+    assert(s_adc.backlog_max > (BOARD_ADC_RING_SIZE - BOARD_ADC_READ_GUARD));
     /* 整圈丢失，即使 CNDTR 相同也必须由硬件节拍识别。 */
     TIM1->CNT += 8192U;
     AdcStream_Service();
@@ -199,7 +199,7 @@ static void TestRecoverAndDiagnosis(void)
     AdcStream_Service();
     AdcStream_Service();
     FinishCalibration();
-    assert(s_adc_segment == 2U);
+    assert(s_adc.segment == 2U);
     assert(AdcStream_DiagnosticRequest(7U) == BOARD_OK);
     CLEAR_BIT(ADC1->CR, ADC_CR_ADSTART | ADC_CR_ADSTP);
     AdcStream_Service();
@@ -269,7 +269,7 @@ static void TestStopAndRestart(void)
     AdcStream_Service();
     FinishCalibration();
     assert(mock_opamp_starts == 1U && mock_dac_starts == 1U);
-    assert(s_adc_segment == 4U);
+    assert(s_adc.segment == 4U);
 }
 
 static void TestClockRollover(void)

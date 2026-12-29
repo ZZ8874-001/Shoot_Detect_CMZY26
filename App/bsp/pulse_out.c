@@ -10,16 +10,12 @@ typedef struct {
     volatile uint8_t phase; /* 0=空闲，1=等待上升，2=等待下降 */
 } pulse_state_t;
 
-static pulse_state_t s_channels[2];
-static volatile uint32_t s_dma_errors;
-volatile uint32_t s_pulse_scheduled;
-volatile uint32_t s_pulse_risen;
-volatile uint32_t s_pulse_completed;
-volatile uint32_t s_pulse_late;
-volatile uint32_t s_pulse_conflicts;
-volatile uint32_t s_pulse_dropped;
-volatile uint32_t s_pulse_errors;
-volatile uint32_t s_pulse_queue_peak;
+typedef struct {
+    pulse_state_t channels[2];
+    volatile uint32_t dma_errors;
+} pulse_out_private_t;
+static pulse_out_private_t s_pulse_private;
+volatile pulse_out_metrics_t s_pulse;
 
 static DMA_HandleTypeDef *PulseOut_Dma(uint32_t index)
 {
@@ -53,7 +49,7 @@ static void PulseOut_Disarm(uint32_t index)
     __HAL_DMA_CLEAR_FLAG(dma, __HAL_DMA_GET_TC_FLAG_INDEX(dma) |
         __HAL_DMA_GET_HT_FLAG_INDEX(dma) | __HAL_DMA_GET_TE_FLAG_INDEX(dma));
     TIM1->SR = ~((index == 0U) ? TIM_SR_CC1IF : TIM_SR_CC2IF);
-    s_channels[index].phase = 0U;
+    s_pulse_private.channels[index].phase = 0U;
 }
 
 static void PulseOut_DmaDone(DMA_HandleTypeDef *dma)
@@ -64,7 +60,7 @@ static void PulseOut_DmaDone(DMA_HandleTypeDef *dma)
 static void PulseOut_DmaError(DMA_HandleTypeDef *dma)
 {
     uint32_t index = (dma == &hdma_tim1_ch1) ? 0U : 1U;
-    s_dma_errors |= 1UL << index;
+    s_pulse_private.dma_errors |= 1UL << index;
     PulseOut_Mode(index, TIM_OCMODE_FORCED_INACTIVE);
 }
 
@@ -98,11 +94,11 @@ board_result_t PulseOut_Schedule(pulse_channel_t channel, uint64_t tick_rise)
         return SampleClock_IsRunning() ? BOARD_BUSY : BOARD_NOT_READY;
     }
     saved = Board_IrqSave();
-    state = &s_channels[channel];
+    state = &s_pulse_private.channels[channel];
     active_fall = (state->phase != 0U) ? state->fall : 0U;
     if ((uint32_t)state->queue.count + ((state->phase != 0U) ? 1U : 0U) >= BOARD_PULSE_DEPTH) {
         Board_IrqRestore(saved);
-        ++s_pulse_dropped;
+        ++s_pulse.dropped;
         return BOARD_FULL;
     }
     result = DriverLogic_QueuePush(&state->queue, now, tick_rise,
@@ -110,22 +106,22 @@ board_result_t PulseOut_Schedule(pulse_channel_t channel, uint64_t tick_rise)
         BOARD_PULSE_MAX_FUTURE, active_fall);
     if (result == DRIVER_QUEUE_OK) {
         uint32_t depth = state->queue.count + ((state->phase != 0U) ? 1U : 0U);
-        if (depth > s_pulse_queue_peak) {
-            s_pulse_queue_peak = depth;
+        if (depth > s_pulse.queue_peak) {
+            s_pulse.queue_peak = depth;
         }
-        ++s_pulse_scheduled;
+        ++s_pulse.scheduled;
     }
     Board_IrqRestore(saved);
     if (result == DRIVER_QUEUE_LATE) {
-        ++s_pulse_late;
+        ++s_pulse.late;
         return BOARD_EXPIRED;
     }
     if (result == DRIVER_QUEUE_CONFLICT) {
-        ++s_pulse_conflicts;
+        ++s_pulse.conflicts;
         return BOARD_CONFLICT;
     }
     if (result != DRIVER_QUEUE_OK) {
-        ++s_pulse_dropped;
+        ++s_pulse.dropped;
         return BOARD_INVALID;
     }
     return BOARD_OK;
@@ -133,7 +129,7 @@ board_result_t PulseOut_Schedule(pulse_channel_t channel, uint64_t tick_rise)
 
 static void PulseOut_Arm(uint32_t index, uint64_t now)
 {
-    pulse_state_t *state = &s_channels[index];
+    pulse_state_t *state = &s_pulse_private.channels[index];
     DMA_HandleTypeDef *dma = PulseOut_Dma(index);
     volatile uint32_t *ccr = (index == 0U) ? &TIM1->CCR1 : &TIM1->CCR2;
     uint64_t rise;
@@ -147,7 +143,7 @@ static void PulseOut_Arm(uint32_t index, uint64_t now)
         return;
     }
     if ((rise < now) || ((rise - now) < BOARD_PULSE_LEAD_TICKS)) {
-        ++s_pulse_late;
+        ++s_pulse.late;
         Board_IrqRestore(saved);
         return;
     }
@@ -159,7 +155,7 @@ static void PulseOut_Arm(uint32_t index, uint64_t now)
     PulseOut_Mode(index, TIM_OCMODE_FORCED_INACTIVE);
     if (HAL_DMA_Start_IT(dma, (uintptr_t)&state->fall_compare,
                          (uintptr_t)ccr, 1U) != HAL_OK) {
-        ++s_pulse_errors;
+        ++s_pulse.errors;
         Board_IrqRestore(saved);
         return;
     }
@@ -172,7 +168,7 @@ static void PulseOut_Arm(uint32_t index, uint64_t now)
     if (((uint16_t)((uint16_t)rise - (uint16_t)TIM1->CNT) < BOARD_PULSE_LEAD_TICKS) ||
         ((uint16_t)((uint16_t)rise - (uint16_t)TIM1->CNT) > BOARD_PULSE_MAX_FUTURE)) {
         PulseOut_Disarm(index);
-        ++s_pulse_late;
+        ++s_pulse.late;
     }
     Board_IrqRestore(saved);
 }
@@ -188,14 +184,14 @@ void PulseOut_Service(void)
         return;
     }
     for (i = 0U; i < 2U; ++i) {
-        pulse_state_t *state = &s_channels[i];
-        if (((s_dma_errors & (1UL << i)) != 0U) ||
+        pulse_state_t *state = &s_pulse_private.channels[i];
+        if (((s_pulse_private.dma_errors & (1UL << i)) != 0U) ||
             ((state->phase != 0U) && (now > state->fall + 1U))) {
             uint32_t saved = Board_IrqSave();
             PulseOut_Disarm(i);
             state->queue.count = 0U;
-            s_dma_errors &= ~(1UL << i);
-            ++s_pulse_errors;
+            s_pulse_private.dma_errors &= ~(1UL << i);
+            ++s_pulse.errors;
             Board_IrqRestore(saved);
         }
         if ((state->phase == 0U) && (state->queue.count != 0U)) {
@@ -209,12 +205,12 @@ void PulseOut_CancelAll(void)
     uint32_t i;
     uint32_t saved = Board_IrqSave();
     for (i = 0U; i < 2U; ++i) {
-        s_pulse_dropped += s_channels[i].queue.count +
-            ((s_channels[i].phase != 0U) ? 1U : 0U);
-        s_channels[i].queue.count = 0U;
+        s_pulse.dropped += s_pulse_private.channels[i].queue.count +
+            ((s_pulse_private.channels[i].phase != 0U) ? 1U : 0U);
+        s_pulse_private.channels[i].queue.count = 0U;
         PulseOut_Disarm(i);
     }
-    s_dma_errors = 0U;
+    s_pulse_private.dma_errors = 0U;
     Board_IrqRestore(saved);
 }
 
@@ -227,20 +223,20 @@ void PulseOut_OnCompare(uint32_t hal_active_channel)
         return;
     }
     index = (hal_active_channel == HAL_TIM_ACTIVE_CHANNEL_1) ? 0U : 1U;
-    state = &s_channels[index];
+    state = &s_pulse_private.channels[index];
     if (state->phase == 1U) {
         if ((uint16_t)((uint16_t)TIM1->CNT - (uint16_t)state->rise) >= BOARD_PULSE_WIDTH_TICKS) {
             PulseOut_Disarm(index);
-            s_dma_errors |= 1UL << index;
+            s_pulse_private.dma_errors |= 1UL << index;
             return;
         }
-        ++s_pulse_risen;
+        ++s_pulse.risen;
         state->phase = 2U;
     } else if (state->phase == 2U) {
         if (PulseOut_Dma(index)->Instance->CNDTR != 0U) {
-            s_dma_errors |= 1UL << index;
+            s_pulse_private.dma_errors |= 1UL << index;
         } else {
-            ++s_pulse_completed;
+            ++s_pulse.completed;
         }
         PulseOut_Disarm(index);
     }

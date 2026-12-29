@@ -14,13 +14,17 @@ void PulseOut_Service(void);
 void PulseOut_CancelAll(void);
 void PulseOut_OnCompare(uint32_t hal_active_channel);
 
-extern volatile uint32_t s_pulse_scheduled;
-extern volatile uint32_t s_pulse_risen;
-extern volatile uint32_t s_pulse_completed;
-extern volatile uint32_t s_pulse_late;
-extern volatile uint32_t s_pulse_conflicts;
-extern volatile uint32_t s_pulse_dropped;
-extern volatile uint32_t s_pulse_errors;
-extern volatile uint32_t s_pulse_queue_peak;
+typedef struct {
+    uint32_t scheduled;
+    uint32_t risen;
+    uint32_t completed;
+    uint32_t late;
+    uint32_t conflicts;
+    uint32_t dropped;
+    uint32_t errors;
+    uint32_t queue_peak;
+} pulse_out_metrics_t;
+
+extern volatile pulse_out_metrics_t s_pulse;
 
 #endif

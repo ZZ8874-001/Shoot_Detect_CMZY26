@@ -1,12 +1,15 @@
 #include "board_led.h"
 
-static uint32_t s_shoot_deadline;
-static bool s_shoot_on;
+typedef struct {
+    uint32_t shoot_deadline;
+    bool shoot_on;
+} board_led_state_t;
+static board_led_state_t s_board_led;
 
 void BoardLed_Init(void)
 {
     HAL_GPIO_WritePin(GPIOB, IND_STAT_Pin | IND_SHOOT_Pin, GPIO_PIN_RESET);
-    s_shoot_on = false;
+    s_board_led.shoot_on = false;
 }
 
 void BoardLed_SetStatus(bool on)
@@ -17,14 +20,15 @@ void BoardLed_SetStatus(bool on)
 void BoardLed_ConfirmEvent(void)
 {
     HAL_GPIO_WritePin(IND_SHOOT_GPIO_Port, IND_SHOOT_Pin, GPIO_PIN_SET);
-    s_shoot_deadline = HAL_GetTick() + 200U;
-    s_shoot_on = true;
+    s_board_led.shoot_deadline = HAL_GetTick() + 200U;
+    s_board_led.shoot_on = true;
 }
 
 void BoardLed_Service(void)
 {
-    if (s_shoot_on && Board_DeadlineReached(HAL_GetTick(), s_shoot_deadline)) {
+    if (s_board_led.shoot_on &&
+        Board_DeadlineReached(HAL_GetTick(), s_board_led.shoot_deadline)) {
         HAL_GPIO_WritePin(IND_SHOOT_GPIO_Port, IND_SHOOT_Pin, GPIO_PIN_RESET);
-        s_shoot_on = false;
+        s_board_led.shoot_on = false;
     }
 }

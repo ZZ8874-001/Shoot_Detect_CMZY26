@@ -8,8 +8,12 @@ board_result_t AnalogOut_SetThreshold(uint16_t code);
 bool AnalogOut_ThresholdSettled(void);
 board_result_t AnalogOut_EnableComparator(bool enabled);
 board_result_t AnalogOut_ReadComparator(bool *high);
-extern volatile uint32_t s_dac_code;
-extern volatile uint32_t s_dac_updates;
-extern volatile uint32_t s_comp_enabled;
+typedef struct {
+    uint32_t dac_code;
+    uint32_t dac_updates;
+    uint32_t comparator_enabled;
+} analog_out_metrics_t;
+
+extern volatile analog_out_metrics_t s_analog;
 
 #endif

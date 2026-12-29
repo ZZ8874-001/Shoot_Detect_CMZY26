@@ -1,9 +1,10 @@
 #include "emitter_pwm.h"
 
-static bool s_configured;
-volatile uint32_t s_emitter_enabled;
-volatile uint32_t s_emitter_period_us;
-volatile uint32_t s_emitter_high_us;
+typedef struct {
+    bool configured;
+} emitter_pwm_private_t;
+static emitter_pwm_private_t s_emitter_private;
+volatile emitter_pwm_metrics_t s_emitter;
 
 void EmitterPwm_Init(void)
 {
@@ -15,7 +16,7 @@ void EmitterPwm_Disable(void)
 {
     MODIFY_REG(TIM16->CCMR1, TIM_CCMR1_OC1M, TIM_OCMODE_FORCED_INACTIVE);
     CLEAR_BIT(TIM16->CR1, TIM_CR1_CEN);
-    s_emitter_enabled = 0U;
+    s_emitter.enabled = 0U;
 }
 
 board_result_t EmitterPwm_Configure(uint32_t period_us, uint32_t high_us)
@@ -35,9 +36,9 @@ board_result_t EmitterPwm_Configure(uint32_t period_us, uint32_t high_us)
     TIM16->CCR1 = high_us;
     __DMB();
     CLEAR_BIT(TIM16->CR1, TIM_CR1_UDIS);
-    s_emitter_period_us = period_us;
-    s_emitter_high_us = high_us;
-    s_configured = true;
+    s_emitter.period_us = period_us;
+    s_emitter.high_us = high_us;
+    s_emitter_private.configured = true;
     Board_IrqRestore(saved);
     return BOARD_OK;
 }
@@ -45,23 +46,23 @@ board_result_t EmitterPwm_Configure(uint32_t period_us, uint32_t high_us)
 board_result_t EmitterPwm_Enable(void)
 {
     uint32_t saved;
-    if (!s_configured) {
+    if (!s_emitter_private.configured) {
         return BOARD_NOT_READY;
     }
     saved = Board_IrqSave();
     if ((TIM16->CR1 & TIM_CR1_CEN) == 0U) {
         /* 首次启动前装入预分频，未启用的输出仍保持低。 */
-        TIM16->CCR1 = s_emitter_high_us;
+        TIM16->CCR1 = s_emitter.high_us;
         TIM16->EGR = TIM_EGR_UG;
         TIM16->SR = 0U;
     } else {
-        TIM16->CCR1 = s_emitter_high_us;
+        TIM16->CCR1 = s_emitter.high_us;
     }
     MODIFY_REG(TIM16->CCMR1, TIM_CCMR1_OC1M, TIM_OCMODE_PWM1);
     SET_BIT(TIM16->CCER, TIM_CCER_CC1E);
     SET_BIT(TIM16->BDTR, TIM_BDTR_MOE);
     SET_BIT(TIM16->CR1, TIM_CR1_CEN);
-    s_emitter_enabled = 1U;
+    s_emitter.enabled = 1U;
     Board_IrqRestore(saved);
     return BOARD_OK;
 }

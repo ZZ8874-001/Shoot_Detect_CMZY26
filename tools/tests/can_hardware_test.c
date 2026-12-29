@@ -68,20 +68,20 @@ int main(void)
     assert((CAN1->TSR & CAN_TSR_ABRQ0) != 0U);
     pending = 0U;
     ++aborted;
-    assert(aborted == 1U && s_can_tx_timeouts == 1U);
+    assert(aborted == 1U && s_can.tx_timeouts == 1U);
     CanRaw_Service();
-    assert(s_can_tx_dropped == 1U);
+    assert(s_can.tx_dropped == 1U);
     CAN1->ESR = CAN_ESR_BOFF;
     for (i = 0U; i < 16U; ++i) assert(CanRaw_Send(&frame) == BOARD_OK);
     assert(CanRaw_Send(&frame) == BOARD_FULL);
     now_ms = 200U;
     for (i = 0U; i < 16U; ++i) CanRaw_Service();
-    assert(s_can_tx_timeouts == 17U && s_can_tx_dropped == 18U);
+    assert(s_can.tx_timeouts == 17U && s_can.tx_dropped == 18U);
     for (i = 0U; i < 20U; ++i) {
         rx_available = 1U;
         HAL_CAN_RxFifo0MsgPendingCallback(&hcan1);
     }
-    assert(s_can_rx_frames == 16U && s_can_rx_dropped == 4U);
+    assert(s_can.rx_frames == 16U && s_can.rx_dropped == 4U);
     for (i = 0U; i < 16U; ++i) {
         assert(CanRaw_Receive(&frame) == BOARD_OK);
         assert(frame.id == 0x123U && frame.data[0] == 42U);
@@ -93,7 +93,7 @@ int main(void)
     pending = 0U;
     CAN1->TSR = CAN_TSR_RQCP0 | CAN_TSR_TXOK0;
     CanRaw_Service();
-    assert(s_can_tx_frames == 1U && CAN1->TSR == CAN_TSR_RQCP0);
+    assert(s_can.tx_frames == 1U && CAN1->TSR == CAN_TSR_RQCP0);
     puts("PASS: real CAN bounded queues, deferred send, mailbox abort, bus-off expiry, RX overflow");
     return 0;
 }

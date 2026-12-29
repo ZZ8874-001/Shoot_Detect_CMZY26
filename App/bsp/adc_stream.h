@@ -62,30 +62,34 @@ void AdcStream_Service(void);
 board_result_t AdcStream_DiagnosticRequest(uint32_t channel_mask);
 board_result_t AdcStream_DiagnosticPoll(adc_diagnostic_t *result);
 
-extern volatile uint32_t s_adc_config_faults;
-extern volatile uint32_t s_adc_samples;
-extern volatile uint32_t s_adc_trigger_ticks;
-/* 历史名称：半满/全满回调累计次数，不是待处理数或丢样数；100 kS/s时约24.4次/秒。 */
-extern volatile uint32_t s_adc_dma_pending;
-extern volatile uint32_t s_adc_segment;
-extern volatile uint32_t s_adc_overruns;
-extern volatile uint32_t s_adc_dma_errors;
-extern volatile uint32_t s_adc_clock_errors;
-extern volatile uint32_t s_adc_window_expired;
-extern volatile uint32_t s_adc_read_dropped;
-extern volatile uint32_t s_adc_read_retries;
-extern volatile uint32_t s_adc_read_overwritten;
-extern volatile uint32_t s_adc_snapshot_busy;
-extern volatile uint32_t s_adc_dma_written;
-extern volatile uint32_t s_adc_consumer_pos;
-extern volatile uint32_t s_adc_backlog_max;
-extern volatile uint32_t s_adc_poll_max_us;
-extern volatile uint32_t s_adc_slice_max_us;
-extern volatile uint32_t s_adc_first_invalid;
-extern volatile uint32_t s_adc_last_min;
-extern volatile uint32_t s_adc_last_max;
-extern volatile uint32_t s_adc_last_mean;
-extern volatile uint32_t s_adc_last_rms;
-extern volatile uint32_t s_adc_last_count;
+typedef struct {
+    uint32_t config_faults;
+    uint32_t samples;
+    uint32_t trigger_ticks;
+    /* 半满/全满回调累计数，不是待处理数或丢样数。 */
+    uint32_t dma_pending;
+    uint32_t segment;
+    uint32_t overruns;
+    uint32_t dma_errors;
+    uint32_t clock_errors;
+    uint32_t window_expired;
+    uint32_t read_dropped;
+    uint32_t read_retries;
+    uint32_t read_overwritten;
+    uint32_t snapshot_busy;
+    uint32_t dma_written;
+    uint32_t consumer_pos;
+    uint32_t backlog_max;
+    uint32_t poll_max_us;
+    uint32_t slice_max_us;
+    uint32_t first_invalid;
+    uint32_t last_min;
+    uint32_t last_max;
+    uint32_t last_mean;
+    uint32_t last_rms;
+    uint32_t last_count;
+} adc_stream_metrics_t;
+
+extern volatile adc_stream_metrics_t s_adc;
 
 #endif

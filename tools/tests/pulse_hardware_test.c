@@ -54,7 +54,7 @@ int main(void)
     At(65534U); Match(0U); Match(1U);
     assert(TIM1->CCR1 == 3U && TIM1->CCR2 == 3U);
     At(65539U); Match(0U); Match(1U);
-    assert(s_pulse_risen == 2U && s_pulse_completed == 2U);
+    assert(s_pulse.risen == 2U && s_pulse.completed == 2U);
     assert((TIM1->CR1 & TIM_CR1_CEN) == 0U); /* 驱动未自行操作共用时基。 */
     At(70000U);
     for (i = 0U; i < 8U; ++i)
@@ -63,13 +63,13 @@ int main(void)
     PulseOut_Service();
     PulseOut_CancelAll();
     assert((TIM1->DIER & (TIM_DIER_CC1DE | TIM_DIER_CC2DE)) == 0U);
-    assert(s_pulse_dropped == 9U);
+    assert(s_pulse.dropped == 9U);
     assert(PulseOut_Schedule(PULSE_EXIT, now + 2U) == BOARD_EXPIRED);
     assert(PulseOut_Schedule(PULSE_EXIT, now + 5U) == BOARD_OK);
     At(now + 4U);
     PulseOut_Service();
     assert((TIM1->DIER & TIM_DIER_CC1IE) == 0U);
-    assert(s_pulse_late == 2U);
+    assert(s_pulse.late == 2U);
     puts("PASS: real pulse DMA reload, simultaneous channels, 16-bit rollover, queue full, cancellation, late rejection");
     return 0;
 }

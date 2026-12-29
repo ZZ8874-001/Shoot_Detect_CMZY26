@@ -38,13 +38,15 @@
 
 生成区保留的 DAC DMA2_CH4 和 TIM16 DMA1_CH6 句柄本版不启动，不构成运行时 DMA 负载；TIM6_DAC IRQ 在运行时关闭。无需为保持 DAC 开启而启动 DMA。
 
+同一驱动模块只导出一个命名观测结构：`s_adc`、`s_pulse`、`s_can`、`s_analog`、`s_emitter`、`s_app`。Ozone表达式采用结构成员形式，例如 `s_adc.read_dropped`、`s_pulse.completed`、`s_can.rx_frames`，不再为同一模块增加逐项裸全局。所有文件级私有可变状态也归入模块命名的私有结构。ADC DMA缓冲仍单独放置在16 KiB对齐的NOLOAD区，避免改变采样环布局。当前开发镜像版本为`0.1.2-grouped-metrics`。
+
 ## 数据与时间接口
 
 `AdcStream_GetSnapshot()` 的 `written` 为该采样段已经提交的样本数；位置使用半开区间 `[first, first+count)`，0 号槽的首组结果丢弃。每次启动／恢复都增加 `segment`，不同段的样本序号不能直接相减。
 
 窗口步骤：取得快照 → `AdcStream_GetView()` → 读取最多64点 → 再取得快照 → `AdcStream_ValidateView()` → 仅`BOARD_OK`时提交结果。视图最多两段`const volatile uint16_t *`，不复制整窗；保护裕量32点，地址不能长期保存。获取与完成校验均重新读取硬件游标；`BOARD_BUSY`只表示计数快照竞争，必须保留消费游标并由下一主循环重试。`BOARD_EXPIRED`表示覆盖/覆盖裕量不足，才可计数并跳过该切片。原`AdcStream_ViewStillValid()`保留为兼容查询，但false包含忙，不能用它决定丢样。
 
-`s_adc_snapshot_busy`记录快照竞争次数，`s_adc_read_retries`记录消费重试次数；它们允许正常增长。`s_adc_read_overwritten`记录因覆盖或保护裕量不足丢弃的点数，`s_adc_read_dropped`为消费丢弃总点数。`s_adc_dma_written`和`s_adc_consumer_pos`为本段低32位生产/消费位置，`s_adc_backlog_max`为消费积压峰值。不要把重试计数解释成DMA丢样。0.1.1修复及实测证据见[ADC drop调查](../Docs/ADC_Drop_Investigation_20261228.md)。
+`s_adc.snapshot_busy`记录快照竞争次数，`s_adc.read_retries`记录消费重试次数；它们允许正常增长。`s_adc.read_overwritten`记录因覆盖或保护裕量不足丢弃的点数，`s_adc.read_dropped`为消费丢弃总点数。`s_adc.dma_written`和`s_adc.consumer_pos`为本段低32位生产/消费位置，`s_adc.backlog_max`为消费积压峰值。不要把重试计数解释成DMA丢样。`0.1.1`修复及`0.1.2`结构整理证据见[ADC drop调查](../Docs/ADC_Drop_Investigation_20261228.md)。
 
 `SampleClock_Capture()` 读取低位—高位—低位，若低位变化或位于 0/65535，返回忙。硬件 32 位每约 11.93 小时回绕；主循环按模差扩展 64 位，必须在一圈内持续读取。测量时间单位 10 µs；`view.trigger_tick` 是该窗口首个样本所属触发时刻，尚未加过采样组有效采样点偏移、模拟群延迟或物理标定。时间只在采样运行期间推进，维护停钟不算入会话计时，跨段不可声称连续测量。
 

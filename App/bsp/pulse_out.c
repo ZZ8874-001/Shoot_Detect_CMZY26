@@ -13,6 +13,7 @@ typedef struct {
 typedef struct {
     pulse_state_t channels[2];
     volatile uint32_t dma_errors;
+    bool initialized;
 } pulse_out_private_t;
 static pulse_out_private_t s_pulse_private;
 volatile pulse_out_metrics_t s_pulse;
@@ -78,6 +79,8 @@ void PulseOut_Init(void)
     }
     SET_BIT(TIM1->CCER, TIM_CCER_CC1E | TIM_CCER_CC2E);
     SET_BIT(TIM1->BDTR, TIM_BDTR_MOE);
+    Board_PulsePinsAlternate();
+    s_pulse_private.initialized = true;
 }
 
 board_result_t PulseOut_Schedule(pulse_channel_t channel, uint64_t tick_rise)
@@ -87,6 +90,7 @@ board_result_t PulseOut_Schedule(pulse_channel_t channel, uint64_t tick_rise)
     uint32_t saved;
     driver_queue_result_t result;
     pulse_state_t *state;
+    if (!s_pulse_private.initialized) return BOARD_NOT_READY;
     if ((uint32_t)channel >= 2U) {
         return BOARD_INVALID;
     }
@@ -177,6 +181,7 @@ void PulseOut_Service(void)
 {
     uint32_t i;
     uint64_t now;
+    if (!s_pulse_private.initialized) return;
     if (!SampleClock_IsRunning()) {
         return;
     }
@@ -203,7 +208,9 @@ void PulseOut_Service(void)
 void PulseOut_CancelAll(void)
 {
     uint32_t i;
-    uint32_t saved = Board_IrqSave();
+    uint32_t saved;
+    if (!s_pulse_private.initialized) return;
+    saved = Board_IrqSave();
     for (i = 0U; i < 2U; ++i) {
         s_pulse.dropped += s_pulse_private.channels[i].queue.count +
             ((s_pulse_private.channels[i].phase != 0U) ? 1U : 0U);

@@ -20,6 +20,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 /* USER CODE BEGIN Includes */
+#include "board.h"
 
 /* USER CODE END Includes */
 extern DMA_HandleTypeDef hdma_adc1;
@@ -121,15 +122,15 @@ void HAL_ADC_MspInit(ADC_HandleTypeDef* hadc)
     PA1     ------> ADC1_IN6
     PA4     ------> ADC1_IN9
     */
-    GPIO_InitStruct.Pin = ADC_IR_RX_NN_Pin|GPIO_PIN_4;
+    GPIO_InitStruct.Pin = ADC_IR_RX_NN_Pin;
+    GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    HAL_GPIO_Init(ADC_IR_RX_NN_GPIO_Port, &GPIO_InitStruct);
+
+    GPIO_InitStruct.Pin = ADC_IR_RX_NP_Pin|GPIO_PIN_4;
     GPIO_InitStruct.Mode = GPIO_MODE_ANALOG_ADC_CONTROL;
     GPIO_InitStruct.Pull = GPIO_NOPULL;
     HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
-
-    GPIO_InitStruct.Pin = ADC_IR_RX_NP_Pin;
-    GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
-    GPIO_InitStruct.Pull = GPIO_NOPULL;
-    HAL_GPIO_Init(ADC_IR_RX_NP_GPIO_Port, &GPIO_InitStruct);
 
     /* ADC1 DMA Init */
     /* ADC1 Init */
@@ -495,15 +496,9 @@ void HAL_OPAMP_MspInit(OPAMP_HandleTypeDef* hopamp)
     __HAL_RCC_GPIOA_CLK_ENABLE();
     /**OPAMP1 GPIO Configuration
     PA0     ------> OPAMP1_VINP
-    PA1     ------> OPAMP1_VINM
     PA3     ------> OPAMP1_VOUT
     */
-    GPIO_InitStruct.Pin = ADC_IR_RX_NN_Pin;
-    GPIO_InitStruct.Mode = GPIO_MODE_ANALOG_ADC_CONTROL;
-    GPIO_InitStruct.Pull = GPIO_NOPULL;
-    HAL_GPIO_Init(ADC_IR_RX_NN_GPIO_Port, &GPIO_InitStruct);
-
-    GPIO_InitStruct.Pin = ADC_IR_RX_NP_Pin|IR_RX_OUT_Pin;
+    GPIO_InitStruct.Pin = ADC_IR_RX_NN_Pin|IR_RX_OUT_Pin;
     GPIO_InitStruct.Mode = GPIO_MODE_ANALOG;
     GPIO_InitStruct.Pull = GPIO_NOPULL;
     HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
@@ -534,10 +529,9 @@ void HAL_OPAMP_MspDeInit(OPAMP_HandleTypeDef* hopamp)
 
     /**OPAMP1 GPIO Configuration
     PA0     ------> OPAMP1_VINP
-    PA1     ------> OPAMP1_VINM
     PA3     ------> OPAMP1_VOUT
     */
-    HAL_GPIO_DeInit(GPIOA, ADC_IR_RX_NN_Pin|ADC_IR_RX_NP_Pin|IR_RX_OUT_Pin);
+    HAL_GPIO_DeInit(GPIOA, ADC_IR_RX_NN_Pin|IR_RX_OUT_Pin);
 
     /* USER CODE BEGIN OPAMP1_MspDeInit 1 */
 
@@ -696,6 +690,7 @@ void HAL_TIM_MspPostInit(TIM_HandleTypeDef* htim)
     HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
     /* USER CODE BEGIN TIM1_MspPostInit 1 */
+    Board_PulsePinsLow();
 
     /* USER CODE END TIM1_MspPostInit 1 */
   }
@@ -738,6 +733,7 @@ void HAL_TIM_MspPostInit(TIM_HandleTypeDef* htim)
     HAL_GPIO_Init(DIM_TIM16_CH1_GPIO_Port, &GPIO_InitStruct);
 
     /* USER CODE BEGIN TIM16_MspPostInit 1 */
+    Board_EmitterPinLow();
 
     /* USER CODE END TIM16_MspPostInit 1 */
   }

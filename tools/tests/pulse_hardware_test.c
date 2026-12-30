@@ -9,6 +9,7 @@ static DMA_Channel_TypeDef dma_ch1, dma_ch2;
 DMA_HandleTypeDef hdma_tim1_ch1 = {.Instance = &dma_ch1};
 DMA_HandleTypeDef hdma_tim1_ch2 = {.Instance = &dma_ch2};
 static uint64_t now;
+void Board_PulsePinsAlternate(void) { }
 
 bool SampleClock_IsRunning(void) { return true; }
 board_result_t SampleClock_Capture(uint64_t *ticks, const volatile uint32_t *progress, uint32_t *value)

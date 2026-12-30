@@ -4,6 +4,17 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/* 已完成读取校验的切片摘要；不携带会被DMA覆盖的指针。 */
+typedef struct {
+    uint64_t first;
+    uint64_t sum_sq;
+    uint32_t segment;
+    uint32_t count;
+    uint32_t sum;
+    uint32_t minimum;
+    uint32_t maximum;
+} driver_sample_stats_t;
+
 typedef struct {
     uint64_t written;
     uint32_t head;

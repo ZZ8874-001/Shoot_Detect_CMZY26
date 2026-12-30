@@ -7,7 +7,8 @@
 
 /* 跳过生成的 main.h，仅替代硬件边界，测试直接编译真实驱动实现。 */
 #define __MAIN_H
-typedef enum { HAL_OK = 0, HAL_ERROR, HAL_BUSY } HAL_StatusTypeDef;
+#define STM32L4xx_LL_ADC_H
+typedef enum { HAL_OK = 0, HAL_ERROR, HAL_BUSY, HAL_TIMEOUT } HAL_StatusTypeDef;
 #define ENABLE 1U
 #define DISABLE 0U
 #define SET_BIT(r,b) ((r) |= (b))
@@ -19,7 +20,7 @@ static inline void __disable_irq(void) { }
 static inline void __set_PRIMASK(uint32_t value) { (void)value; }
 
 typedef struct { volatile uint32_t CR1, CR2, SMCR, DIER, SR, EGR, CCMR1, CCER, CNT, PSC, ARR, RCR, CCR1, CCR2, BDTR; } TIM_TypeDef;
-typedef struct { volatile uint32_t ISR, IER, CR, CFGR, DR; } ADC_TypeDef;
+typedef struct { volatile uint32_t ISR, IER, CR, CFGR, DR, CALFACT, DIFSEL; } ADC_TypeDef;
 typedef struct { volatile uint32_t CCR, CNDTR, events; uintptr_t source, destination; } DMA_Channel_TypeDef;
 typedef struct { volatile uint32_t CR; } DAC_TypeDef;
 typedef struct { volatile uint32_t CSR; } COMP_TypeDef;
@@ -29,6 +30,7 @@ extern ADC_TypeDef mock_adc;
 extern DMA_Channel_TypeDef mock_dma;
 extern DAC_TypeDef mock_dac;
 extern COMP_TypeDef mock_comp;
+extern COMP_TypeDef mock_opamp;
 extern DWT_Type mock_dwt;
 #if defined(DRIVER_TEST_CLOCK_READ_HOOK)
 TIM_TypeDef *Mock_Timer1Access(void);
@@ -42,7 +44,12 @@ TIM_TypeDef *Mock_Timer1Access(void);
 #define ADC1 (&mock_adc)
 #define DAC1 (&mock_dac)
 #define COMP2 (&mock_comp)
+#define OPAMP1 (&mock_opamp)
 #define DWT (&mock_dwt)
+typedef struct { volatile uint32_t CSR; } RCC_TypeDef;
+extern RCC_TypeDef mock_rcc;
+#define RCC (&mock_rcc)
+#define __HAL_RCC_CLEAR_RESET_FLAGS() (RCC->CSR = 0U)
 
 typedef struct { uint32_t Ratio, RightBitShift, TriggeredMode, OversamplingStopReset; } ADC_OversamplingTypeDef;
 typedef struct { uint32_t ExternalTrigConv, ExternalTrigConvEdge, DMAContinuousRequests,
@@ -54,22 +61,32 @@ struct DMA_HandleTypeDef { DMA_Channel_TypeDef *Instance; uint32_t State, Lock;
     void (*XferErrorCallback)(DMA_HandleTypeDef *); };
 typedef struct { ADC_TypeDef *Instance; ADC_InitTypeDef Init; DMA_HandleTypeDef *DMA_Handle; uint32_t State, Lock, ErrorCode; } ADC_HandleTypeDef;
 typedef struct { TIM_TypeDef *Instance; uint32_t Channel; } TIM_HandleTypeDef;
-typedef struct { uint32_t unused; } OPAMP_HandleTypeDef;
-typedef struct { volatile uint32_t ESR, TSR; } CAN_TypeDef;
+typedef struct {
+    uint32_t Mode, PowerMode, PowerSupplyRange, NonInvertingInput, InvertingInput, UserTrimming, PgaGain;
+} OPAMP_InitTypeDef;
+typedef struct { OPAMP_InitTypeDef Init; } OPAMP_HandleTypeDef;
+typedef struct { volatile uint32_t ESR, TSR, MCR, MSR, IER; } CAN_TypeDef;
 extern CAN_TypeDef mock_can;
 #define CAN1 (&mock_can)
-typedef struct { CAN_TypeDef *Instance; uint32_t ErrorCode; } CAN_HandleTypeDef;
+typedef enum { HAL_CAN_STATE_RESET = 0U, HAL_CAN_STATE_READY = 1U,
+    HAL_CAN_STATE_LISTENING = 2U, HAL_CAN_STATE_ERROR = 5U } HAL_CAN_StateTypeDef;
+typedef struct { CAN_TypeDef *Instance; uint32_t ErrorCode; HAL_CAN_StateTypeDef State; } CAN_HandleTypeDef;
 typedef struct { uint32_t unused; } DAC_HandleTypeDef;
 typedef struct { uint32_t unused; } COMP_HandleTypeDef;
 typedef struct { uint32_t Channel, Rank, SamplingTime, SingleDiff, OffsetNumber; } ADC_ChannelConfTypeDef;
-typedef struct { uint32_t Pin, Mode, Pull; } GPIO_InitTypeDef;
+typedef struct { uint32_t Pin, Mode, Pull, Speed, Alternate; } GPIO_InitTypeDef;
 
 #define ADC_CR_ADEN 1UL
 #define ADC_CR_ADDIS (1UL << 1)
 #define ADC_CR_ADSTART (1UL << 2)
 #define ADC_CR_ADSTP (1UL << 4)
+#define ADC_CR_ADVREGEN (1UL << 28)
+#define ADC_CR_DEEPPWD (1UL << 29)
 #define ADC_CR_ADCALDIF (1UL << 30)
 #define ADC_CR_ADCAL (1UL << 31)
+#define ADC_CALFACT_CALFACT_S 0x7FUL
+#define ADC_CALFACT_CALFACT_D_Pos 16U
+#define ADC_CALFACT_CALFACT_D (0x7FUL << ADC_CALFACT_CALFACT_D_Pos)
 #define ADC_ISR_ADRDY 1UL
 #define ADC_ISR_EOC (1UL << 2)
 #define ADC_ISR_EOS (1UL << 3)
@@ -78,14 +95,18 @@ typedef struct { uint32_t Pin, Mode, Pull; } GPIO_InitTypeDef;
 #define ADC_CHANNEL_5 5U
 #define ADC_CHANNEL_6 6U
 #define ADC_CHANNEL_8 8U
+#define ADC_CHANNEL_VREFINT 0U
 #define ADC_REGULAR_RANK_1 1U
 #define ADC_SAMPLETIME_12CYCLES_5 12U
 #define ADC_SAMPLETIME_47CYCLES_5 47U
+#define ADC_SAMPLETIME_247CYCLES_5 247U
 #define ADC_SINGLE_ENDED 0U
+#define ADC_DIFFERENTIAL_ENDED 1U
 #define ADC_OFFSET_NONE 0U
 #define ADC_SOFTWARE_START 0U
 #define ADC_EXTERNALTRIG_T2_TRGO 11U
 #define ADC_EXTERNALTRIGCONVEDGE_RISING 1U
+#define ADC_EXTERNALTRIGCONVEDGE_NONE 0U
 #define HAL_ADC_STATE_READY 1U
 #define HAL_ADC_ERROR_NONE 0U
 #define HAL_ADC_ERROR_OVR 2U
@@ -135,13 +156,62 @@ typedef struct { uint32_t Pin, Mode, Pull; } GPIO_InitTypeDef;
 #define DAC_CHANNEL_1 1U
 #define DAC_ALIGN_12B_R 0U
 #define COMP_CSR_EN 1UL
+#define OPAMP_CSR_OPAMPxEN 1UL
+#define OPAMP_CSR_OPALPM 2UL
+#define OPAMP_CSR_OPAMODE_Pos 2U
+#define OPAMP_CSR_OPAMODE (3UL << 2)
+#define OPAMP_CSR_PGGAIN (3UL << 4)
+#define OPAMP_CSR_VMSEL_Pos 8U
+#define OPAMP_CSR_VMSEL (3UL << 8)
+#define OPAMP_CSR_VPSEL_Pos 10U
+#define OPAMP_CSR_VPSEL (1UL << 10)
+#define OPAMP_CSR_CALON (1UL << 12)
+#define OPAMP_CSR_USERTRIM (1UL << 14)
+#define OPAMP1_CSR_OPARANGE (1UL << 31)
+#define OPAMP_FOLLOWER_MODE (3UL << 2)
+#define OPAMP_PGA_MODE (2UL << 2)
 #define COMP_CSR_VALUE (1UL << 30)
 #define ADC_IR_RX_NN_Pin 1U
 #define ADC_IR_RX_NP_Pin 2U
 #define GPIO_MODE_ANALOG_ADC_CONTROL 11U
 #define GPIO_MODE_ANALOG 3U
 #define GPIO_NOPULL 0U
-#define GPIOA ((void *)0)
+typedef struct { volatile uint32_t IDR, BSRR, OTYPER, PUPDR, OSPEEDR, MODER, AFR[2]; } GPIO_TypeDef;
+extern GPIO_TypeDef mock_gpioa;
+#define GPIOA (&mock_gpioa)
+#define GPIO_PIN_11 (1UL << 11)
+#define GPIO_PIN_6 (1UL<<6)
+#define GPIO_PIN_8 (1UL<<8)
+#define GPIO_PIN_9 (1UL<<9)
+#define GPIO_PIN_12 (1UL<<12)
+#define __HAL_RCC_GPIOA_CLK_ENABLE() ((void)0)
+typedef struct { volatile uint32_t IDCODE; } DBGMCU_TypeDef;
+typedef struct { volatile uint32_t OPTR; } FLASH_TypeDef;
+extern DBGMCU_TypeDef mock_dbgmcu;
+extern FLASH_TypeDef mock_flash;
+extern uint16_t mock_factory_vref;
+#define DBGMCU (&mock_dbgmcu)
+#define FLASH (&mock_flash)
+#define VREFINT_CAL_ADDR (&mock_factory_vref)
+#define __HAL_RCC_ADC_FORCE_RESET() (mock_adc.CR=0U)
+#define __HAL_RCC_ADC_RELEASE_RESET() ((void)0)
+#define __HAL_RCC_ADC_CLK_ENABLE() ((void)0)
+
+typedef struct { volatile uint32_t CR2, SR2; } PWR_TypeDef;
+typedef struct { volatile uint32_t CFGR1; } SYSCFG_TypeDef;
+extern PWR_TypeDef mock_pwr;
+extern SYSCFG_TypeDef mock_syscfg;
+#define PWR (&mock_pwr)
+#define SYSCFG (&mock_syscfg)
+#define PWR_CR2_PLS (7UL<<1)
+#define PWR_PVDLEVEL_6 (6UL<<1)
+#define PWR_CR2_PVDE 1UL
+#define PWR_CR2_PVME4 (1UL<<7)
+#define PWR_SR2_PVDO (1UL<<11)
+#define PWR_SR2_PVMO4 (1UL<<15)
+#define SYSCFG_CFGR1_BOOSTEN (1UL<<8)
+#define __HAL_RCC_PWR_CLK_ENABLE() ((void)0)
+#define __HAL_RCC_SYSCFG_CLK_ENABLE() ((void)0)
 
 typedef struct { uint32_t FilterBank, FilterMode, FilterScale, FilterFIFOAssignment,
     FilterMaskIdLow, FilterActivation, SlaveStartFilterBank; } CAN_FilterTypeDef;
@@ -154,6 +224,10 @@ typedef struct { uint32_t StdId, IDE, RTR, DLC; } CAN_RxHeaderTypeDef;
 #define CAN_ID_STD 0U
 #define CAN_RTR_DATA 0U
 #define CAN_ESR_BOFF (1UL << 2)
+#define CAN_MCR_INRQ 1UL
+#define CAN_MCR_SLEEP 2UL
+#define CAN_MSR_INAK 1UL
+#define CAN_MSR_SLAK 2UL
 #define CAN_TSR_TXOK0 (1UL << 1)
 #define CAN_TSR_RQCP0 1UL
 #define CAN_TSR_ABRQ0 (1UL << 7)

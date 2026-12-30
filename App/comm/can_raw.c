@@ -16,13 +16,55 @@ typedef struct {
     bool mailbox_active[3];
     bool mailbox_aborting[3];
     bool initialized;
+    bool synchronization_pending;
+    bool startup_timed_out;
+    uint32_t startup_begin_ms;
 } can_raw_private_t;
 static can_raw_private_t s_can_private;
 volatile can_raw_metrics_t s_can;
 
+static void CanRaw_StartupSnapshot(HAL_StatusTypeDef status)
+{
+    s_can.startup_elapsed_ms = HAL_GetTick() - s_can_private.startup_begin_ms;
+    s_can.startup_hal_status = (uint32_t)status;
+    s_can.startup_hal_error = HAL_CAN_GetError(&hcan1);
+    s_can.startup_hal_state = (uint32_t)hcan1.State;
+    s_can.startup_mcr = CAN1->MCR;
+    s_can.startup_msr = CAN1->MSR;
+    s_can.startup_esr = CAN1->ESR;
+    s_can.startup_rx_high = ((GPIOA->IDR & GPIO_PIN_11) != 0U) ? 1U : 0U;
+}
+
+static void CanRaw_StartupFailed(can_raw_startup_error_t reason, HAL_StatusTypeDef status)
+{
+    CanRaw_StartupSnapshot(status);
+    s_can.startup_state = CAN_RAW_FAILED;
+    s_can.startup_error = (uint32_t)reason;
+    s_can.failure_stage = s_can.startup_stage;
+    s_can.failure_hal_status = s_can.startup_hal_status;
+    s_can.failure_hal_error = s_can.startup_hal_error;
+    s_can.failure_hal_state = s_can.startup_hal_state;
+    s_can.failure_mcr = s_can.startup_mcr;
+    s_can.failure_msr = s_can.startup_msr;
+    s_can.failure_esr = s_can.startup_esr;
+    s_can.failure_rx_high = s_can.startup_rx_high;
+}
+
 board_result_t CanRaw_Init(void)
 {
     CAN_FilterTypeDef filter = {0};
+    HAL_StatusTypeDef status;
+    if (s_can_private.initialized || s_can_private.synchronization_pending) return BOARD_BUSY;
+    s_can_private.startup_begin_ms = HAL_GetTick();
+    s_can_private.startup_timed_out = false;
+    ++s_can.startup_attempts;
+    s_can.startup_state = CAN_RAW_IDLE;
+    s_can.startup_stage = CAN_RAW_STAGE_FILTER;
+    s_can.startup_error = CAN_RAW_START_ERROR_NONE;
+    if (hcan1.State != HAL_CAN_STATE_READY) {
+        CanRaw_StartupFailed(CAN_RAW_START_ERROR_HAL_STATE, HAL_ERROR);
+        return BOARD_ERROR;
+    }
     filter.FilterBank = 0U;
     filter.FilterMode = CAN_FILTERMODE_IDMASK;
     filter.FilterScale = CAN_FILTERSCALE_32BIT;
@@ -30,15 +72,59 @@ board_result_t CanRaw_Init(void)
     filter.FilterMaskIdLow = 6U; /* IDE=0、RTR=0，只接收标准数据帧。 */
     filter.FilterActivation = ENABLE;
     filter.SlaveStartFilterBank = 14U;
-    if ((HAL_CAN_ConfigFilter(&hcan1, &filter) != HAL_OK) ||
-        (HAL_CAN_Start(&hcan1) != HAL_OK) ||
-        (HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING |
-            CAN_IT_RX_FIFO0_OVERRUN | CAN_IT_ERROR | CAN_IT_BUSOFF |
-            CAN_IT_LAST_ERROR_CODE | CAN_IT_ERROR_PASSIVE | CAN_IT_ERROR_WARNING) != HAL_OK)) {
+    status = HAL_CAN_ConfigFilter(&hcan1, &filter);
+    if (status != HAL_OK) {
+        CanRaw_StartupFailed(CAN_RAW_START_ERROR_FILTER, status);
         return BOARD_ERROR;
     }
-    s_can_private.initialized = true;
+    /* HAL_CAN_Start 内部忙等INAK且仅给10 ms。改为请求后立即返回，
+     * 由Service等待11个隐性位同步，不阻塞独立的本地ADC初始化与标定。 */
+    CAN1->IER = 0U;
+    CLEAR_BIT(CAN1->MCR, CAN_MCR_SLEEP | CAN_MCR_INRQ);
+    s_can_private.synchronization_pending = true;
+    s_can.startup_state = CAN_RAW_WAIT_SYNC;
+    s_can.startup_stage = CAN_RAW_STAGE_SYNC;
+    CanRaw_StartupSnapshot(HAL_OK);
     return BOARD_OK;
+}
+
+bool CanRaw_IsReady(void)
+{
+    return s_can_private.initialized;
+}
+
+static void CanRaw_StartupService(void)
+{
+    HAL_StatusTypeDef status;
+    if (!s_can_private.synchronization_pending) return;
+    CanRaw_StartupSnapshot(s_can_private.startup_timed_out ? HAL_TIMEOUT : HAL_OK);
+    if ((CAN1->MSR & (CAN_MSR_INAK | CAN_MSR_SLAK)) != 0U) {
+        if (!s_can_private.startup_timed_out &&
+            (s_can.startup_elapsed_ms >= BOARD_CAN_START_TIMEOUT_MS)) {
+            s_can_private.startup_timed_out = true;
+            ++s_can.startup_timeouts;
+            CanRaw_StartupFailed(CAN_RAW_START_ERROR_SYNC_TIMEOUT, HAL_TIMEOUT);
+        }
+        return;
+    }
+    /* 硬件已确认退出初始化后才交回HAL收发状态，启动无需任何等待循环。 */
+    hcan1.State = HAL_CAN_STATE_LISTENING;
+    hcan1.ErrorCode = HAL_CAN_ERROR_NONE;
+    s_can.startup_stage = CAN_RAW_STAGE_NOTIFY;
+    status = HAL_CAN_ActivateNotification(&hcan1, CAN_IT_RX_FIFO0_MSG_PENDING |
+        CAN_IT_RX_FIFO0_OVERRUN | CAN_IT_ERROR | CAN_IT_BUSOFF |
+        CAN_IT_LAST_ERROR_CODE | CAN_IT_ERROR_PASSIVE | CAN_IT_ERROR_WARNING);
+    if (status != HAL_OK) {
+        s_can_private.synchronization_pending = false;
+        CanRaw_StartupFailed(CAN_RAW_START_ERROR_NOTIFY, status);
+        return;
+    }
+    s_can_private.synchronization_pending = false;
+    s_can_private.initialized = true;
+    s_can.startup_state = CAN_RAW_READY;
+    s_can.startup_stage = CAN_RAW_STAGE_READY;
+    s_can.startup_error = CAN_RAW_START_ERROR_NONE;
+    CanRaw_StartupSnapshot(HAL_OK);
 }
 
 board_result_t CanRaw_Send(const can_raw_frame_t *frame)
@@ -74,7 +160,10 @@ void CanRaw_Service(void)
 {
     uint32_t i;
     uint32_t now = HAL_GetTick();
-    if (!s_can_private.initialized) return;
+    if (!s_can_private.initialized) {
+        CanRaw_StartupService();
+        return;
+    }
     s_can.bus_off = ((CAN1->ESR & CAN_ESR_BOFF) != 0U) ? 1U : 0U;
     for (i = 0U; i < 3U; ++i) {
         uint32_t mailbox = 1UL << i;

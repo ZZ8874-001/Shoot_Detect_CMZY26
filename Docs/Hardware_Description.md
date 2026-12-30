@@ -140,6 +140,10 @@ DGND ◀────────── R9 2R2 ──────────▶ 
 
 ### 3.3 MCU 片内模拟链路（`.ioc` 配置）
 
+**当前0.1.8配置更新：** 用户已将规则序列改为CH5差分，正端PA0（1.65 V参考）、负端PA1（TIA）；OPAMP1保留Follower，PA0→PA3。CH8不再参与主采样和自动检查，仅保留显式维护观察。COMP2仍看PA3参考跟随器，并非差分主信号；下文PGA链路为历史设计。当前校准、码值及共模边界见[差分对齐说明](ADC5_Differential_Alignment.md)。
+
+**2026-12-30核对补充**：以下描述包含原设计意图，不能据此认定当前PGA已经构成以1.65V为中心的差分放大器。当前PA1在PGA配置中是外部反馈/滤波节点，低阻信号驱动或PA0/PA1硬短接会改变闭环；其等效传输不能直接按差分增益2计算。[OPAMP输入路由调查](OPAMP_Input_Routing_Investigation.md)
+
 外部 TIA 输出（PA1）与 1.65V 基准（PA0）进入 MCU 后，使用片内模拟外设做第二级调理与检测：
 
 1. **OPAMP1（PGA 模式，增益 2）**
@@ -297,7 +301,7 @@ U2 pin2 = GND
 
 ## 5. MCU 系统配置摘要（`.ioc`：STM32CubeMX 6.18.1，FW_L4 V1.18.2，GCC Makefile 工程）
 
-**2026-12-28 驱动实现更新：以下5.1–5.4表格与第6–7节中的“当前配置”描述保留为原始硬件调查快照，不代表新固件运行值。** 当前已生成80 MHz HSI/PLL系统时钟、40 MHz同步ADC、CH8单rank/4x右移2、TIM2_TRGO 100 kHz、ADC DMA2_CH3循环、TIM1/TIM15外部时钟硬件级联、CAN 1 Mbit/s与TIM16 PSC79。DAC常开、PWM默认关闭；DAC/TIM16预留DMA不启动。板级接线和器件信息不变；当前配置及固件操作以[驱动联调说明](Driver_Bringup.md)和[固件架构](Firmware_Architecture_v0.01.md)为准。
+**2026-12-28 驱动实现更新：以下5.1–5.4表格与第6–7节中的“当前配置”描述保留为原始硬件调查快照，不代表新固件运行值。** 当前为80 MHz HSI/PLL系统时钟、40 MHz同步ADC、CH5差分单rank/4x右移2、TIM2_TRGO 100 kHz、ADC DMA2_CH3循环、TIM1/TIM15外部时钟硬件级联、CAN 1 Mbit/s与TIM16 PSC79。DAC常开、PWM默认关闭；DAC/TIM16预留DMA不启动。板级接线和器件信息不变；当前配置及固件操作以[驱动联调说明](Driver_Bringup.md)和[固件架构](Firmware_Architecture_v0.01.md)为准。
 
 ### 5.1 时钟树
 

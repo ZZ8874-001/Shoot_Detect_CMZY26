@@ -4,19 +4,36 @@
 #include <string.h>
 
 CAN_TypeDef mock_can;
+GPIO_TypeDef mock_gpioa;
 CAN_HandleTypeDef hcan1 = {.Instance = CAN1};
 static uint32_t now_ms;
 static uint32_t pending;
 static uint32_t rx_available;
 static uint32_t sent;
 static uint32_t aborted;
+static HAL_StatusTypeDef filter_status = HAL_OK;
+static HAL_StatusTypeDef notify_status = HAL_OK;
+static uint32_t filter_calls;
+static uint32_t notify_calls;
+static uint32_t blocking_start_calls;
 
 uint32_t HAL_GetTick(void) { return now_ms; }
 HAL_StatusTypeDef HAL_CAN_ConfigFilter(CAN_HandleTypeDef *can, CAN_FilterTypeDef *filter)
-{ (void)can; assert(filter->FilterMaskIdLow == 6U); return HAL_OK; }
-HAL_StatusTypeDef HAL_CAN_Start(CAN_HandleTypeDef *can) { (void)can; return HAL_OK; }
+{
+    (void)can;
+    ++filter_calls;
+    assert(filter->FilterMaskIdLow == 6U);
+    return filter_status;
+}
+HAL_StatusTypeDef HAL_CAN_Start(CAN_HandleTypeDef *can)
+{ (void)can; ++blocking_start_calls; return HAL_ERROR; }
 HAL_StatusTypeDef HAL_CAN_ActivateNotification(CAN_HandleTypeDef *can, uint32_t mask)
-{ (void)can; (void)mask; return HAL_OK; }
+{
+    assert(can->State == HAL_CAN_STATE_LISTENING);
+    ++notify_calls;
+    if (notify_status == HAL_OK) CAN1->IER = mask;
+    return notify_status;
+}
 uint32_t HAL_CAN_IsTxMessagePending(CAN_HandleTypeDef *can, uint32_t mailbox)
 { (void)can; return (pending & mailbox) != 0U; }
 HAL_StatusTypeDef HAL_CAN_AbortTxRequest(CAN_HandleTypeDef *can, uint32_t mailbox)
@@ -58,7 +75,51 @@ int main(void)
 {
     can_raw_frame_t frame = {.id = 0x123U, .dlc = 1U, .data = {42U}};
     uint32_t i;
+    assert(CanRaw_Init() == BOARD_ERROR);
+    assert(s_can.startup_state == CAN_RAW_FAILED &&
+           s_can.startup_error == CAN_RAW_START_ERROR_HAL_STATE && filter_calls == 0U);
+    hcan1.State = HAL_CAN_STATE_READY;
+    filter_status = HAL_ERROR;
+    assert(CanRaw_Init() == BOARD_ERROR);
+    assert(s_can.startup_error == CAN_RAW_START_ERROR_FILTER &&
+           s_can.failure_stage == CAN_RAW_STAGE_FILTER && s_can.failure_hal_error == 0U);
+    filter_status = HAL_OK;
+    notify_status = HAL_ERROR;
     assert(CanRaw_Init() == BOARD_OK);
+    CanRaw_Service();
+    assert(s_can.startup_state == CAN_RAW_FAILED &&
+           s_can.startup_error == CAN_RAW_START_ERROR_NOTIFY && !CanRaw_IsReady());
+    notify_status = HAL_OK;
+    hcan1.State = HAL_CAN_STATE_READY;
+    CAN1->MCR = CAN_MCR_INRQ | CAN_MCR_SLEEP;
+    CAN1->MSR = CAN_MSR_INAK;
+    assert(CanRaw_Init() == BOARD_OK);
+    assert(s_can.startup_state == CAN_RAW_WAIT_SYNC && !CanRaw_IsReady());
+    assert((CAN1->MCR & (CAN_MCR_INRQ | CAN_MCR_SLEEP)) == 0U);
+    assert(CanRaw_Send(&frame) == BOARD_NOT_READY);
+    now_ms = 25U; /* 超过旧HAL的10 ms，仍应仅等待、不阻塞、不永久故障。 */
+    CanRaw_Service();
+    assert(now_ms == 25U && s_can.startup_state == CAN_RAW_WAIT_SYNC);
+    assert(hcan1.ErrorCode == 0U && hcan1.State == HAL_CAN_STATE_READY);
+    assert(s_can.startup_msr == CAN_MSR_INAK && s_can.startup_rx_high == 0U);
+    now_ms = BOARD_CAN_START_TIMEOUT_MS;
+    CanRaw_Service();
+    assert(s_can.startup_state == CAN_RAW_FAILED && s_can.startup_timeouts == 1U);
+    assert(s_can.failure_stage == CAN_RAW_STAGE_SYNC && s_can.failure_msr == CAN_MSR_INAK);
+    assert(s_can.failure_hal_status == HAL_TIMEOUT && s_can.failure_hal_error == 0U);
+    CanRaw_Service();
+    assert(s_can.startup_timeouts == 1U && !CanRaw_IsReady());
+    mock_gpioa.IDR = GPIO_PIN_11;
+    CAN1->MSR = 0U; /* 供电/RX/总线条件随后恢复，无需MCU软复位。 */
+    now_ms += 20U;
+    CanRaw_Service();
+    assert(CanRaw_IsReady() && s_can.startup_state == CAN_RAW_READY);
+    assert(s_can.startup_elapsed_ms == BOARD_CAN_START_TIMEOUT_MS + 20U);
+    assert(s_can.startup_error == CAN_RAW_START_ERROR_NONE && s_can.startup_rx_high == 1U);
+    assert(s_can.failure_msr == CAN_MSR_INAK && s_can.failure_rx_high == 0U);
+    assert(blocking_start_calls == 0U && notify_calls == 2U);
+    assert(CanRaw_Init() == BOARD_BUSY);
+    now_ms = 0U; /* 后续队列测试使用独立相对时间。 */
     assert(CanRaw_Send(&frame) == BOARD_OK);
     assert(sent == 0U); /* 入队接口不在调用者上下文发送。 */
     CanRaw_Service();
@@ -94,6 +155,6 @@ int main(void)
     CAN1->TSR = CAN_TSR_RQCP0 | CAN_TSR_TXOK0;
     CanRaw_Service();
     assert(s_can.tx_frames == 1U && CAN1->TSR == CAN_TSR_RQCP0);
-    puts("PASS: real CAN bounded queues, deferred send, mailbox abort, bus-off expiry, RX overflow");
+    puts("PASS: real CAN delayed startup without blocking, stage failures, timeout recovery, queues, abort, bus-off expiry");
     return 0;
 }

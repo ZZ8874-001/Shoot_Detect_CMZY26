@@ -1,0 +1,172 @@
+#include "mock_runtime.h"
+#include "adc_stream.h"
+#include "power_monitor.h"
+#include "pulse_out.h"
+#include "main_app.h"
+#include <assert.h>
+#include <string.h>
+
+TIM_TypeDef mock_tim1, mock_tim2, mock_tim15, mock_tim16;
+ADC_TypeDef mock_adc;
+DMA_Channel_TypeDef mock_dma;
+DAC_TypeDef mock_dac;
+COMP_TypeDef mock_comp, mock_opamp;
+DWT_Type mock_dwt;
+RCC_TypeDef mock_rcc;
+PWR_TypeDef mock_pwr;
+SYSCFG_TypeDef mock_syscfg;
+GPIO_TypeDef mock_gpioa;
+CAN_TypeDef mock_can;
+ADC_HandleTypeDef hadc1={.Instance=ADC1};
+DMA_HandleTypeDef hdma_adc1={.Instance=&mock_dma};
+CAN_HandleTypeDef hcan1={.Instance=CAN1,.State=HAL_CAN_STATE_READY};
+COMP_HandleTypeDef hcomp2;
+DAC_HandleTypeDef hdac1;
+OPAMP_HandleTypeDef hopamp1;
+TIM_HandleTypeDef htim1, htim2, htim15, htim16;
+DMA_HandleTypeDef hdma_tim1_ch1, hdma_tim1_ch2;
+volatile board_boot_metrics_t s_board;
+mock_runtime_t mock;
+
+TIM_TypeDef *Mock_Timer1Access(void)
+{
+    if ((mock.timer_access_target!=0U)&&(++mock.timer_access_count==mock.timer_access_target)) {
+        ++mock_tim1.CNT; mock.timer_access_target=0U; mock.timer_edge_injected=true;
+    }
+    return &mock_tim1;
+}
+void Mock_Init(void)
+{
+    mock=(mock_runtime_t){.factory_vref=1500U,.vref_code=1364U,.reference_code=2048U,
+        .tia_code=2048U,.stream_code=2048U,.follower_code=2048U,.clock_hz=100000U,.clock_present=true,
+        .software_conversions=true,.calibration_completes=true,.ready_completes=true,
+        .stop_completes=true,.disable_completes=true,.differential_calibration_completes=true};
+    ADC1->CR=ADC_CR_DEEPPWD;
+    TIM16->PSC=79U; TIM16->CR1=TIM_CR1_ARPE;
+    hadc1.Init.ExternalTrigConv=ADC_EXTERNALTRIG_T2_TRGO;
+    hadc1.Init.ExternalTrigConvEdge=ADC_EXTERNALTRIGCONVEDGE_RISING;
+    hadc1.Init.DMAContinuousRequests=ENABLE;
+    hopamp1.Init.Mode=OPAMP_FOLLOWER_MODE;
+    hopamp1.Init.PowerSupplyRange=OPAMP1_CSR_OPARANGE;
+    OPAMP1->CSR=OPAMP1_CSR_OPARANGE|OPAMP_FOLLOWER_MODE;
+    CAN1->MSR=CAN_MSR_INAK|CAN_MSR_SLAK;
+}
+uint32_t HAL_GetTick(void) { return (uint32_t)(mock.microseconds/1000U); }
+uint32_t Board_CheckConfiguration(void) { return mock.config_faults; }
+void Board_InitRuntime(void) { }
+void Board_BootMark(board_boot_stage_t stage) { s_board.stage=(uint32_t)stage; }
+void Board_BootComplete(board_boot_stage_t stage) { s_board.completed_mask|=1UL<<(uint32_t)stage; }
+void Board_EarlyInit(void) { }
+bool Board_HandleInitFailure(void) { return false; }
+void Board_EmergencyOutputsLow(void) { }
+void Board_EmitterPinLow(void) { mock.emitter_pin_low=true; }
+void Board_EmitterPinAlternate(void) { mock.emitter_pin_low=false; }
+void Board_PulsePinsLow(void) { mock.pulse_pin_low=true; }
+void Board_PulsePinsAlternate(void) { mock.pulse_pin_low=false; }
+uint32_t Board_VrefintCalibration(void) { return mock.factory_vref; }
+void Board_ResetAdc(void) { memset(&mock_adc,0,sizeof(mock_adc)); ++mock.reset_count; }
+void PulseOut_Init(void) { mock.pulse_pin_low=true; }
+void PulseOut_Service(void) { }
+void PulseOut_CancelAll(void) { ++mock.pulse_cancels; }
+board_result_t PulseOut_Schedule(pulse_channel_t channel,uint64_t ticks)
+{ (void)channel; (void)ticks; return BOARD_OK; }
+void BoardLed_Init(void) { }
+void BoardLed_Service(void) { }
+void BoardLed_SetStatus(bool on) { (void)on; }
+void BoardLed_ConfirmEvent(void) { }
+HAL_StatusTypeDef HAL_OPAMP_Start(OPAMP_HandleTypeDef *opamp)
+{ (void)opamp; assert(mock.opamp_starts++==0U); SET_BIT(OPAMP1->CSR,OPAMP_CSR_OPAMPxEN); return HAL_OK; }
+HAL_StatusTypeDef HAL_ADC_Init(ADC_HandleTypeDef *adc)
+{
+    assert((adc->Instance->CR&(ADC_CR_ADEN|ADC_CR_ADSTART|ADC_CR_DEEPPWD))==0U);
+    assert((adc->Instance->CR&ADC_CR_ADVREGEN)!=0U);
+    if (mock.adc_inits++==0U) mock.init_first_us=(uint32_t)mock.microseconds;
+    return HAL_OK;
+}
+HAL_StatusTypeDef HAL_ADC_ConfigChannel(ADC_HandleTypeDef *adc,ADC_ChannelConfTypeDef *config)
+{
+    assert((adc->Instance->CR&ADC_CR_ADEN)==0U);
+    if(config->Channel==ADC_CHANNEL_6) assert((ADC1->DIFSEL&(1UL<<5))==0U);
+    mock.channel=config->Channel; mock.sampling_time=config->SamplingTime; mock.single_diff=config->SingleDiff;
+    MODIFY_REG(ADC1->DIFSEL,1UL<<config->Channel,
+        config->SingleDiff==ADC_DIFFERENTIAL_ENDED?1UL<<config->Channel:0U);
+    return HAL_OK;
+}
+HAL_StatusTypeDef HAL_ADC_Start_DMA(ADC_HandleTypeDef *adc,uint32_t *buffer,uint32_t length)
+{
+    assert((TIM1->CR1&TIM_CR1_CEN)==0U&&(TIM2->CR1&TIM_CR1_CEN)==0U&&(TIM15->CR1&TIM_CR1_CEN)==0U);
+    assert((adc->Instance->CR&ADC_CR_ADEN)!=0U&&(adc->Instance->ISR&ADC_ISR_ADRDY)!=0U);
+    assert(mock.channel==ADC_CHANNEL_5&&mock.single_diff==ADC_DIFFERENTIAL_ENDED&&
+        mock.sampling_time==ADC_SAMPLETIME_12CYCLES_5&&length==BOARD_ADC_RING_SIZE);
+    assert((ADC1->DIFSEL&((1UL<<5)|(1UL<<6)))==(1UL<<5));
+    assert((ADC1->CALFACT&ADC_CALFACT_CALFACT_S)==17U&&
+        ((ADC1->CALFACT&ADC_CALFACT_CALFACT_D)>>ADC_CALFACT_CALFACT_D_Pos)==29U);
+    mock.buffer=(volatile uint16_t *)(void *)buffer; mock.written=0U;
+    mock_dma.CNDTR=length; mock_dma.CCR=DMA_CCR_EN;
+    SET_BIT(adc->Instance->CR,ADC_CR_ADSTART); ++mock.dma_starts;
+    return HAL_OK;
+}
+HAL_StatusTypeDef HAL_DAC_SetValue(DAC_HandleTypeDef *dac,uint32_t channel,uint32_t alignment,uint32_t value)
+{ (void)dac;(void)channel;(void)alignment; mock.dac_code=value; return mock.dac_fails?HAL_ERROR:HAL_OK; }
+HAL_StatusTypeDef HAL_DAC_Start(DAC_HandleTypeDef *dac,uint32_t channel)
+{ (void)dac;(void)channel; ++mock.dac_starts; SET_BIT(DAC1->CR,DAC_CR_EN1); return HAL_OK; }
+void HAL_GPIO_Init(void *port,GPIO_InitTypeDef *config) { (void)port; (void)config; }
+
+HAL_StatusTypeDef HAL_CAN_ConfigFilter(CAN_HandleTypeDef *can,CAN_FilterTypeDef *filter)
+{ (void)can;(void)filter; return mock.filter_fails?HAL_ERROR:HAL_OK; }
+HAL_StatusTypeDef HAL_CAN_ActivateNotification(CAN_HandleTypeDef *can,uint32_t mask)
+{ (void)can; if (mock.notify_fails) return HAL_ERROR; CAN1->IER=mask; return HAL_OK; }
+uint32_t HAL_CAN_GetError(CAN_HandleTypeDef *can) { return can->ErrorCode; }
+uint32_t HAL_CAN_IsTxMessagePending(CAN_HandleTypeDef *can,uint32_t mailbox) { (void)can;(void)mailbox;return 0U; }
+uint32_t HAL_CAN_GetTxMailboxesFreeLevel(CAN_HandleTypeDef *can) { (void)can;return 3U; }
+HAL_StatusTypeDef HAL_CAN_AddTxMessage(CAN_HandleTypeDef *can,CAN_TxHeaderTypeDef *h,const uint8_t d[],uint32_t *m)
+{ (void)can;(void)h;(void)d;*m=1U;return HAL_OK; }
+uint32_t HAL_CAN_GetRxFifoFillLevel(CAN_HandleTypeDef *can,uint32_t fifo) { (void)can;(void)fifo;return 0U; }
+HAL_StatusTypeDef HAL_CAN_GetRxMessage(CAN_HandleTypeDef *can,uint32_t f,CAN_RxHeaderTypeDef *h,uint8_t d[])
+{ (void)can;(void)f;(void)h;(void)d;return HAL_ERROR; }
+
+void Mock_SetTime(uint64_t microseconds)
+{ mock.microseconds=microseconds; DWT->CYCCNT=(uint32_t)(microseconds*(BOARD_CORE_HZ/1000000U)); }
+void Mock_HardwareStep(uint32_t us)
+{
+    uint64_t previous=mock.microseconds;
+    uint32_t i;
+    mock.microseconds+=us; DWT->CYCCNT+=us*(BOARD_CORE_HZ/1000000U);
+    if (mock.can_release) CAN1->MSR=0U;
+    if ((ADC1->CR&ADC_CR_ADSTP)&&mock.stop_completes) CLEAR_BIT(ADC1->CR,ADC_CR_ADSTP|ADC_CR_ADSTART);
+    if ((ADC1->CR&ADC_CR_ADDIS)&&mock.disable_completes) CLEAR_BIT(ADC1->CR,ADC_CR_ADDIS|ADC_CR_ADEN);
+    if ((ADC1->CR&ADC_CR_ADCAL)&&mock.calibration_completes&&
+        (((ADC1->CR&ADC_CR_ADCALDIF)==0U)||mock.differential_calibration_completes)) {
+        if((ADC1->CR&ADC_CR_ADCALDIF)!=0U)
+            MODIFY_REG(ADC1->CALFACT,ADC_CALFACT_CALFACT_D,29UL<<ADC_CALFACT_CALFACT_D_Pos);
+        else MODIFY_REG(ADC1->CALFACT,ADC_CALFACT_CALFACT_S,17U);
+        CLEAR_BIT(ADC1->CR,ADC_CR_ADCAL);
+    }
+    if ((ADC1->CR&ADC_CR_ADEN)&&mock.ready_completes) SET_BIT(ADC1->ISR,ADC_ISR_ADRDY);
+    else CLEAR_BIT(ADC1->ISR,ADC_ISR_ADRDY);
+    if ((ADC1->CR&ADC_CR_ADSTART)&&(hadc1.Init.ExternalTrigConv==ADC_SOFTWARE_START)&&mock.software_conversions) {
+        uint32_t value=mock.channel==ADC_CHANNEL_VREFINT?mock.vref_code:
+            mock.channel==ADC_CHANNEL_5?(mock.single_diff==ADC_DIFFERENTIAL_ENDED?
+                (uint32_t)(2048+((int32_t)mock.reference_code-(int32_t)mock.tia_code)/2):mock.reference_code):
+            mock.channel==ADC_CHANNEL_6?mock.tia_code:mock.follower_code;
+        ADC1->DR=value; SET_BIT(ADC1->ISR,ADC_ISR_EOC); CLEAR_BIT(ADC1->CR,ADC_CR_ADSTART);
+    }
+    if (mock.clock_present&&(mock_tim2.CR1&TIM_CR1_CEN)) {
+        uint32_t ticks=(uint32_t)((mock.microseconds*mock.clock_hz/1000000U)-(previous*mock.clock_hz/1000000U));
+        for (i=0U;i<ticks;++i) {
+            if (mock_tim1.CR1&TIM_CR1_CEN) {
+                mock_tim1.CNT=(mock_tim1.CNT+1U)&65535U;
+                if ((mock_tim1.CNT==0U)&&(mock_tim15.CR1&TIM_CR1_CEN)) mock_tim15.CNT=(mock_tim15.CNT+1U)&65535U;
+            }
+            if ((mock_dma.CCR&DMA_CCR_EN)&&(ADC1->CR&ADC_CR_ADSTART)&&mock.buffer) {
+                mock.buffer[mock.written%BOARD_ADC_RING_SIZE]=(uint16_t)(mock.stream_code+(mock.alternating?(mock.written&1U):0U));
+                ++mock.written;
+                mock_dma.CNDTR=BOARD_ADC_RING_SIZE-(mock.written%BOARD_ADC_RING_SIZE);
+            }
+        }
+    }
+}
+void Mock_DriverStep(uint32_t us) { Mock_HardwareStep(us); PowerMonitor_Service(); AdcStream_Service(); }
+void Mock_AppStep(uint32_t us) { Mock_HardwareStep(us); App_OnTick1ms(); App_Loop(); }
+void Mock_DriverFor(uint32_t us) { uint32_t i; for(i=0U;i<us;i+=5U) Mock_DriverStep(5U); }
+void Mock_AppFor(uint32_t us) { uint32_t i; for(i=0U;i<us;i+=5U) Mock_AppStep(5U); }

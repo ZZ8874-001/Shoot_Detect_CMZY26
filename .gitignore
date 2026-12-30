@@ -1,2 +1,12 @@
 /build
-release/metric-structs-20261228
+
+# release仅收录发布镜像和说明/校验；构建目录始终忽略（包括其中的临时镜像）。
+/release/**
+!/release/**/
+!/release/**/*.hex
+!/release/**/*.bin
+!/release/**/*.elf
+!/release/**/*.md
+!/release/**/SHA256SUMS
+!/release/**/SOURCE_SHA256SUMS
+/release/**/.build/

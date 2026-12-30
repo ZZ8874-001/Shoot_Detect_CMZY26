@@ -1,133 +1,111 @@
+#include "mock_runtime.h"
 #include "adc_stream.h"
 #include "analog_out.h"
 #include "emitter_pwm.h"
+#include "power_monitor.h"
 #include "sample_clock.h"
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 
-TIM_TypeDef mock_tim1, mock_tim2, mock_tim15, mock_tim16;
-ADC_TypeDef mock_adc;
-DMA_Channel_TypeDef mock_dma;
-DAC_TypeDef mock_dac;
-COMP_TypeDef mock_comp;
-DWT_Type mock_dwt;
-ADC_HandleTypeDef hadc1 = {.Instance = ADC1};
-DMA_HandleTypeDef hdma_adc1 = {.Instance = &mock_dma};
-CAN_HandleTypeDef hcan1;
-COMP_HandleTypeDef hcomp2;
-DAC_HandleTypeDef hdac1;
-OPAMP_HandleTypeDef hopamp1;
-TIM_HandleTypeDef htim1, htim2, htim15, htim16;
-DMA_HandleTypeDef hdma_tim1_ch1, hdma_tim1_ch2;
-
-static uint32_t mock_ms;
-static uint32_t mock_channel = 8U;
-static volatile uint16_t *mock_buffer;
-static uint32_t mock_written;
-static uint32_t mock_dma_starts;
-static uint32_t mock_pulse_cancels;
-static uint32_t mock_dac_code;
-static uint32_t mock_dac_starts;
-static uint32_t mock_opamp_starts;
-static uint32_t mock_timer_access_target;
-static uint32_t mock_timer_access_count;
-static bool mock_timer_edge_injected;
-
-TIM_TypeDef *Mock_Timer1Access(void)
+static uint32_t observed;
+static void Observer(const driver_sample_stats_t *stats,void *context)
 {
-    if ((mock_timer_access_target != 0U) &&
-        (++mock_timer_access_count == mock_timer_access_target)) {
-        /* 模拟快照的两次 CNT 读取之间到来一个正常硬件触发，DMA 仍在途。 */
-        ++mock_tim1.CNT;
-        mock_timer_access_target = 0U;
-        mock_timer_edge_injected = true;
-    }
-    return &mock_tim1;
+    (void)context; assert(stats->count!=0U&&stats->count<=64U); observed+=stats->count;
 }
-
-uint32_t HAL_GetTick(void) { return mock_ms; }
-uint32_t Board_CheckConfiguration(void) { return 0U; }
-void PulseOut_CancelAll(void) { ++mock_pulse_cancels; }
-void Board_EmergencyOutputsLow(void) { }
-HAL_StatusTypeDef HAL_OPAMP_Start(OPAMP_HandleTypeDef *opamp)
-{ (void)opamp; assert(mock_opamp_starts++ == 0U); return HAL_OK; }
-HAL_StatusTypeDef HAL_ADC_Init(ADC_HandleTypeDef *adc)
-{ assert((adc->Instance->CR & ADC_CR_ADEN) == 0U); return HAL_OK; }
-HAL_StatusTypeDef HAL_ADC_ConfigChannel(ADC_HandleTypeDef *adc, ADC_ChannelConfTypeDef *config)
-{ assert((adc->Instance->CR & ADC_CR_ADEN) == 0U); mock_channel = config->Channel; return HAL_OK; }
-HAL_StatusTypeDef HAL_ADC_Start_DMA(ADC_HandleTypeDef *adc, uint32_t *buffer, uint32_t length)
+static void CoreReady(void)
 {
-    assert((TIM1->CR1 & TIM_CR1_CEN) == 0U);
-    assert((TIM2->CR1 & TIM_CR1_CEN) == 0U);
-    assert((TIM15->CR1 & TIM_CR1_CEN) == 0U);
-    assert((adc->Instance->CR & ADC_CR_ADEN) != 0U);
-    assert((adc->Instance->ISR & ADC_ISR_ADRDY) != 0U);
-    assert(mock_channel == 8U && length == BOARD_ADC_RING_SIZE);
-    mock_buffer = (volatile uint16_t *)(void *)buffer;
-    mock_written = 0U;
-    mock_dma.CNDTR = length;
-    mock_dma.CCR = 1U;
-    SET_BIT(adc->Instance->CR, ADC_CR_ADSTART);
-    ++mock_dma_starts;
-    return HAL_OK;
+    uint32_t i;
+    for (i=0U;i<1000U&&!AdcStream_IsCoreReady();++i) Mock_DriverStep(5U);
+    Mock_DriverFor(40U);
+    assert(AdcStream_IsCoreReady()&&AdcStream_State()==ADC_STREAM_STOPPED);
+    assert(mock.dma_starts==0U||SampleClock_IsRunning()==false);
 }
-HAL_StatusTypeDef HAL_DAC_SetValue(DAC_HandleTypeDef *dac, uint32_t channel, uint32_t alignment, uint32_t value)
-{ (void)dac; (void)channel; (void)alignment; mock_dac_code = value; return HAL_OK; }
-HAL_StatusTypeDef HAL_DAC_Start(DAC_HandleTypeDef *dac, uint32_t channel)
-{ (void)dac; (void)channel; ++mock_dac_starts; SET_BIT(DAC1->CR, DAC_CR_EN1); return HAL_OK; }
-void HAL_GPIO_Init(void *port, GPIO_InitTypeDef *config) { (void)port; (void)config; }
-
-static void AdvanceUs(uint32_t us)
+static void Probe(void)
 {
-    DWT->CYCCNT += us * (BOARD_CORE_HZ / 1000000U);
+    uint32_t i;
+    assert(SampleClock_ProbeRequest()==BOARD_OK);
+    for(i=0U;i<6000U&&!SampleClock_IsQualified();++i) { Mock_DriverStep(5U); (void)SampleClock_ProbePoll(); }
+    assert(SampleClock_IsQualified()&&s_clock.consecutive==2U&&!SampleClock_IsRunning());
 }
-
-static void FinishCalibration(void)
+static void StartStream(void)
 {
-    AdcStream_Service();
-    assert((ADC1->CR & ADC_CR_ADCAL) != 0U);
-    CLEAR_BIT(ADC1->CR, ADC_CR_ADCAL);
-    AdcStream_Service();
-    AdvanceUs(2U);
-    AdcStream_Service();
-    AdcStream_Service();
-    assert((ADC1->CR & ADC_CR_ADEN) != 0U);
-    ADC1->ISR = ADC_ISR_ADRDY;
-    AdcStream_Service();
+    Probe();
+    assert(AdcStream_Start()==BOARD_OK);
+    Mock_DriverFor(100U);
     assert(AdcStream_IsRunning());
-    assert((TIM2->CR1 & TIM_CR1_CEN) != 0U);
 }
-
+static adc_diagnostic_t Diagnose(uint32_t mask)
+{
+    adc_diagnostic_t result={0}; uint32_t i;
+    assert(AdcStream_DiagnosticRequest(mask)==BOARD_OK);
+    for (i=0U;i<20000U;++i) {
+        Mock_DriverStep(5U);
+        if (AdcStream_State()==ADC_STREAM_MAINTENANCE) { }
+        if (AdcStream_DiagnosticPoll(&result)==BOARD_OK) return result;
+    }
+    assert(false); return result;
+}
 static void Produce(uint16_t value)
 {
-    uint32_t modulo;
-    mock_buffer[mock_written % BOARD_ADC_RING_SIZE] = value;
-    ++mock_written;
-    modulo = mock_written % BOARD_ADC_RING_SIZE;
-    mock_tim1.CNT = mock_written & 65535U;
-    mock_tim15.CNT = mock_written >> 16;
-    mock_dma.CNDTR = (modulo == 0U) ? BOARD_ADC_RING_SIZE : BOARD_ADC_RING_SIZE - modulo;
-    AdvanceUs(10U);
-    mock_ms = mock_written / 100U;
-    AdcStream_Service();
+    uint32_t offset;
+    mock.buffer[mock.written%BOARD_ADC_RING_SIZE]=value; ++mock.written;
+    offset=mock.written%BOARD_ADC_RING_SIZE;
+    mock_tim1.CNT=mock.written&65535U; mock_tim15.CNT=mock.written>>16;
+    mock_dma.CNDTR=offset==0U?BOARD_ADC_RING_SIZE:BOARD_ADC_RING_SIZE-offset;
+    Mock_SetTime(mock.microseconds+10U); AdcStream_Service();
 }
-
 static void TestStream(void)
 {
     uint32_t i;
     adc_stream_snapshot_t snapshot;
     adc_stream_view_t view;
-    TIM16->PSC = 79U;
-    TIM16->CR1 = TIM_CR1_ARPE;
-    assert(AnalogOut_Init() == BOARD_OK && mock_dac_starts == 1U);
-    assert(mock_dac_code == 2048U);
+    /* 预置低电源时不可初始化；监测器不应把默认清零旗标立即视为有效。 */
+    PowerMonitor_Init();
+    assert(AdcStream_Init()==BOARD_NOT_READY);
+    Mock_DriverFor(2995U); assert(!PowerMonitor_CanUseAdc());
+    Mock_DriverFor(10U); assert(PowerMonitor_CanUseAdc());
+    mock.clock_present=false;
+    assert(AdcStream_Init()==BOARD_OK);
+    Mock_DriverFor(310U);
+    assert(mock.opamp_starts==0U&&mock.dac_starts==0U&&mock.dma_starts==0U);
+    CoreReady();
+    assert(s_adc.calibrations==2U&&s_adc.calibrations_single==1U&&s_adc.calibrations_differential==1U);
+    assert(s_adc.calibration_factor_single==17U&&s_adc.calibration_factor_differential==29U);
+    assert(!SampleClock_IsRunning()&&mock.opamp_starts==0U);
+    {
+        adc_diagnostic_t d=Diagnose(ADC_DIAGNOSTIC_VREFINT);
+        assert(d.result==BOARD_OK&&d.sample[3]==1364U&&d.vdda_mv==3299U);
+        assert(s_adc.calibrations==2U&&s_adc.diagnostic_discarded>=1U);
+        assert(mock.dma_starts==0U);
+    }
+    PowerMonitor_SetVoltage(3299U,true); PowerMonitor_Booster(false);
+    assert(AdcStream_RequestCalibration()==BOARD_OK); CoreReady();
+    assert(s_adc.calibrations==4U&&mock.dma_starts==0U);
     EmitterPwm_Init();
-    assert(AdcStream_Start() == BOARD_OK);
-    assert(mock_dma_starts == 0U);
-    AdvanceUs(101U);
-    AdcStream_Service();
-    FinishCalibration();
-    assert(mock_dma_starts == 1U);
+    assert(mock.emitter_pin_low);
+    assert(AnalogOut_Init()==BOARD_OK&&mock.dac_starts==1U);
+    assert(AdcStream_Prepare()==BOARD_OK); Mock_DriverFor(110U);
+    assert(AdcStream_FrontendReady());
+    Mock_DriverFor(1000U);
+    assert(s_adc.opamp_config_matches==1U&&s_adc.opamp_mode==3U&&s_adc.opamp_pga_gain==0U);
+    OPAMP1->CSR|=2UL<<OPAMP_CSR_VMSEL_Pos;
+    Mock_DriverFor(1000U);
+    assert(s_adc.opamp_config_matches==1U&&s_adc.opamp_vm_sel==2U); /* 跟随器忽略外部负端选择。 */
+    CLEAR_BIT(OPAMP1->CSR,OPAMP_CSR_VMSEL);
+    OPAMP1->CSR|=OPAMP_CSR_VPSEL;
+    Mock_DriverFor(1000U);
+    assert(s_adc.opamp_config_matches==0U&&s_adc.opamp_vp_sel==1U);
+    assert((OPAMP1->CSR&OPAMP_CSR_VPSEL)!=0U); /* 仅读回，不自动改正。 */
+    CLEAR_BIT(OPAMP1->CSR,OPAMP_CSR_VPSEL);
+    Mock_DriverFor(1000U);
+    assert(s_adc.opamp_config_matches==1U);
+    mock.clock_present=true;
+    Probe();
+    assert(AdcStream_Start()==BOARD_OK);
+    for(i=0U;i<12U&&!AdcStream_IsRunning();++i) Mock_DriverStep(5U);
+    assert(AdcStream_IsRunning()&&mock.written==0U);
+    AdcStream_SetStatsObserver(Observer,NULL);
     Produce(4095U); /* 启动首组不得被统计 */
     for (i = 1U; i <= 512U; ++i) Produce((i & 1U) ? 2000U : 2100U);
     assert(s_adc.samples == 512U);
@@ -138,12 +116,12 @@ static void TestStream(void)
         uint32_t dropped = s_adc.read_dropped;
         uint32_t retried = s_adc.read_retries;
         uint32_t busy = s_adc.snapshot_busy;
-        mock_timer_access_count = 0U;
+        mock.timer_access_count = 0U;
         /* 轮流击中前快照、视图获取、读取后快照和最终校验的普通采样边沿。 */
-        mock_timer_access_target = ((i % 4U) + 1U) * 2U;
-        mock_timer_edge_injected = false;
+        mock.timer_access_target = ((i % 4U) + 1U) * 2U;
+        mock.timer_edge_injected = false;
         Produce(2048U);
-        assert(mock_timer_edge_injected);
+        assert(mock.timer_edge_injected);
         assert(AdcStream_IsRunning());
         assert(s_adc.overruns == 0U && s_adc.dma_errors == 0U && s_adc.clock_errors == 0U);
         assert(s_adc.read_dropped == dropped); /* 忙状态不得消费或丢弃待提交切片。 */
@@ -167,14 +145,13 @@ static void TestStream(void)
     for (i = 0U; i < 140U; ++i) {
         uint32_t j;
         for (j = 0U; j < 128U; ++j) {
-            mock_buffer[mock_written % BOARD_ADC_RING_SIZE] = 2048U;
-            ++mock_written;
+            mock.buffer[mock.written % BOARD_ADC_RING_SIZE] = 2048U;
+            ++mock.written;
         }
-        mock_tim1.CNT = mock_written & 65535U;
-        mock_tim15.CNT = mock_written >> 16;
-        mock_dma.CNDTR = BOARD_ADC_RING_SIZE - (mock_written % BOARD_ADC_RING_SIZE);
-        AdvanceUs(1280U);
-        mock_ms = mock_written / 100U;
+        mock_tim1.CNT = mock.written & 65535U;
+        mock_tim15.CNT = mock.written >> 16;
+        mock_dma.CNDTR = BOARD_ADC_RING_SIZE - (mock.written % BOARD_ADC_RING_SIZE);
+        Mock_SetTime(mock.microseconds+1280U);
         AdcStream_Service();
     }
     assert(AdcStream_IsRunning());
@@ -184,148 +161,140 @@ static void TestStream(void)
     TIM1->CNT += 8192U;
     AdcStream_Service();
     assert(AdcStream_State() == ADC_STREAM_FAULT);
-    assert(mock_pulse_cancels != 0U && (TIM2->CR1 & TIM_CR1_CEN) == 0U);
-    assert((DAC1->CR & DAC_CR_EN1) != 0U && mock_dac_starts == 1U);
-}
-
-static void TestRecoverAndDiagnosis(void)
-{
-    adc_diagnostic_t result;
-    uint32_t i;
-    assert(AdcStream_Recover() == BOARD_OK);
-    CLEAR_BIT(ADC1->CR, ADC_CR_ADSTART | ADC_CR_ADSTP);
-    AdcStream_Service();
-    CLEAR_BIT(ADC1->CR, ADC_CR_ADEN | ADC_CR_ADDIS);
-    AdcStream_Service();
-    AdcStream_Service();
-    FinishCalibration();
-    assert(s_adc.segment == 2U);
-    assert(AdcStream_DiagnosticRequest(7U) == BOARD_OK);
-    CLEAR_BIT(ADC1->CR, ADC_CR_ADSTART | ADC_CR_ADSTP);
-    AdcStream_Service();
-    CLEAR_BIT(ADC1->CR, ADC_CR_ADEN | ADC_CR_ADDIS);
-    AdcStream_Service();
-    for (i = 0U; i < 3U; ++i) {
-        uint32_t expected = (i == 0U) ? 5U : ((i == 1U) ? 6U : 8U);
+    assert(s_adc.fault_reason==ADC_FAULT_PROGRESS_MISMATCH&&s_adc.fault_snapshot_valid==1U);
+    assert((s_adc.fault_dma_ccr&DMA_CCR_EN)!=0U&&(mock_dma.CCR&DMA_CCR_EN)==0U);
+    {
+        uint32_t fault_ms=s_adc.fault_ms;
+        extern void HAL_ADC_ErrorCallback(ADC_HandleTypeDef *adc);
+        hadc1.ErrorCode=HAL_ADC_ERROR_OVR;
+        HAL_ADC_ErrorCallback(&hadc1);
         AdcStream_Service();
-        assert(mock_channel == expected);
-        ADC1->ISR = ADC_ISR_ADRDY;
-        AdcStream_Service();
-        CLEAR_BIT(ADC1->CR, ADC_CR_ADSTART);
-        ADC1->ISR = ADC_ISR_EOC;
-        ADC1->DR = 4095U;
-        AdcStream_Service(); /* 首组诊断结果同样丢弃 */
-        CLEAR_BIT(ADC1->CR, ADC_CR_ADSTART);
-        ADC1->ISR = ADC_ISR_EOC;
-        ADC1->DR = 1000U + i;
-        AdcStream_Service();
-        AdcStream_Service();
-        CLEAR_BIT(ADC1->CR, ADC_CR_ADEN | ADC_CR_ADDIS);
-        AdcStream_Service();
+        assert(s_adc.overruns==1U&&s_adc.fault_reason==ADC_FAULT_PROGRESS_MISMATCH&&s_adc.fault_ms==fault_ms);
     }
-    AdcStream_Service();
-    AdcStream_Service();
-    FinishCalibration();
-    assert(AdcStream_DiagnosticPoll(&result) == BOARD_OK);
-    assert(result.result == BOARD_OK && result.segment == 3U);
-    assert(result.sample[0] == 1000U && result.sample[1] == 1001U && result.sample[2] == 1002U);
-    assert(mock_channel == 8U && hadc1.Init.ExternalTrigConv == ADC_EXTERNALTRIG_T2_TRGO);
-    assert(hadc1.Init.DMAContinuousRequests == ENABLE);
-    assert((DAC1->CR & DAC_CR_EN1) != 0U && mock_dac_starts == 1U);
+    assert(mock.pulse_cancels != 0U && (TIM2->CR1 & TIM_CR1_CEN) == 0U);
+    assert((DAC1->CR & DAC_CR_EN1) != 0U && mock.dac_starts == 1U);
 }
 
-static void TestAnalogAndPwm(void)
+
+static void TestRecoveryMaintenance(void)
 {
-    uint32_t before = DWT->CYCCNT;
-    assert(AnalogOut_SetThreshold(4096U) == BOARD_INVALID);
-    assert(AnalogOut_SetThreshold(1234U) == BOARD_OK && mock_dac_code == 1234U);
-    assert(mock_dac_starts == 1U);
-    assert(DWT->CYCCNT == before && !AnalogOut_ThresholdSettled());
-    ++mock_ms;
-    assert(AnalogOut_ThresholdSettled());
-    assert(EmitterPwm_Enable() == BOARD_NOT_READY);
-    assert(EmitterPwm_Configure(1000U, 200U) == BOARD_OK);
-    assert((TIM16->CR1 & TIM_CR1_CEN) == 0U);
-    assert(EmitterPwm_Enable() == BOARD_OK);
-    TIM16->CNT = 123U;
-    assert(EmitterPwm_Configure(800U, 100U) == BOARD_OK);
-    assert(TIM16->ARR == 799U && TIM16->CCR1 == 100U && TIM16->CNT == 123U);
-    assert((TIM16->CR1 & TIM_CR1_CEN) != 0U && (TIM16->CR1 & TIM_CR1_UDIS) == 0U);
-    assert(EmitterPwm_Configure(65536U, 65536U) == BOARD_INVALID);
-    EmitterPwm_Disable();
-    assert((TIM16->CR1 & TIM_CR1_CEN) == 0U);
+    uint32_t before=s_adc.calibrations;
+    assert(AdcStream_Recover()==BOARD_OK); CoreReady();
+    assert(mock.reset_count==1U&&s_adc.calibrations==before+2U);
+    StartStream();
+    {
+        uint32_t segment=s_adc.segment;
+        adc_diagnostic_t d=Diagnose(ADC_DIAGNOSTIC_ALL);
+        assert(d.result==BOARD_OK&&d.sample[0]==2048U&&d.sample[1]==2048U&&d.sample[2]==2048U&&
+            d.sample[3]==1364U&&d.sample[4]==2048U);
+        assert(d.completed_mask==ADC_DIAGNOSTIC_ALL&&d.pending_mask==0U&&d.opamp_csr==OPAMP1->CSR);
+        assert(s_adc.segment==segment+1U&&AdcStream_IsRunning());
+        assert(s_adc.calibrations==before+2U); /* 普通通道诊断不能重复ADC校准。 */
+        assert(mock.channel==ADC_CHANNEL_5&&mock.single_diff==ADC_DIFFERENTIAL_ENDED);
+        mock.tia_code=2052U;
+        d=Diagnose(ADC_DIAGNOSTIC_DIFF5);
+        assert(d.result==BOARD_OK&&d.sample[4]==2046U&&d.completed_mask==ADC_DIAGNOSTIC_DIFF5);
+        mock.tia_code=2044U;
+        d=Diagnose(ADC_DIAGNOSTIC_DIFF5);
+        assert(d.result==BOARD_OK&&d.sample[4]==2050U);
+        mock.tia_code=2052U;
+        d=Diagnose(ADC_DIAGNOSTIC_CH6); /* CH6单独请求也必须先解除CH5的差分占用。 */
+        assert(d.result==BOARD_OK&&d.sample[1]==2052U);
+        assert(mock.single_diff==ADC_DIFFERENTIAL_ENDED&&(ADC1->DIFSEL&(1UL<<5))!=0U);
+        mock.tia_code=2048U;
+        assert(mock.dac_starts==1U&&mock.opamp_starts==1U);
+    }
+    assert(AnalogOut_SetThreshold(1234U)==BOARD_OK);
+    assert(!AnalogOut_ThresholdSettled()); Mock_DriverFor(2000U); assert(AnalogOut_ThresholdSettled());
+    assert(AnalogOut_EnableComparator(true)==BOARD_OK);
+    { bool high; assert(AnalogOut_ReadComparator(&high)==BOARD_BUSY); Mock_DriverFor(2000U);
+      assert(AnalogOut_EnableComparator(true)==BOARD_OK&&AnalogOut_ReadComparator(&high)==BOARD_OK); }
+    assert(AnalogOut_EnableComparator(false)==BOARD_OK);
+    assert(EmitterPwm_Configure(1000U,200U)==BOARD_OK&&EmitterPwm_Enable()==BOARD_OK);
+    assert(!mock.emitter_pin_low);
+    TIM16->CNT=123U;
+    assert(EmitterPwm_Configure(800U,100U)==BOARD_OK&&TIM16->CNT==123U);
+    EmitterPwm_Disable(); assert(mock.emitter_pin_low);
+    /* 运行中诊断超时须回到CH8新段，保留失败结果和DAC。 */
+    assert(AdcStream_DiagnosticRequest(ADC_DIAGNOSTIC_CH5)==BOARD_OK);
+    mock.software_conversions=false;
+    Mock_DriverFor(15000U);
+    mock.software_conversions=true;
+    Mock_DriverFor(30000U);
+    { adc_diagnostic_t d; assert(AdcStream_DiagnosticPoll(&d)==BOARD_OK&&d.result==BOARD_ERROR&&AdcStream_IsRunning());
+      assert(d.completed_mask==0U&&d.pending_mask==ADC_DIAGNOSTIC_CH5); }
+    /* 停钟边界与硬件32位回绕。 */
+    {
+        uint64_t a,b; TIM1->CNT=65534U; TIM15->CNT=65535U;
+        assert(SampleClock_Capture(&a,NULL,NULL)==BOARD_OK);
+        TIM1->CNT=1U; TIM15->CNT=0U;
+        assert(SampleClock_Capture(&b,NULL,NULL)==BOARD_OK&&b-a==3U);
+    }
+    mock.clock_present=false; TIM1->CNT=0U;
+    Mock_DriverFor(3000U); assert(AdcStream_State()==ADC_STREAM_FAULT);
+    assert((DAC1->CR&DAC_CR_EN1)!=0U);
+    assert(AdcStream_Recover()==BOARD_OK); CoreReady();
+    assert(!SampleClock_IsRunning()); /* 外部时钟缺失仍可完成ADC内核恢复。 */
+    assert(AdcStream_Start()==BOARD_NOT_READY);
+}
+static void TestTimeout(const char *scenario)
+{
+    bool cal=strcmp(scenario,"cal_timeout")==0;
+    bool diffcal=strcmp(scenario,"diff_cal_timeout")==0;
+    bool ready=strcmp(scenario,"ready_timeout")==0;
+    bool stopping=strcmp(scenario,"stop_timeout")==0;
+    bool disabling=strcmp(scenario,"disable_timeout")==0;
+    Mock_Init();PowerMonitor_Init();Mock_DriverFor(3010U);
+    mock.calibration_completes=!cal;mock.ready_completes=!ready;
+    mock.differential_calibration_completes=!diffcal;
+    assert(AdcStream_Init()==BOARD_OK);
+    if(cal||diffcal||ready) {
+        Mock_DriverFor(20000U);
+        assert(AdcStream_State()==ADC_STREAM_FAULT);
+        assert(mock.opamp_starts==0U&&mock.dac_starts==0U&&!SampleClock_IsRunning());
+        assert(s_adc.failure_stage==((cal||diffcal)?ADC_START_CALIBRATION:ADC_START_ENABLE));
+        if(diffcal) assert(s_adc.calibrations_single==1U&&s_adc.calibrations_differential==0U&&!AdcStream_IsCoreReady());
+        mock.calibration_completes=mock.ready_completes=true;
+        mock.differential_calibration_completes=true;
+        assert(AdcStream_Recover()==BOARD_OK);CoreReady();
+        assert(mock.reset_count==1U);
+    } else {
+        CoreReady();PowerMonitor_SetVoltage(3299U,true);
+        assert(AdcStream_Prepare()==BOARD_OK);Mock_DriverFor(110U);
+        if(strcmp(scenario,"bad_clock")==0) {
+            uint32_t i;mock.clock_hz=50000U;
+            assert(SampleClock_ProbeRequest()==BOARD_OK);
+            for(i=0U;i<210000U;++i) { Mock_DriverStep(5U);(void)SampleClock_ProbePoll(); }
+            assert(!SampleClock_IsQualified()&&s_clock.timeouts==1U&&mock.dma_starts==0U);
+            mock.clock_hz=100000U;
+            for(i=0U;i<8000U&&!SampleClock_IsQualified();++i) { Mock_DriverStep(5U);(void)SampleClock_ProbePoll(); }
+            assert(SampleClock_IsQualified());
+        } else if(stopping||disabling) {
+            StartStream();mock.stop_completes=!stopping;mock.disable_completes=!disabling;
+            assert(AdcStream_Stop()==BOARD_OK);Mock_DriverFor(20000U);
+            assert(AdcStream_State()==ADC_STREAM_FAULT);
+            mock.stop_completes=mock.disable_completes=true;
+            assert(AdcStream_Recover()==BOARD_OK);CoreReady();
+        } else {
+            uint32_t i, discarded=s_adc.diagnostic_discarded;
+            adc_diagnostic_t d;
+            assert(AdcStream_DiagnosticRequest(ADC_DIAGNOSTIC_VREFINT)==BOARD_OK);
+            for(i=0U;i<1000U&&s_adc.diagnostic_groups<8U;++i) Mock_DriverStep(5U);
+            Mock_DriverStep(2000U);
+            Mock_DriverFor(4000U);
+            assert(AdcStream_DiagnosticPoll(&d)==BOARD_OK&&d.result==BOARD_OK);
+            assert(s_adc.diagnostic_discarded>=discarded+2U&&d.sample[3]==1364U);
+        }
+    }
+    printf("PASS: real hardware state-machine %s and recovery\n",scenario);
 }
 
-static void TestStopAndRestart(void)
+int main(int argc,char **argv)
 {
-    assert(AdcStream_Stop() == BOARD_OK);
-    CLEAR_BIT(ADC1->CR, ADC_CR_ADSTART | ADC_CR_ADSTP);
-    AdcStream_Service();
-    CLEAR_BIT(ADC1->CR, ADC_CR_ADEN | ADC_CR_ADDIS);
-    AdcStream_Service();
-    assert(AdcStream_State() == ADC_STREAM_STOPPED);
-    assert(AdcStream_Start() == BOARD_OK);
-    AdvanceUs(101U);
-    AdcStream_Service();
-    FinishCalibration();
-    assert(mock_opamp_starts == 1U && mock_dac_starts == 1U);
-    assert(s_adc.segment == 4U);
-}
-
-static void TestClockRollover(void)
-{
-    uint64_t before, after;
-    TIM1->CNT = 65534U;
-    TIM15->CNT = 65535U;
-    assert(SampleClock_Capture(&before, NULL, NULL) == BOARD_OK);
-    TIM1->CNT = 0U;
-    TIM15->CNT = 0U;
-    assert(SampleClock_Capture(&after, NULL, NULL) == BOARD_BUSY);
-    TIM1->CNT = 1U;
-    assert(SampleClock_Capture(&after, NULL, NULL) == BOARD_OK);
-    assert(after - before == 3U);
-}
-
-static void TestDiagnosticTimeout(void)
-{
-    adc_diagnostic_t result;
-    assert(AdcStream_DiagnosticRequest(ADC_DIAGNOSTIC_CH5) == BOARD_OK);
-    CLEAR_BIT(ADC1->CR, ADC_CR_ADSTART | ADC_CR_ADSTP);
-    AdcStream_Service();
-    CLEAR_BIT(ADC1->CR, ADC_CR_ADEN | ADC_CR_ADDIS);
-    AdcStream_Service();
-    AdcStream_Service();
-    ADC1->ISR = 0U;
-    mock_ms += 11U; /* ADC Ready 故障也必须走恢复 CH8 的共同出口。 */
-    AdcStream_Service();
-    assert(AdcStream_DiagnosticPoll(&result) == BOARD_BUSY);
-    CLEAR_BIT(ADC1->CR, ADC_CR_ADSTART | ADC_CR_ADSTP);
-    AdcStream_Service();
-    CLEAR_BIT(ADC1->CR, ADC_CR_ADEN | ADC_CR_ADDIS);
-    AdcStream_Service();
-    AdcStream_Service();
-    FinishCalibration();
-    assert(AdcStream_DiagnosticPoll(&result) == BOARD_OK);
-    assert(result.result == BOARD_ERROR && result.pending_mask == ADC_DIAGNOSTIC_CH5);
-    assert(mock_channel == 8U && AdcStream_IsRunning());
-    assert((DAC1->CR & DAC_CR_EN1) != 0U && mock_dac_starts == 1U);
-}
-
-static void TestBoundaryClockStall(void)
-{
-    assert(AdcStream_IsRunning());
-    TIM1->CNT = 0U;
-    mock_ms += 3U;
-    AdcStream_Service();
-    assert(AdcStream_State() == ADC_STREAM_FAULT);
-    assert((TIM2->CR1 & TIM_CR1_CEN) == 0U);
-    assert((DAC1->CR & DAC_CR_EN1) != 0U);
-}
-
-int main(void)
-{
-    TestStream(); TestRecoverAndDiagnosis(); TestAnalogAndPwm();
-    TestStopAndRestart(); TestClockRollover(); TestDiagnosticTimeout(); TestBoundaryClockStall();
-    puts("PASS: real ADC snapshot BUSY retries at all four stages, true overwrite detection, startup, ring, recovery, maintenance, DAC, PWM");
+    if(argc>1) { TestTimeout(argv[1]);return 0; }
+    Mock_Init();
+    TestStream(); TestRecoveryMaintenance();
+    assert(observed>1000U);
+    puts("PASS: real ADC independent calibration, VREFINT, 32-point diagnostics, validated statistics, BUSY/overwrite regression, recovery, DAC/GPIO/PWM");
     return 0;
 }

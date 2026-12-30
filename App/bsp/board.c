@@ -35,9 +35,11 @@ uint32_t Board_CheckConfiguration(void)
         (hadc1.Init.Oversampling.RightBitShift != ADC_RIGHTBITSHIFT_2) ||
         (hadc1.Init.Oversampling.TriggeredMode != ADC_TRIGGEREDMODE_SINGLE_TRIGGER) ||
         (hadc1.Init.Oversampling.OversamplingStopReset != ADC_REGOVERSAMPLING_RESUMED_MODE) ||
-        ((ADC1->SQR1 & ADC_SQR1_SQ1) != (8UL << ADC_SQR1_SQ1_Pos)) ||
-        ((ADC1->SMPR1 & ADC_SMPR1_SMP8) !=
-         (ADC_SAMPLETIME_12CYCLES_5 << ADC_SMPR1_SMP8_Pos))) {
+        ((ADC1->SQR1 & ADC_SQR1_SQ1) != (BOARD_ADC_STREAM_NUMBER << ADC_SQR1_SQ1_Pos)) ||
+        ((ADC1->DIFSEL & ((1UL << 5) | (1UL << 6))) != (1UL << 5)) ||
+        ((ADC1->SMPR1 & (ADC_SMPR1_SMP5 | ADC_SMPR1_SMP6)) !=
+         ((ADC_SAMPLETIME_12CYCLES_5 << ADC_SMPR1_SMP5_Pos) |
+          (ADC_SAMPLETIME_12CYCLES_5 << ADC_SMPR1_SMP6_Pos)))) {
         faults |= BOARD_CONFIG_ADC;
     }
     if ((hadc1.DMA_Handle != &hdma_adc1) ||
@@ -102,6 +104,11 @@ void Board_InitRuntime(void)
     HAL_NVIC_SetPriority(DMA1_Channel2_IRQn, 2U, 0U);
     HAL_NVIC_SetPriority(DMA1_Channel3_IRQn, 2U, 0U);
     HAL_NVIC_SetPriority(ADC1_IRQn, 2U, 0U);
+    HAL_NVIC_ClearPendingIRQ(TIM1_CC_IRQn);
+    HAL_NVIC_ClearPendingIRQ(DMA1_Channel2_IRQn);
+    HAL_NVIC_ClearPendingIRQ(DMA1_Channel3_IRQn);
+    HAL_NVIC_ClearPendingIRQ(DMA2_Channel3_IRQn);
+    HAL_NVIC_ClearPendingIRQ(ADC1_IRQn);
     HAL_NVIC_EnableIRQ(TIM1_CC_IRQn);
     HAL_NVIC_EnableIRQ(DMA1_Channel2_IRQn);
     HAL_NVIC_EnableIRQ(DMA1_Channel3_IRQn);
@@ -117,4 +124,6 @@ void Board_EmergencyOutputsLow(void)
                TIM_OCMODE_FORCED_INACTIVE | (TIM_OCMODE_FORCED_INACTIVE << 8));
     MODIFY_REG(TIM16->CCMR1, TIM_CCMR1_OC1M, TIM_OCMODE_FORCED_INACTIVE);
     TIM16->CCR1 = 0U;
+    Board_EmitterPinLow();
+    Board_PulsePinsLow();
 }

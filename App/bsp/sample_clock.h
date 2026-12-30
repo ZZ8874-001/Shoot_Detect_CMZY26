@@ -8,6 +8,15 @@ void SampleClock_Start(void);
 void SampleClock_Stop(void);
 bool SampleClock_IsRunning(void);
 uint64_t SampleClock_CachedTicks(void);
+board_result_t SampleClock_ProbeRequest(void);
+board_result_t SampleClock_ProbePoll(void);
+bool SampleClock_IsQualified(void);
+void SampleClock_Invalidate(void);
+typedef struct {
+    uint32_t probe_state; /* 0初始、1探测、2合格、3超时但仍观察。 */
+    uint32_t probe_ticks, probe_ms, consecutive, timeouts, elapsed_ms;
+} sample_clock_metrics_t;
+extern volatile sample_clock_metrics_t s_clock;
 /* 只允许主循环调用；progress 可为 DMA CNDTR，和 CNT 在同一快照内读取。 */
 board_result_t SampleClock_Capture(uint64_t *ticks,
     const volatile uint32_t *progress, uint32_t *value);

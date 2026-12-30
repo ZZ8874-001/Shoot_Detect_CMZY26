@@ -5,8 +5,12 @@ typedef struct {
     bool running;
     uint32_t previous_raw;
     uint64_t ticks;
+    uint64_t probe_ticks;
+    uint32_t probe_started_ms, probe_window_ms;
+    bool probing, qualified, timed_out;
 } sample_clock_state_t;
 static sample_clock_state_t s_sample_clock;
+volatile sample_clock_metrics_t s_clock;
 
 board_result_t SampleClock_Capture(uint64_t *ticks,
     const volatile uint32_t *progress, uint32_t *value)
@@ -87,4 +91,61 @@ bool SampleClock_IsRunning(void)
 uint64_t SampleClock_CachedTicks(void)
 {
     return s_sample_clock.ticks;
+}
+
+void SampleClock_Invalidate(void)
+{
+    s_sample_clock.qualified = false;
+    s_sample_clock.probing = false;
+    s_clock.probe_state = 0U;
+}
+
+bool SampleClock_IsQualified(void) { return s_sample_clock.qualified; }
+
+board_result_t SampleClock_ProbeRequest(void)
+{
+    if (s_sample_clock.running) return BOARD_BUSY;
+    SampleClock_Prepare();
+    s_sample_clock.probe_started_ms = HAL_GetTick();
+    s_sample_clock.probe_window_ms = HAL_GetTick();
+    s_sample_clock.probe_ticks = s_sample_clock.ticks;
+    s_sample_clock.probing = true;
+    s_sample_clock.qualified = s_sample_clock.timed_out = false;
+    s_clock.consecutive = s_clock.probe_ticks = s_clock.probe_ms = 0U;
+    s_clock.probe_state = 1U;
+    SampleClock_Start();
+    return BOARD_OK;
+}
+
+board_result_t SampleClock_ProbePoll(void)
+{
+    uint32_t now = HAL_GetTick();
+    uint32_t duration = now - s_sample_clock.probe_window_ms;
+    uint64_t ticks;
+    if (s_sample_clock.qualified) return BOARD_OK;
+    if (!s_sample_clock.probing) return BOARD_NOT_READY;
+    s_clock.elapsed_ms = now - s_sample_clock.probe_started_ms;
+    if ((duration >= BOARD_CLOCK_PROBE_MS) && (SampleClock_Capture(&ticks, NULL, NULL) == BOARD_OK)) {
+        uint64_t count = ticks - s_sample_clock.probe_ticks;
+        uint64_t expected = (uint64_t)duration * (BOARD_SAMPLE_HZ / 1000UL);
+        s_clock.probe_ticks = (uint32_t)count;
+        s_clock.probe_ms = duration;
+        if ((count >= expected * 9U / 10U) && (count <= expected * 11U / 10U)) ++s_clock.consecutive;
+        else s_clock.consecutive = 0U;
+        s_sample_clock.probe_window_ms = now;
+        s_sample_clock.probe_ticks = ticks;
+        if (s_clock.consecutive >= 2U) {
+            SampleClock_Stop();
+            s_sample_clock.probing = false;
+            s_sample_clock.qualified = true;
+            s_clock.probe_state = 2U;
+            return BOARD_OK;
+        }
+    } else if (duration >= BOARD_CLOCK_PROBE_MS * 2U) s_clock.consecutive = 0U;
+    if (!s_sample_clock.timed_out && (s_clock.elapsed_ms >= BOARD_CLOCK_TIMEOUT_MS)) {
+        s_sample_clock.timed_out = true;
+        ++s_clock.timeouts;
+        s_clock.probe_state = 3U;
+    }
+    return s_sample_clock.timed_out ? BOARD_ERROR : BOARD_BUSY;
 }

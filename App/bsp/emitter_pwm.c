@@ -14,6 +14,7 @@ void EmitterPwm_Init(void)
 
 void EmitterPwm_Disable(void)
 {
+    Board_EmitterPinLow();
     MODIFY_REG(TIM16->CCMR1, TIM_CCMR1_OC1M, TIM_OCMODE_FORCED_INACTIVE);
     CLEAR_BIT(TIM16->CR1, TIM_CR1_CEN);
     s_emitter.enabled = 0U;
@@ -55,6 +56,9 @@ board_result_t EmitterPwm_Enable(void)
         TIM16->CCR1 = s_emitter.high_us;
         TIM16->EGR = TIM_EGR_UG;
         TIM16->SR = 0U;
+        SET_BIT(TIM16->CCER, TIM_CCER_CC1E);
+        SET_BIT(TIM16->BDTR, TIM_BDTR_MOE);
+        Board_EmitterPinAlternate();
     } else {
         TIM16->CCR1 = s_emitter.high_us;
     }

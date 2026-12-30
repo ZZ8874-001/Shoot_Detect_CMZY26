@@ -1,8 +1,10 @@
 # ADC读取重试修复构建
 
+**发布路径整理：** HEX在本版本目录，BIN/ELF在`artifacts/`；MAP和其它构建文件在被Git忽略的`.build/`。下列命令为该版历史构建记录，后续使用[发布约定](../README.md)中的全新目录与打包脚本。固件镜像内容不变，`SHA256SUMS`已按新路径更新，仅覆盖发布镜像和说明。
+
 历史版本：`0.1.1-adc-read-retry`。本次确认并修复消费后校验把正常快照BUSY误当成窗口失效、主动跳过有效样本的问题。模块观测量在后续`0.1.2-grouped-metrics`改为结构体，当前镜像请使用对应独立构建。硬件参数保持用户保存的DMA2_CH3、100 k输出/s、4x过采样右移2不变。
 
-完整分析见[ADC drop调查](../../Docs/ADC_Drop_Investigation_20261228.md)。原CSV和用户原`build/`均保留，本目录为独立新构建；未烧板或上板复测。Ozone需要加载本目录`firmware/Shoot_Detect_CMZY26.elf`，与实际烧写的ELF保持一致，避免继续使用原build中的旧符号/镜像。
+完整分析见[ADC drop调查](../../Docs/ADC_Drop_Investigation_20261228.md)。原CSV和用户原`build/`均保留，本目录为独立新构建；未烧板或上板复测。Ozone需要加载本目录`artifacts/Shoot_Detect_CMZY26.elf`，与实际烧写的ELF保持一致，避免继续使用原build中的旧符号/镜像。
 
 验证结果：
 
@@ -21,6 +23,6 @@
 
 ```powershell
 py -3 tools/selftest_drivers.py
-make -s -j8 BUILD_DIR=release/adc-read-retry-fix-20261228/firmware
-py -3 tools/check_driver_build.py release/adc-read-retry-fix-20261228/firmware/Shoot_Detect_CMZY26.elf
+make -s -j8 BUILD_DIR=release/adc-read-retry-fix-20261228/.build
+py -3 tools/check_driver_build.py release/adc-read-retry-fix-20261228/artifacts/Shoot_Detect_CMZY26.elf
 ```

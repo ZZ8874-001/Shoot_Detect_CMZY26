@@ -2,6 +2,7 @@
 #define APP_ADC_STREAM_H
 
 #include "board.h"
+#include "driver_logic.h"
 
 typedef enum {
     ADC_STREAM_STOPPED = 0,
@@ -12,6 +13,32 @@ typedef enum {
     ADC_STREAM_RECOVERING,
     ADC_STREAM_FAULT
 } adc_stream_state_t;
+
+typedef enum {
+    ADC_START_IDLE = 0,
+    ADC_START_FRONTEND,
+    ADC_START_CLOCK,
+    ADC_START_CALIBRATION,
+    ADC_START_ENABLE,
+    ADC_START_DMA,
+    ADC_START_RUNNING,
+    ADC_START_REGULATOR,
+    ADC_START_DIAGNOSTIC,
+    ADC_START_RESTORE
+} adc_startup_stage_t;
+
+typedef enum {
+    ADC_FAULT_NONE = 0,
+    ADC_FAULT_DRIVER,
+    ADC_FAULT_IRQ,
+    ADC_FAULT_CLOCK_SNAPSHOT_STALL,
+    ADC_FAULT_POLL_INTERVAL,
+    ADC_FAULT_DMA_REMAINING,
+    ADC_FAULT_PROGRESS_MISMATCH,
+    ADC_FAULT_NO_PROGRESS,
+    ADC_FAULT_SAMPLE_RANGE,
+    ADC_FAULT_POWER
+} adc_fault_reason_t;
 
 typedef struct {
     uint32_t segment;
@@ -36,31 +63,51 @@ typedef struct {
     uint32_t segment;
     uint32_t channel_mask;
     uint32_t pending_mask;
-    uint32_t sample[3];
+    uint32_t sample[5]; /* 原CH5/CH6/CH8/VREFINT均为单端；追加CH5差分。 */
+    uint32_t minimum[5];
+    uint32_t maximum[5];
+    uint32_t vdda_mv;
     board_result_t result;
+    uint32_t completed_mask;
+    uint32_t opamp_csr;
 } adc_diagnostic_t;
 
 #define ADC_DIAGNOSTIC_CH5 1UL
 #define ADC_DIAGNOSTIC_CH6 2UL
 #define ADC_DIAGNOSTIC_CH8 4UL
+#define ADC_DIAGNOSTIC_VREFINT 8UL
+#define ADC_DIAGNOSTIC_DIFF5 16UL
+#define ADC_DIAGNOSTIC_SINGLE_ENDED 15UL
+#define ADC_DIAGNOSTIC_ALL 31UL
+/* CH8仅保留显式维护诊断；启动检查不再读取或依赖跟随器输出。 */
+#define ADC_DIAGNOSTIC_FRONTEND (ADC_DIAGNOSTIC_CH5 | ADC_DIAGNOSTIC_CH6 | \
+                                 ADC_DIAGNOSTIC_VREFINT | ADC_DIAGNOSTIC_DIFF5)
 
+typedef void (*adc_stats_observer_t)(const driver_sample_stats_t *stats, void *context);
+void AdcStream_SetStatsObserver(adc_stats_observer_t observer, void *context);
+/* Init只初始化/校准ADC内核，不等待OPAMP、外部触发时钟或CAN。 */
+board_result_t AdcStream_Init(void);
+bool AdcStream_IsCoreReady(void);
+board_result_t AdcStream_RequestCalibration(void);
+/* Prepare仅启动OPAMP，要求实测VDDA已合格；不启动ADC校准/采样。 */
+board_result_t AdcStream_Prepare(void);
+bool AdcStream_FrontendReady(void);
 board_result_t AdcStream_Start(void);
 board_result_t AdcStream_Stop(void);
 board_result_t AdcStream_Recover(void);
 board_result_t AdcStream_GetSnapshot(adc_stream_snapshot_t *snapshot);
-board_result_t AdcStream_GetView(const adc_stream_snapshot_t *snapshot,
-    uint64_t first, uint32_t count, adc_stream_view_t *view);
+board_result_t AdcStream_GetView(const adc_stream_snapshot_t *snapshot, uint64_t first, uint32_t count,
+                                 adc_stream_view_t *view);
 /* BUSY 表示快照竞争，调用者应保留读游标重试；仅 EXPIRED 表示窗口失效。 */
-board_result_t AdcStream_ValidateView(const adc_stream_view_t *view,
-    const adc_stream_snapshot_t *snapshot);
+board_result_t AdcStream_ValidateView(const adc_stream_view_t *view, const adc_stream_snapshot_t *snapshot);
 /* 兼容查询：false 包括 BUSY，不能据此推进游标或累计丢样。 */
-bool AdcStream_ViewStillValid(const adc_stream_view_t *view,
-    const adc_stream_snapshot_t *snapshot);
+bool AdcStream_ViewStillValid(const adc_stream_view_t *view, const adc_stream_snapshot_t *snapshot);
 bool AdcStream_IsRunning(void);
 adc_stream_state_t AdcStream_State(void);
 void AdcStream_Service(void);
 board_result_t AdcStream_DiagnosticRequest(uint32_t channel_mask);
 board_result_t AdcStream_DiagnosticPoll(adc_diagnostic_t *result);
+board_result_t AdcStream_CancelDiagnostic(void);
 
 typedef struct {
     uint32_t config_faults;
@@ -88,6 +135,25 @@ typedef struct {
     uint32_t last_mean;
     uint32_t last_rms;
     uint32_t last_count;
+    uint32_t startup_stage;
+    uint32_t failure_stage;
+    uint32_t core_ready;
+    uint32_t calibrations;
+    uint32_t calibration_factor;
+    uint32_t resets;
+    uint32_t diagnostic_groups;
+    uint32_t diagnostic_discarded;
+    uint32_t calibrations_single, calibrations_differential;
+    uint32_t calibration_factor_single, calibration_factor_differential;
+    uint32_t stream_channel, stream_differential, adc_difsel;
+    int32_t last_diff_uv;
+    uint32_t opamp_csr, opamp_expected_csr, opamp_config_mask, opamp_config_matches;
+    uint32_t opamp_mode, opamp_pga_gain, opamp_vm_sel, opamp_vp_sel;
+    uint32_t fault_reason, fault_ms, fault_segment, fault_snapshot_valid;
+    uint32_t fault_adc_cr, fault_adc_isr, fault_adc_cfgr, fault_hal_error;
+    uint32_t fault_dma_ccr, fault_dma_cndtr, fault_tim1_cnt, fault_tim15_cnt, fault_tim2_cr1;
+    uint32_t fault_opamp_csr, fault_progress_age_ms, fault_poll_age_ms, fault_observed_remaining;
+    uint64_t fault_written, fault_observed_ticks;
 } adc_stream_metrics_t;
 
 extern volatile adc_stream_metrics_t s_adc;

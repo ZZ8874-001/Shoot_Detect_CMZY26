@@ -98,7 +98,8 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-
+  Board_EarlyInit();
+  Board_BootMark(BOARD_BOOT_HAL);
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -107,14 +108,15 @@ int main(void)
   HAL_Init();
 
   /* USER CODE BEGIN Init */
-
+  Board_BootComplete(BOARD_BOOT_HAL);
+  Board_BootMark(BOARD_BOOT_CLOCK);
   /* USER CODE END Init */
 
   /* Configure the system clock */
   SystemClock_Config();
 
   /* USER CODE BEGIN SysInit */
-
+  Board_BootComplete(BOARD_BOOT_CLOCK);
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
@@ -204,7 +206,7 @@ static void MX_ADC1_Init(void)
 {
 
   /* USER CODE BEGIN ADC1_Init 0 */
-
+  Board_BootMark(BOARD_BOOT_ADC);
   /* USER CODE END ADC1_Init 0 */
 
   ADC_ChannelConfTypeDef sConfig = {0};
@@ -241,10 +243,10 @@ static void MX_ADC1_Init(void)
 
   /** Configure Regular Channel
   */
-  sConfig.Channel = ADC_CHANNEL_8;
+  sConfig.Channel = ADC_CHANNEL_5;
   sConfig.Rank = ADC_REGULAR_RANK_1;
   sConfig.SamplingTime = ADC_SAMPLETIME_12CYCLES_5;
-  sConfig.SingleDiff = ADC_SINGLE_ENDED;
+  sConfig.SingleDiff = ADC_DIFFERENTIAL_ENDED;
   sConfig.OffsetNumber = ADC_OFFSET_NONE;
   sConfig.Offset = 0;
   if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK)
@@ -252,7 +254,7 @@ static void MX_ADC1_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN ADC1_Init 2 */
-
+  Board_BootComplete(BOARD_BOOT_ADC);
   /* USER CODE END ADC1_Init 2 */
 
 }
@@ -266,7 +268,7 @@ static void MX_CAN1_Init(void)
 {
 
   /* USER CODE BEGIN CAN1_Init 0 */
-
+  Board_BootMark(BOARD_BOOT_CAN);
   /* USER CODE END CAN1_Init 0 */
 
   /* USER CODE BEGIN CAN1_Init 1 */
@@ -289,7 +291,7 @@ static void MX_CAN1_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN CAN1_Init 2 */
-
+  Board_BootComplete(BOARD_BOOT_CAN);
   /* USER CODE END CAN1_Init 2 */
 
 }
@@ -303,7 +305,7 @@ static void MX_COMP2_Init(void)
 {
 
   /* USER CODE BEGIN COMP2_Init 0 */
-
+  Board_BootMark(BOARD_BOOT_COMP);
   /* USER CODE END COMP2_Init 0 */
 
   /* USER CODE BEGIN COMP2_Init 1 */
@@ -323,7 +325,7 @@ static void MX_COMP2_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN COMP2_Init 2 */
-
+  Board_BootComplete(BOARD_BOOT_COMP);
   /* USER CODE END COMP2_Init 2 */
 
 }
@@ -337,7 +339,7 @@ static void MX_DAC1_Init(void)
 {
 
   /* USER CODE BEGIN DAC1_Init 0 */
-
+  Board_BootMark(BOARD_BOOT_DAC);
   /* USER CODE END DAC1_Init 0 */
 
   DAC_ChannelConfTypeDef sConfig = {0};
@@ -366,7 +368,7 @@ static void MX_DAC1_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN DAC1_Init 2 */
-
+  Board_BootComplete(BOARD_BOOT_DAC);
   /* USER CODE END DAC1_Init 2 */
 
 }
@@ -380,7 +382,7 @@ static void MX_LPTIM1_Init(void)
 {
 
   /* USER CODE BEGIN LPTIM1_Init 0 */
-
+  Board_BootMark(BOARD_BOOT_LPTIM);
   /* USER CODE END LPTIM1_Init 0 */
 
   /* USER CODE BEGIN LPTIM1_Init 1 */
@@ -404,7 +406,7 @@ static void MX_LPTIM1_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN LPTIM1_Init 2 */
-
+  Board_BootComplete(BOARD_BOOT_LPTIM);
   /* USER CODE END LPTIM1_Init 2 */
 
 }
@@ -418,7 +420,8 @@ static void MX_OPAMP1_Init(void)
 {
 
   /* USER CODE BEGIN OPAMP1_Init 0 */
-
+  Board_BootComplete(BOARD_BOOT_DMA);
+  Board_BootMark(BOARD_BOOT_OPAMP);
   /* USER CODE END OPAMP1_Init 0 */
 
   /* USER CODE BEGIN OPAMP1_Init 1 */
@@ -426,10 +429,8 @@ static void MX_OPAMP1_Init(void)
   /* USER CODE END OPAMP1_Init 1 */
   hopamp1.Instance = OPAMP1;
   hopamp1.Init.PowerSupplyRange = OPAMP_POWERSUPPLY_HIGH;
-  hopamp1.Init.Mode = OPAMP_PGA_MODE;
+  hopamp1.Init.Mode = OPAMP_FOLLOWER_MODE;
   hopamp1.Init.NonInvertingInput = OPAMP_NONINVERTINGINPUT_IO0;
-  hopamp1.Init.InvertingInput = OPAMP_INVERTINGINPUT_IO0;
-  hopamp1.Init.PgaGain = OPAMP_PGA_GAIN_2;
   hopamp1.Init.PowerMode = OPAMP_POWERMODE_NORMALPOWER;
   hopamp1.Init.UserTrimming = OPAMP_TRIMMING_FACTORY;
   if (HAL_OPAMP_Init(&hopamp1) != HAL_OK)
@@ -437,7 +438,7 @@ static void MX_OPAMP1_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN OPAMP1_Init 2 */
-
+  Board_BootComplete(BOARD_BOOT_OPAMP);
   /* USER CODE END OPAMP1_Init 2 */
 
 }
@@ -451,7 +452,7 @@ static void MX_TIM1_Init(void)
 {
 
   /* USER CODE BEGIN TIM1_Init 0 */
-
+  Board_BootMark(BOARD_BOOT_TIM1);
   /* USER CODE END TIM1_Init 0 */
 
   TIM_SlaveConfigTypeDef sSlaveConfig = {0};
@@ -521,7 +522,7 @@ static void MX_TIM1_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN TIM1_Init 2 */
-
+  Board_BootComplete(BOARD_BOOT_TIM1);
   /* USER CODE END TIM1_Init 2 */
   HAL_TIM_MspPostInit(&htim1);
 
@@ -536,7 +537,7 @@ static void MX_TIM2_Init(void)
 {
 
   /* USER CODE BEGIN TIM2_Init 0 */
-
+  Board_BootMark(BOARD_BOOT_TIM2);
   /* USER CODE END TIM2_Init 0 */
 
   TIM_ClockConfigTypeDef sClockSourceConfig = {0};
@@ -583,7 +584,7 @@ static void MX_TIM2_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN TIM2_Init 2 */
-
+  Board_BootComplete(BOARD_BOOT_TIM2);
   /* USER CODE END TIM2_Init 2 */
   HAL_TIM_MspPostInit(&htim2);
 
@@ -598,7 +599,7 @@ static void MX_TIM15_Init(void)
 {
 
   /* USER CODE BEGIN TIM15_Init 0 */
-
+  Board_BootMark(BOARD_BOOT_TIM15);
   /* USER CODE END TIM15_Init 0 */
 
   TIM_SlaveConfigTypeDef sSlaveConfig = {0};
@@ -631,7 +632,7 @@ static void MX_TIM15_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN TIM15_Init 2 */
-
+  Board_BootComplete(BOARD_BOOT_TIM15);
   /* USER CODE END TIM15_Init 2 */
 
 }
@@ -645,7 +646,7 @@ static void MX_TIM16_Init(void)
 {
 
   /* USER CODE BEGIN TIM16_Init 0 */
-
+  Board_BootMark(BOARD_BOOT_TIM16);
   /* USER CODE END TIM16_Init 0 */
 
   TIM_OC_InitTypeDef sConfigOC = {0};
@@ -692,7 +693,7 @@ static void MX_TIM16_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN TIM16_Init 2 */
-
+  Board_BootComplete(BOARD_BOOT_TIM16);
   /* USER CODE END TIM16_Init 2 */
   HAL_TIM_MspPostInit(&htim16);
 
@@ -730,7 +731,7 @@ static void MX_GPIO_Init(void)
 {
   GPIO_InitTypeDef GPIO_InitStruct = {0};
   /* USER CODE BEGIN MX_GPIO_Init_1 */
-
+  Board_BootMark(BOARD_BOOT_GPIO);
   /* USER CODE END MX_GPIO_Init_1 */
 
   /* GPIO Ports Clock Enable */
@@ -748,7 +749,8 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
-
+  Board_BootComplete(BOARD_BOOT_GPIO);
+  Board_BootMark(BOARD_BOOT_DMA);
   /* USER CODE END MX_GPIO_Init_2 */
 }
 
@@ -788,6 +790,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
+  if (Board_HandleInitFailure()) return;
   Board_EmergencyOutputsLow();
   /* User can add his own implementation to report the HAL error return state */
   __disable_irq();

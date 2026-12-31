@@ -14,9 +14,10 @@
 
 static void WaitStage(app_startup_stage_t stage,uint32_t milliseconds)
 {
-    uint32_t i;
-    for (i=0U;i<milliseconds*200U;++i) {
-        Mock_AppStep(5U);
+    uint32_t started=HAL_GetTick();
+    if(stage==APP_START_READY)milliseconds+=120000U;
+    while(HAL_GetTick()-started<milliseconds) {
+        Mock_AppStep(s_app.startup_stage>=APP_START_HP_OFF?100U:5U);
         if (s_app.startup_stage==(uint32_t)stage) return;
     }
     fprintf(stderr,"wanted stage %u got %u ADCstate=%u ADCstage=%u cal=%u diag=%u VDDA=%u ref=%u pending=%u faults=%x\n",
@@ -61,7 +62,6 @@ int main(int argc,char **argv)
     if(strcmp(scenario,"low_noise")==0) mock.alternating=true;
     if(strcmp(scenario,"unused_ch8")==0) mock.follower_code=4095U;
     App_Init();
-    assert(s_app.analog_bypass_enabled == 0U && s_app.analog_bypass_active == 0U);
     assert(mock.dma_starts==0U&&mock.opamp_starts==0U&&mock.dac_starts==0U&&mock.emitter_pin_low);
     Mock_AppFor(2000U);assert(mock.adc_inits==0U);
     if(strcmp(scenario,"early_diagnostic")==0) {
@@ -121,8 +121,8 @@ int main(int argc,char **argv)
     WaitStage(APP_START_DARK_READY,3000U);
     assert(s_adc.calibrations==4U&&s_adc.calibrations_single==2U&&s_adc.calibrations_differential==2U&&mock.dma_starts==1U);
     assert(s_app.common_mode_ok==1U&&s_app.diag_diff5==2048U&&s_app.diag_diff_uv==0);
-    assert(s_app.analog_check_faults == 0U && s_app.analog_bypassed_faults == 0U);
-    assert(s_app.diag_valid_mask==ADC_DIAGNOSTIC_FRONTEND&&s_app.diag_ch8_ms==0U);
+    assert(s_app.analog_check_faults == 0U);
+    assert(s_app.diag_valid_mask==ADC_DIAGNOSTIC_FRONTEND);
     assert(mock.init_first_us%1000000U<200000U); /* 没有全局2秒空等。 */
     assert(s_app.hardware_ready==1U&&s_app.analog_ready==1U&&s_app.dark_cal_valid==1U&&s_app.measurement_ready==0U);
     assert(mock.dac_starts==1U&&mock.opamp_starts==1U&&mock.emitter_pin_low);
@@ -134,11 +134,30 @@ int main(int argc,char **argv)
         assert(r.baseline_q16==(2048UL<<16)+(mock.alternating?32768U:0U));
         if(mock.alternating) assert(r.variance_q16==16384U&&r.rms_q8==128U);
     }
-    /* 标定后不会再自动切换通道打断采样。 */
+    if ((mock.config_faults & BOARD_CONFIG_PWM) != 0U) {
+        WaitStage(APP_START_FAULT,1000U);
+        assert(s_emitter.enabled==0U&&s_app.light_cal_valid==0U&&(s_app.local_faults&APP_FAULT_EMITTER)!=0U);
+        puts("PASS: optional CAN/pulse faults isolate local startup; PWM fault prevents automatic illumination");
+        return 0;
+    }
+    WaitStage(APP_START_READY,3000U);
+    assert(s_app.dark_cal_done==1U&&s_app.dark_cal_valid==0U&&s_app.light_cal_valid==1U);
+    assert(EmitterPwm_IsEnabled()&&s_emitter.high_us==s_emitter.period_us&&s_adc.segment==2U);
+    {
+        startup_cal_result_t dark,light;
+        assert(StartupCal_GetResultForPhase(STARTUP_CAL_DARK,&dark));
+        assert(StartupCal_GetResultForPhase(STARTUP_CAL_LIGHT,&light));
+        assert(dark.context.emitter_enabled==0U&&light.context.emitter_enabled==1U);
+        assert(dark.context.phase==STARTUP_CAL_DARK&&light.context.phase==STARTUP_CAL_LIGHT);
+        assert(light.baseline_q16==(2080UL<<16)+(mock.alternating?32768U:0U));
+        assert(light.context.segment!=dark.context.segment); /* 开机仅静态标定，暗/有光切段。 */
+        assert(s_app.highpass_cal_valid==0U);
+    }
+    /* 两阶段完成后不会再自动切换通道打断采样。 */
     { uint32_t segment=s_adc.segment; Mock_AppFor(200000U); assert(s_adc.segment==segment&&s_adc.calibrations==4U); }
     if(strcmp(scenario,"offline")==0) {
         Mock_AppFor(31000000U);
-        assert(s_app.startup_stage==APP_START_DARK_READY&&s_cal.valid==1U); /* 30s限制只属于活动任务。 */
+        assert(s_app.startup_stage==APP_START_READY&&s_cal.valid==1U); /* 30s限制只属于活动任务。 */
     }
     Command(2U,ADC_DIAGNOSTIC_ALL,0U);
     assert(s_app.command_result==BOARD_OK&&s_cal.valid==0U);
@@ -159,16 +178,17 @@ int main(int argc,char **argv)
         Command(2U,ADC_DIAGNOSTIC_ALL,0U);Mock_AppFor(100000U);
     }
     {
-        uint32_t ch5_ms=s_app.diag_ch5_ms, ch6_ms=s_app.diag_ch6_ms;
+        uint32_t diag_ms=s_app.diag_ms;
         Command(2U,ADC_DIAGNOSTIC_VREFINT,0U);Mock_AppFor(100000U);
         assert(s_app.diag_valid_mask==ADC_DIAGNOSTIC_VREFINT&&s_app.diag_requested_mask==ADC_DIAGNOSTIC_VREFINT);
-        assert(s_app.diag_ch5==2048U&&s_app.diag_ch6==2048U&&s_app.diag_ch5_ms==ch5_ms&&s_app.diag_ch6_ms==ch6_ms);
-        assert(s_app.diag_vrefint_ms>ch5_ms); /* 未测通道保留上次有效值和各自时间戳。 */
+        assert(s_app.diag_ch5==2048U&&s_app.diag_ch6==2048U);
+        assert(s_app.diag_ms>diag_ms); /* 未测通道保留上次有效值和各自时间戳。 */
     }
     Command(13U,0U,0U);assert(s_app.command_result==BOARD_INVALID);
     Command(13U,1U,0U);assert(s_app.command_result==BOARD_OK);
     WaitStage(APP_START_DARK_READY,3000U);
-    assert(s_cal.valid==1U&&s_app.calibration_source==2U);
+    WaitStage(APP_START_READY,3000U);
+    assert(s_cal.valid==1U&&s_app.light_cal_valid==1U&&s_app.calibration_source==2U);
     Command(4U,1000U,200U);
     Command(5U,0U,0U);
     if((mock.config_faults&BOARD_CONFIG_PWM)==0U) {

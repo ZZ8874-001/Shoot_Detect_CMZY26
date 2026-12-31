@@ -20,7 +20,7 @@ void BoardLed_SetStatus(bool on)
 void BoardLed_ConfirmEvent(void)
 {
     HAL_GPIO_WritePin(IND_SHOOT_GPIO_Port, IND_SHOOT_Pin, GPIO_PIN_SET);
-    s_board_led.shoot_deadline = HAL_GetTick() + 200U;
+    s_board_led.shoot_deadline = HAL_GetTick() + BOARD_LED_CONFIRM_MS;
     s_board_led.shoot_on = true;
 }
 

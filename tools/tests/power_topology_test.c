@@ -22,21 +22,16 @@ int main(void)
     At(1U);
     At(3U);
     assert(s_power.config_valid == 1U);
-    assert(s_power.vdda_independent == BOARD_VDDA_INDEPENDENT);
     if (BOARD_VDDA_INDEPENDENT) {
-        assert(s_power.status_gate_mask == (PWR_SR2_PVDO | PWR_SR2_PVMO4));
-        assert(s_power.pvm4_enabled == 1U && !PowerMonitor_CanUseAdc());
+        assert((PWR->CR2 & PWR_CR2_PVME4) != 0U && !PowerMonitor_CanUseAdc());
         At(2001U);
-        assert(s_power.timeouts == 1U && s_power.first_failure_valid == 1U);
-        assert(s_power.first_failure_sr2 == 0x8100U);
+        assert(s_power.timeouts == 1U);
         CLEAR_BIT(PWR->SR2, PWR_SR2_PVMO4);
         At(2002U);
         At(2004U);
         assert(PowerMonitor_CanUseAdc());
     } else {
-        assert(s_power.status_gate_mask == PWR_SR2_PVDO);
-        assert(s_power.pvm4_enabled == 0U && PowerMonitor_CanUseAdc());
-        assert(s_power.blocking_flags == 0U);
+        assert((PWR->CR2 & PWR_CR2_PVME4) == 0U && PowerMonitor_CanUseAdc());
     }
     assert(!PowerMonitor_IsQualified()); /* 同源最低门不能替代后续实测VDDA。 */
     PowerMonitor_SetVoltage(3299U, true);
@@ -44,7 +39,6 @@ int main(void)
     PWR->SR2 = PWR_SR2_PVDO;
     At(2010U);
     assert(!PowerMonitor_CanUseAdc() && !PowerMonitor_IsQualified());
-    assert((s_power.blocking_flags & PWR_SR2_PVDO) != 0U);
     PWR->SR2 = 0U;
     At(2011U);
     At(2013U);
@@ -61,18 +55,18 @@ int main(void)
         At(2018U);
         assert(s_power.config_valid == 0U && !PowerMonitor_CanUseAdc());
     }
-    /* SR2=0也是合法故障快照：实测供电未合格而超时，不能以0作“尚未保存”。 */
+    /* 最低门正常仍不能替代实测供电合格条件，超时计数只累计一次。 */
     now_ms = 0U;
     PWR->SR2 = 0U;
     PowerMonitor_Init();
     At(1U);
     At(3U);
     At(2000U);
-    assert(s_power.first_failure_valid == 1U && s_power.first_failure_sr2 == 0U);
+    assert(s_power.timeouts == 1U && !PowerMonitor_IsQualified());
     PWR->SR2 = PWR_SR2_PVDO;
     At(2001U);
-    assert(s_power.first_failure_sr2 == 0U);
-    printf("PASS: power topology %s, CSV 0x8100, separate measured qualification, PVD protection, configuration readback and zero-valued failure evidence\n",
+    assert(s_power.timeouts == 1U);
+    printf("PASS: power topology %s, CSV 0x8100, separate measured qualification, PVD protection, configuration readback\n",
            BOARD_VDDA_INDEPENDENT ? "independent" : "VDD through L9");
     return 0;
 }

@@ -140,6 +140,8 @@ typedef struct { uint32_t Pin, Mode, Pull, Speed, Alternate; } GPIO_InitTypeDef;
 #define TIM_CCER_CC2E (1UL << 4)
 #define TIM_BDTR_MOE (1UL << 15)
 #define TIM_CCMR1_OC1M (7UL << 4)
+#define TIM_CCMR1_OC1M_Pos 4U
+#define TIM_CCMR1_OC2M_Pos 12U
 #define TIM_CCMR1_OC1PE (1UL << 3)
 #define TIM_CCMR1_OC2PE (1UL << 11)
 #define TIM_SR_CC1IF (1UL << 1)
@@ -161,6 +163,7 @@ typedef struct { uint32_t Pin, Mode, Pull, Speed, Alternate; } GPIO_InitTypeDef;
 #define OPAMP_CSR_OPAMODE_Pos 2U
 #define OPAMP_CSR_OPAMODE (3UL << 2)
 #define OPAMP_CSR_PGGAIN (3UL << 4)
+#define OPAMP_CSR_PGGAIN_Pos 4U
 #define OPAMP_CSR_VMSEL_Pos 8U
 #define OPAMP_CSR_VMSEL (3UL << 8)
 #define OPAMP_CSR_VPSEL_Pos 10U
@@ -214,7 +217,7 @@ extern SYSCFG_TypeDef mock_syscfg;
 #define __HAL_RCC_SYSCFG_CLK_ENABLE() ((void)0)
 
 typedef struct { uint32_t FilterBank, FilterMode, FilterScale, FilterFIFOAssignment,
-    FilterMaskIdLow, FilterActivation, SlaveStartFilterBank; } CAN_FilterTypeDef;
+    FilterIdHigh, FilterMaskIdHigh, FilterMaskIdLow, FilterActivation, SlaveStartFilterBank; } CAN_FilterTypeDef;
 typedef struct { uint32_t StdId, IDE, RTR, DLC, TransmitGlobalTime; } CAN_TxHeaderTypeDef;
 typedef struct { uint32_t StdId, IDE, RTR, DLC; } CAN_RxHeaderTypeDef;
 #define CAN_FILTERMODE_IDMASK 0U

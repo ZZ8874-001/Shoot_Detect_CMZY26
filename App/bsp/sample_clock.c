@@ -97,7 +97,7 @@ void SampleClock_Invalidate(void)
 {
     s_sample_clock.qualified = false;
     s_sample_clock.probing = false;
-    s_clock.probe_state = 0U;
+    s_clock.probe_state = SAMPLE_CLOCK_PROBE_IDLE;
 }
 
 bool SampleClock_IsQualified(void) { return s_sample_clock.qualified; }
@@ -112,7 +112,7 @@ board_result_t SampleClock_ProbeRequest(void)
     s_sample_clock.probing = true;
     s_sample_clock.qualified = s_sample_clock.timed_out = false;
     s_clock.consecutive = s_clock.probe_ticks = s_clock.probe_ms = 0U;
-    s_clock.probe_state = 1U;
+    s_clock.probe_state = SAMPLE_CLOCK_PROBE_RUNNING;
     SampleClock_Start();
     return BOARD_OK;
 }
@@ -127,25 +127,26 @@ board_result_t SampleClock_ProbePoll(void)
     s_clock.elapsed_ms = now - s_sample_clock.probe_started_ms;
     if ((duration >= BOARD_CLOCK_PROBE_MS) && (SampleClock_Capture(&ticks, NULL, NULL) == BOARD_OK)) {
         uint64_t count = ticks - s_sample_clock.probe_ticks;
-        uint64_t expected = (uint64_t)duration * (BOARD_SAMPLE_HZ / 1000UL);
+        uint64_t expected = (uint64_t)duration * BOARD_SAMPLE_PER_MS;
         s_clock.probe_ticks = (uint32_t)count;
         s_clock.probe_ms = duration;
-        if ((count >= expected * 9U / 10U) && (count <= expected * 11U / 10U)) ++s_clock.consecutive;
+        if ((count >= expected * BOARD_RATE_MIN_PERCENT / BOARD_RATE_PERCENT_BASE) &&
+            (count <= expected * BOARD_RATE_MAX_PERCENT / BOARD_RATE_PERCENT_BASE)) ++s_clock.consecutive;
         else s_clock.consecutive = 0U;
         s_sample_clock.probe_window_ms = now;
         s_sample_clock.probe_ticks = ticks;
-        if (s_clock.consecutive >= 2U) {
+        if (s_clock.consecutive >= BOARD_CLOCK_PROBE_WINDOWS) {
             SampleClock_Stop();
             s_sample_clock.probing = false;
             s_sample_clock.qualified = true;
-            s_clock.probe_state = 2U;
+            s_clock.probe_state = SAMPLE_CLOCK_PROBE_QUALIFIED;
             return BOARD_OK;
         }
-    } else if (duration >= BOARD_CLOCK_PROBE_MS * 2U) s_clock.consecutive = 0U;
+    } else if (duration >= BOARD_CLOCK_PROBE_MS * BOARD_CLOCK_PROBE_WINDOWS) s_clock.consecutive = 0U;
     if (!s_sample_clock.timed_out && (s_clock.elapsed_ms >= BOARD_CLOCK_TIMEOUT_MS)) {
         s_sample_clock.timed_out = true;
         ++s_clock.timeouts;
-        s_clock.probe_state = 3U;
+        s_clock.probe_state = SAMPLE_CLOCK_PROBE_TIMEOUT;
     }
     return s_sample_clock.timed_out ? BOARD_ERROR : BOARD_BUSY;
 }

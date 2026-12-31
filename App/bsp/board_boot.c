@@ -39,8 +39,6 @@ void Board_EarlyInit(void)
 {
     s_board.early_valid = 1U;
     s_board.reset_csr = RCC->CSR;
-    s_board.revision_id = DBGMCU->IDCODE;
-    s_board.flash_optr = FLASH->OPTR;
     Board_BootMark(BOARD_BOOT_RESET);
     Board_EmitterPinLow();
     Board_PulsePinsLow();
@@ -62,16 +60,7 @@ bool Board_HandleInitFailure(void)
     s_board.failed_mask |= 1UL << s_board.stage;
     if (s_board.failure_stage == 0U) {
         s_board.failure_stage = s_board.stage;
-        s_board.failure_rcc_csr = RCC->CSR;
-        s_board.failure_pwr_sr2 = PWR->SR2;
-        s_board.failure_adc_cr = ADC1->CR;
-        s_board.failure_adc_isr = ADC1->ISR;
-        s_board.failure_can_error = hcan1.ErrorCode;
-        s_board.failure_can_state = (uint32_t)hcan1.State;
-        if (hcan1.Instance == CAN1) {
-            s_board.failure_can_mcr = CAN1->MCR;
-            s_board.failure_can_msr = CAN1->MSR;
-        }
+
     }
     /* 仅这一明确标记的可选模块可以返回；不放宽其它Error_Handler调用。 */
     if ((s_board.stage == BOARD_BOOT_CAN) && (hcan1.Instance == CAN1)) {

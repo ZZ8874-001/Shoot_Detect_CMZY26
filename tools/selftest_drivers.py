@@ -19,7 +19,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="shoot-driver-test-") as temporary:
         suffix = ".exe" if os.name == "nt" else ""
         flags = [compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
-                 "-IApp", "-IApp/bsp", "-IApp/comm", "-IApp/app", "-IApp/detect", "-ICore/Inc",
+                 "-IApp", "-IApp/bsp", "-IApp/comm", "-IApp/app", "-IApp/detect", "-ICommon", "-ICore/Inc",
                  "-IDrivers/STM32L4xx_HAL_Driver/Inc"]
         logic = str(Path(temporary) / ("logic" + suffix))
         run(flags + ["App/bsp/driver_logic.c", "tools/tests/driver_logic_test.c", "-o", logic])
@@ -27,6 +27,17 @@ def main():
         calibration = str(Path(temporary) / ("calibration" + suffix))
         run(flags + ["App/startup_config.c", "App/detect/startup_cal.c", "tools/tests/startup_cal_test.c", "-o", calibration])
         run([calibration])
+        highpass = str(Path(temporary) / ("highpass" + suffix))
+        run(flags + ["App/detect/highpass_cal.c", "tools/tests/highpass_cal_test.c", "-lm", "-o", highpass])
+        run([highpass])
+        control = str(Path(temporary) / ("cal_control" + suffix))
+        run(flags + ["-include", "tools/tests/mock_hal.h", "App/comm/cal_control.c",
+                     "tools/tests/cal_control_test.c", "-o", control])
+        run([control])
+        record = str(Path(temporary) / ("cal_record" + suffix))
+        run(flags + ["App/detect/highpass_cal.c", "App/detect/calibration_record.c",
+                     "tools/tests/calibration_record_test.c", "-lm", "-o", record])
+        run([record])
         for independent in (0, 1):
             power = str(Path(temporary) / (f"power_topology_{independent}" + suffix))
             run(flags + [f"-DBOARD_VDDA_INDEPENDENT={independent}", "-include", "tools/tests/mock_hal.h",
@@ -35,12 +46,18 @@ def main():
         hardware = str(Path(temporary) / ("hardware" + suffix))
         runtime = ["App/bsp/driver_logic.c", "App/bsp/sample_clock.c", "App/bsp/adc_stream.c",
                    "App/bsp/analog_out.c", "App/bsp/emitter_pwm.c", "App/bsp/power_monitor.c",
-                   "App/comm/can_raw.c", "App/startup_config.c", "App/detect/startup_cal.c",
+                   "App/comm/can_raw.c", "App/comm/shot_report.c", "Common/shot_timing.c",
+                   "App/startup_config.c", "App/detect/startup_cal.c", "App/detect/highpass_cal.c",
+                   "App/detect/calibration_record.c", "App/bsp/cal_store.c", "App/comm/cal_control.c",
+                   "tools/tests/mock_flash.c",
                    "App/app/main_app.c", "tools/tests/mock_runtime.c"]
         sources = runtime + ["tools/tests/driver_hardware_test.c"]
         run(flags + ["-DDRIVER_TEST_CLOCK_READ_HOOK", "-include", "tools/tests/mock_hal.h"] + sources + ["-o", hardware])
         run([hardware])
-        for scenario in ("cal_timeout", "diff_cal_timeout", "ready_timeout", "stop_timeout", "disable_timeout", "bad_clock", "diag_gap"):
+        store = str(Path(temporary) / ("cal_store" + suffix))
+        run(flags + ["App/bsp/cal_store.c", "tools/tests/cal_store_test.c", "-o", store])
+        run([store])
+        for scenario in ("cal_timeout", "diff_cal_timeout", "ready_timeout", "stop_timeout", "disable_timeout", "bad_clock", "diag_gap", "dma_arm_failure"):
             run([hardware, scenario])
         for name, sources in [
             ("board_boot", ["App/bsp/board_boot.c", "tools/tests/board_boot_test.c"]),
@@ -57,13 +74,23 @@ def main():
                                  "clipping_timeout", "reference_timeout", "common_mode_timeout", "common_mode_low", "boot_drop", "boot_rate",
                                  "early_diagnostic", "wrap"):
                     run([executable, scenario])
-        bypass = str(Path(temporary) / ("analog_bypass" + suffix))
-        run(flags + ["-DAPP_ANALOG_CHECK_BYPASS=1", "-include", "tools/tests/mock_hal.h"] +
-            runtime + ["tools/tests/analog_bypass_test.c", "-o", bypass])
-        for scenario in ("normal", "csv_common", "reference", "input_clip", "diff_clip", "power_wait",
-                         "vdda_invalid", "clock_missing", "config_invalid", "diagnostic_failure",
-                         "boot_drop", "adc_error", "maintenance"):
-            run([bypass, scenario])
+        static = str(Path(temporary) / ("startup_static" + suffix))
+        run(flags + ["-include", "tools/tests/mock_hal.h"] + runtime +
+            ["tools/tests/startup_static_test.c", "-o", static])
+        for scenario in ("normal", "dac_delay", "dac_failure", "opamp_failure", "boot_recover",
+                         "cancel_transition", "light_common", "light_saturation", "cancel_light_check",
+                         "light_clock_late", "light_step", "light_power_loss", "light_output_loss",
+                         "light_adc_error", "cancel_light_cal", "pwm_change", "manual_diagnostic",
+                         "light_diagnostic_failure", "light_stats_clipping", "ready_output_loss"):
+            run([static, scenario])
+        hp_startup = str(Path(temporary) / ("highpass_startup" + suffix))
+        run(flags + ["-include", "tools/tests/mock_hal.h"] + runtime +
+            ["tools/tests/highpass_startup_test.c", "-lm", "-o", hp_startup])
+        for scenario in ("normal", "no_response", "clipping", "cancel_off", "cancel_fit", "cancel_dark",
+                         "cancel_on", "cancel_light", "manual_enable", "manual_config", "drop", "power",
+                         "output_loss", "clock_loss", "final_baseline", "raw", "save", "save_failure", "cancel_save", "boot_load", "boot_load_legacy"):
+            run([hp_startup, scenario])
+
 
 
 if __name__ == "__main__":

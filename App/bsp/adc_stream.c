@@ -4,6 +4,8 @@
 #include "pulse_out.h"
 #include "sample_clock.h"
 
+#define ADC_OPAMP_PGA_GAIN_BASE 2U /* PGA_GAIN 字段 0..3 对应增益 2/4/8/16 */
+
 typedef enum {
     ADC_JOB_NONE = 0,
     ADC_JOB_REGULATOR,
@@ -53,48 +55,15 @@ typedef struct {
     uint64_t stats_square;
     adc_stats_observer_t observer;
     void *observer_context;
-    uint32_t observe_ms, observed_remaining;
-    uint64_t observed_ticks;
-    bool observations_valid, snapshot_observed;
 } adc_stream_private_t;
-static adc_stream_private_t s_adc_private = {.stats_min = 4095U};
-volatile adc_stream_metrics_t s_adc = {.last_min = 4095U};
-_Static_assert(sizeof(s_ring) == 16384U, "ADC ring must remain 16 KiB");
+static adc_stream_private_t s_adc_private = {.stats_min = BOARD_ADC_MAX_CODE};
+volatile adc_stream_metrics_t s_adc = {.last_min = BOARD_ADC_MAX_CODE};
+_Static_assert(sizeof(s_ring) == BOARD_ADC_RING_SIZE * sizeof(uint16_t), "ADC ring must remain 16 KiB");
 _Static_assert(BOARD_ADC_RING_SIZE > BOARD_ADC_READ_GUARD + BOARD_ADC_SLICE_SIZE, "ADC history is too small");
+_Static_assert(((uint64_t)BOARD_ADC_STATS_POINTS + BOARD_ADC_SLICE_SIZE - 1U) * BOARD_ADC_MAX_CODE <= UINT32_MAX,
+               "ADC statistics sum must fit uint32_t");
 static void AdcStream_Run(void);
 static void AdcStream_AfterDisable(void);
-static void AdcStream_ObserveOpamp(void)
-{
-    uint32_t csr = OPAMP1->CSR;
-    uint32_t mode = (csr & OPAMP_CSR_OPAMODE) >> OPAMP_CSR_OPAMODE_Pos;
-    uint32_t mask = OPAMP_CSR_OPAMPxEN | OPAMP_CSR_OPALPM | OPAMP_CSR_OPAMODE | OPAMP_CSR_VPSEL |
-                    OPAMP_CSR_CALON | OPAMP_CSR_USERTRIM | OPAMP1_CSR_OPARANGE;
-    uint32_t expected = hopamp1.Init.Mode | hopamp1.Init.PowerMode | hopamp1.Init.PowerSupplyRange |
-                        hopamp1.Init.NonInvertingInput | hopamp1.Init.UserTrimming |
-                        (s_adc_private.opamp_started ? OPAMP_CSR_OPAMPxEN : 0U);
-    if (hopamp1.Init.Mode != OPAMP_FOLLOWER_MODE) {
-        mask |= OPAMP_CSR_VMSEL;
-        expected |= hopamp1.Init.InvertingInput;
-    }
-    if (hopamp1.Init.Mode == OPAMP_PGA_MODE) {
-        mask |= OPAMP_CSR_PGGAIN;
-        expected |= hopamp1.Init.PgaGain;
-    }
-    /* 仅读回，不修正路由；保留实际寄存器与软件期望的差异供台架定位。 */
-    s_adc.opamp_csr = csr;
-    s_adc.opamp_expected_csr = expected;
-    s_adc.opamp_config_mask = mask;
-    s_adc.opamp_config_matches = ((csr & mask) == (expected & mask)) ? 1U : 0U;
-    s_adc.opamp_mode = mode;
-    s_adc.opamp_pga_gain = (mode == 2U) ? (2U << ((csr & OPAMP_CSR_PGGAIN) >> 4U)) : 0U;
-    s_adc.opamp_vm_sel = (csr & OPAMP_CSR_VMSEL) >> OPAMP_CSR_VMSEL_Pos;
-    s_adc.opamp_vp_sel = (csr & OPAMP_CSR_VPSEL) >> OPAMP_CSR_VPSEL_Pos;
-    s_adc.adc_difsel = ADC1->DIFSEL;
-    s_adc.stream_channel = BOARD_ADC_STREAM_NUMBER;
-    s_adc.stream_differential = 1U;
-    s_adc_private.observe_ms = HAL_GetTick();
-    s_adc_private.observations_valid = true;
-}
 static void AdcStream_DisableDma(void)
 {
     if (hdma_adc1.Instance != NULL)
@@ -114,7 +83,7 @@ static bool AdcStream_CycleReady(void)
 }
 static void AdcStream_CycleGuard(uint32_t us)
 {
-    s_adc_private.job_deadline_cycles = DWT->CYCCNT + us * (BOARD_CORE_HZ / 1000000UL);
+    s_adc_private.job_deadline_cycles = DWT->CYCCNT + us * BOARD_CYCLES_PER_US;
     AdcStream_Deadline();
 }
 void AdcStream_SetStatsObserver(adc_stats_observer_t observer, void *context)
@@ -127,19 +96,20 @@ static void AdcStream_FinishDiagnostic(void)
 {
     s_adc_private.diagnostic.pending_mask |=
         s_adc_private.diagnostic.channel_mask & ~s_adc_private.diagnostic.completed_mask;
-    s_adc_private.diagnostic.opamp_csr = OPAMP1->CSR;
     s_adc_private.diagnostic.segment = s_adc_private.segment;
     if (s_adc_private.restore_failed)
         s_adc_private.diagnostic.result = BOARD_ERROR;
     else if (s_adc_private.diagnostic.result == BOARD_BUSY)
         s_adc_private.diagnostic.result = BOARD_OK;
     if ((s_adc_private.diagnostic.channel_mask & ADC_DIAGNOSTIC_VREFINT) != 0U) {
-        uint32_t factory = Board_VrefintCalibration(), value = s_adc_private.diagnostic.sample[3];
-        if ((factory == 0U) || (factory > 4095U) || (value == 0U) || (value >= 4095U)) {
+        uint32_t factory = Board_VrefintCalibration(),
+                 value = s_adc_private.diagnostic.sample[ADC_DIAGNOSTIC_INDEX_VREFINT];
+        if ((factory == 0U) || (factory > BOARD_ADC_MAX_CODE) ||
+            (value == 0U) || (value >= BOARD_ADC_MAX_CODE)) {
             s_adc_private.diagnostic.pending_mask |= ADC_DIAGNOSTIC_VREFINT;
             s_adc_private.diagnostic.result = BOARD_ERROR;
         } else
-            s_adc_private.diagnostic.vdda_mv = (3000U * factory + value / 2U) / value;
+            s_adc_private.diagnostic.vdda_mv = (BOARD_VREFINT_CAL_MV * factory + value / 2U) / value;
     }
     s_adc_private.diagnostic_ready = true;
     s_adc_private.diagnostic_active = false;
@@ -152,26 +122,7 @@ static void AdcStream_Fault(adc_fault_reason_t reason)
         s_adc.fault_reason = (uint32_t)reason;
         s_adc.fault_ms = HAL_GetTick();
         s_adc.fault_segment = s_adc_private.segment;
-        s_adc.fault_adc_cr = ADC1->CR;
-        s_adc.fault_adc_isr = ADC1->ISR;
-        s_adc.fault_adc_cfgr = ADC1->CFGR;
-        s_adc.fault_hal_error = hadc1.ErrorCode;
-        s_adc.fault_dma_ccr = hdma_adc1.Instance ? hdma_adc1.Instance->CCR : 0U;
-        s_adc.fault_dma_cndtr = hdma_adc1.Instance ? hdma_adc1.Instance->CNDTR : 0U;
-        s_adc.fault_tim1_cnt = TIM1->CNT;
-        s_adc.fault_tim15_cnt = TIM15->CNT;
-        s_adc.fault_tim2_cr1 = TIM2->CR1;
-        s_adc.fault_opamp_csr = OPAMP1->CSR;
-        s_adc.fault_progress_age_ms = HAL_GetTick() - s_adc_private.progress_ms;
-        s_adc.fault_poll_age_ms = HAL_GetTick() - s_adc_private.previous_poll_ms;
-        s_adc.fault_written = s_adc_private.cursor.written;
-        s_adc.fault_snapshot_valid =
-            (s_adc_private.snapshot_observed && (reason >= ADC_FAULT_CLOCK_SNAPSHOT_STALL) &&
-             (reason <= ADC_FAULT_SAMPLE_RANGE))
-                ? 1U
-                : 0U;
-        s_adc.fault_observed_ticks = s_adc_private.observed_ticks;
-        s_adc.fault_observed_remaining = s_adc_private.observed_remaining;
+
     }
     SampleClock_Stop();
     SampleClock_Invalidate();
@@ -250,19 +201,19 @@ static void AdcStream_PowerCore(void)
     s_adc.startup_stage = ADC_START_REGULATOR;
     s_adc_private.state = ADC_STREAM_CALIBRATING;
     s_adc_private.job = ADC_JOB_REGULATOR;
-    AdcStream_CycleGuard(PowerMonitor_IsQualified() ? BOARD_ANALOG_SETTLE_US : 300U);
+    AdcStream_CycleGuard(PowerMonitor_IsQualified() ? BOARD_ANALOG_SETTLE_US : BOARD_ADC_BOOSTER_SETTLE_US);
 }
-static void AdcStream_RequestStop(adc_action_t action)
+static void AdcStream_RequestStop(adc_action_t action, bool preserve_emitter)
 {
     SampleClock_Stop();
     PulseOut_CancelAll();
-    EmitterPwm_Disable();
+    if (!preserve_emitter)
+        EmitterPwm_Disable();
     ADC1->IER = 0U;
     s_adc_private.action = action;
     if ((ADC1->CR & ADC_CR_ADSTART) != 0U)
         SET_BIT(ADC1->CR, ADC_CR_ADSTP);
     s_adc_private.state = ADC_STREAM_STOP_PENDING;
-    s_adc_private.snapshot_observed = false;
     s_adc_private.job = ADC_JOB_STOP_WAIT;
     AdcStream_Deadline();
 }
@@ -281,7 +232,7 @@ board_result_t AdcStream_Init(void)
         s_adc_private.normal_init = hadc1.Init;
         s_adc_private.have_template = true;
     }
-    AdcStream_RequestStop(ADC_ACTION_CALIBRATE);
+    AdcStream_RequestStop(ADC_ACTION_CALIBRATE, false);
     return BOARD_OK;
 }
 board_result_t AdcStream_RequestCalibration(void)
@@ -291,20 +242,20 @@ board_result_t AdcStream_RequestCalibration(void)
     if (!s_adc_private.have_template || !PowerMonitor_CanUseAdc())
         return BOARD_NOT_READY;
     s_adc_private.calibration_valid = false;
-    AdcStream_RequestStop(ADC_ACTION_CALIBRATE);
+    AdcStream_RequestStop(ADC_ACTION_CALIBRATE, false);
     return BOARD_OK;
 }
 board_result_t AdcStream_Prepare(void)
 {
     if (!PowerMonitor_IsQualified())
         return BOARD_NOT_READY;
-    if (!s_adc_private.opamp_started) {
+    if (!s_adc_private.opamp_started || (OPAMP1->CSR & OPAMP_CSR_OPAMPxEN) == 0U) {
         if (HAL_OPAMP_Start(&hopamp1) != HAL_OK)
             return BOARD_ERROR;
         s_adc_private.opamp_started = true;
         s_adc_private.frontend_ready = false;
         s_adc_private.frontend_deadline_cycles =
-            DWT->CYCCNT + BOARD_ANALOG_SETTLE_US * (BOARD_CORE_HZ / 1000000UL);
+            DWT->CYCCNT + BOARD_ANALOG_SETTLE_US * BOARD_CYCLES_PER_US;
     }
     return BOARD_OK;
 }
@@ -317,17 +268,27 @@ bool AdcStream_FrontendReady(void)
         s_adc_private.frontend_ready = true;
     return s_adc_private.frontend_ready;
 }
-board_result_t AdcStream_Start(void)
+static board_result_t AdcStream_StartMode(bool preserve_emitter)
 {
     if ((s_adc_private.state != ADC_STREAM_STOPPED) || (s_adc_private.job != ADC_JOB_NONE))
         return BOARD_BUSY;
     if (!AdcStream_IsCoreReady() || !AdcStream_FrontendReady() || !SampleClock_IsQualified())
         return BOARD_NOT_READY;
+    if (preserve_emitter && !EmitterPwm_IsEnabled())
+        return BOARD_NOT_READY;
     s_adc.config_faults = Board_CheckConfiguration();
     if ((s_adc.config_faults & BOARD_CONFIG_ACQUISITION) != 0U)
         return BOARD_INVALID;
-    AdcStream_RequestStop(ADC_ACTION_STREAM);
+    AdcStream_RequestStop(ADC_ACTION_STREAM, preserve_emitter);
     return BOARD_OK;
+}
+board_result_t AdcStream_Start(void)
+{
+    return AdcStream_StartMode(false);
+}
+board_result_t AdcStream_StartIlluminated(void)
+{
+    return AdcStream_StartMode(true);
 }
 board_result_t AdcStream_Stop(void)
 {
@@ -336,7 +297,7 @@ board_result_t AdcStream_Stop(void)
     if (s_adc_private.state != ADC_STREAM_RUNNING)
         return BOARD_BUSY;
     SampleClock_Invalidate();
-    AdcStream_RequestStop(ADC_ACTION_STOP);
+    AdcStream_RequestStop(ADC_ACTION_STOP, false);
     return BOARD_OK;
 }
 board_result_t AdcStream_Recover(void)
@@ -366,7 +327,6 @@ board_result_t AdcStream_GetSnapshot(adc_stream_snapshot_t *snapshot)
     board_result_t result;
     if ((snapshot == NULL) || (s_adc_private.state != ADC_STREAM_RUNNING))
         return BOARD_NOT_READY;
-    s_adc_private.snapshot_observed = false;
     result = SampleClock_Capture(&ticks, &hdma_adc1.Instance->CNDTR, &remaining);
     if (result != BOARD_OK) {
         if (result == BOARD_BUSY)
@@ -379,14 +339,12 @@ board_result_t AdcStream_GetSnapshot(adc_stream_snapshot_t *snapshot)
         }
         return result;
     }
-    s_adc_private.snapshot_observed = true;
-    s_adc_private.observed_ticks = ticks - s_adc_private.run_start_ticks;
-    s_adc_private.observed_remaining = remaining;
-    interval_us = (now_cycles - s_adc_private.previous_poll_cycles) / (BOARD_CORE_HZ / 1000000UL);
+    interval_us = (now_cycles - s_adc_private.previous_poll_cycles) / BOARD_CYCLES_PER_US;
     if (interval_us > s_adc.poll_max_us)
         s_adc.poll_max_us = interval_us;
     /* ms 看门狗同时覆盖 CYCCNT 的 53.7 秒回绕和整圈丢失。 */
-    if (((now_ms - s_adc_private.previous_poll_ms) >= 81U) || (remaining > BOARD_ADC_RING_SIZE)) {
+    if (((now_ms - s_adc_private.previous_poll_ms) >= BOARD_ADC_POLL_TIMEOUT_MS) ||
+        (remaining > BOARD_ADC_RING_SIZE)) {
         ++s_adc.clock_errors;
         AdcStream_Fault((remaining > BOARD_ADC_RING_SIZE) ? ADC_FAULT_DMA_REMAINING
                                                           : ADC_FAULT_POLL_INTERVAL);
@@ -488,7 +446,7 @@ static void AdcStream_Consume(void)
     adc_stream_snapshot_t after;
     adc_stream_view_t view;
     uint32_t count, part, i;
-    uint32_t minimum = 4095U, maximum = 0U, sum = 0U, square = 0U;
+    uint32_t minimum = BOARD_ADC_MAX_CODE, maximum = 0U, sum = 0U, square = 0U;
     uint32_t variance, start;
     board_result_t status = AdcStream_GetSnapshot(&before);
     if (status != BOARD_OK) {
@@ -524,7 +482,7 @@ static void AdcStream_Consume(void)
     for (part = 0U; part < 2U; ++part) {
         for (i = 0U; i < view.length[part]; ++i) {
             uint32_t value = view.part[part][i];
-            if (value > 4095U) {
+            if (value > BOARD_ADC_MAX_CODE) {
                 ++s_adc.clock_errors;
                 AdcStream_Fault(ADC_FAULT_SAMPLE_RANGE);
                 return;
@@ -575,7 +533,7 @@ static void AdcStream_Consume(void)
         s_adc_private.stats_min = minimum;
     if (maximum > s_adc_private.stats_max)
         s_adc_private.stats_max = maximum;
-    if (s_adc_private.stats_count >= 256U) {
+    if (s_adc_private.stats_count >= BOARD_ADC_STATS_POINTS) {
         variance = (uint32_t)((s_adc_private.stats_square * s_adc_private.stats_count -
                                (uint64_t)s_adc_private.stats_sum * s_adc_private.stats_sum) /
                               ((uint64_t)s_adc_private.stats_count * s_adc_private.stats_count));
@@ -583,19 +541,27 @@ static void AdcStream_Consume(void)
         s_adc.last_min = s_adc_private.stats_min;
         s_adc.last_max = s_adc_private.stats_max;
         s_adc.last_mean = s_adc_private.stats_sum / s_adc_private.stats_count;
-        s_adc.last_diff_uv = (int32_t)(((int64_t)s_adc.last_mean - (int64_t)BOARD_ADC_ZERO_CODE) *
-                                      s_power.vdda_mv * 1000 / 2048);
+        s_adc.last_mean_q16 = (uint32_t)(((uint64_t)s_adc_private.stats_sum * UINT32_C(65536) +
+                                         s_adc_private.stats_count / 2U) / s_adc_private.stats_count);
+        /* 先按完整总和扣零码，再换算并做有符号四舍五入。
+         * 若先截断均值，2048附近的微小变化会被显示成0/-1码的约1.6mV跳变。 */
+        int64_t centered = (int64_t)s_adc_private.stats_sum -
+                           (int64_t)BOARD_ADC_ZERO_CODE * s_adc_private.stats_count;
+        int64_t numerator = centered * (int64_t)s_power.vdda_mv * (int64_t)BOARD_UV_PER_MV;
+        int64_t denominator = (int64_t)s_adc_private.stats_count * (int64_t)BOARD_ADC_HALF_SPAN;
+        s_adc.last_diff_uv = (int32_t)((numerator + (numerator < 0 ? -denominator / 2 : denominator / 2)) /
+                                      denominator);
         s_adc.last_rms = DriverLogic_Isqrt(variance);
         s_adc_private.stats_count = 0U;
         s_adc_private.stats_sum = 0U;
         s_adc_private.stats_square = 0U;
-        s_adc_private.stats_min = 4095U;
+        s_adc_private.stats_min = BOARD_ADC_MAX_CODE;
         s_adc_private.stats_max = 0U;
     }
     s_adc.samples += count;
     s_adc_private.consumer += count;
     s_adc.consumer_pos = (uint32_t)s_adc_private.consumer;
-    count = (DWT->CYCCNT - start) / (BOARD_CORE_HZ / 1000000UL);
+    count = (DWT->CYCCNT - start) / BOARD_CYCLES_PER_US;
     if (count > s_adc.slice_max_us)
         s_adc.slice_max_us = count;
 }
@@ -609,14 +575,30 @@ static void AdcStream_Run(void)
         return;
     }
     SampleClock_Prepare();
+    if ((hdma_adc1.Instance->CCR & DMA_CCR_EN) != 0U ||
+        (ADC1->CR & ADC_CR_ADSTART) != 0U || !AdcStream_IsCoreReady()) {
+        AdcStream_Fault(ADC_FAULT_DRIVER);
+        return;
+    }
+    __HAL_DMA_CLEAR_FLAG(&hdma_adc1,__HAL_DMA_GET_TC_FLAG_INDEX(&hdma_adc1)|
+        __HAL_DMA_GET_HT_FLAG_INDEX(&hdma_adc1)|__HAL_DMA_GET_TE_FLAG_INDEX(&hdma_adc1));
+    Board_ClearAdcPending();
+    /* 仅在触发/DMA停下后重置历史，逐项回读RAM，禁止新段读到旧波形。 */
+    for(uint32_t i=0U;i<BOARD_ADC_RING_SIZE;++i)s_ring[i]=0U;
+    __DMB();
+    for(uint32_t i=0U;i<BOARD_ADC_RING_SIZE;++i)if(s_ring[i]!=0U) {
+        AdcStream_Fault(ADC_FAULT_DRIVER);return;
+    }
     s_adc_private.cursor = (driver_cursor_t){0};
     s_adc_private.consumer = 1U;
     s_adc.dma_written = 0U;
     s_adc.consumer_pos = 1U;
+    s_adc.last_count=s_adc.last_mean=s_adc.last_mean_q16=s_adc.last_max=s_adc.last_rms=0U;
+    s_adc.last_diff_uv=0;s_adc.last_min=BOARD_ADC_MAX_CODE;
     s_adc_private.stats_count = 0U;
     s_adc_private.stats_sum = 0U;
     s_adc_private.stats_square = 0U;
-    s_adc_private.stats_min = 4095U;
+    s_adc_private.stats_min = BOARD_ADC_MAX_CODE;
     s_adc_private.stats_max = 0U;
     ++s_adc_private.segment;
     s_adc.segment = s_adc_private.segment;
@@ -632,6 +614,9 @@ static void AdcStream_Run(void)
     if (HAL_ADC_Start_DMA(&hadc1, (uint32_t *)(uintptr_t)s_ring, BOARD_ADC_RING_SIZE) != HAL_OK) {
         AdcStream_Fault(ADC_FAULT_DRIVER);
         return;
+    }
+    if(!Board_AdcDmaArmed(s_ring,BOARD_ADC_RING_SIZE)) {
+        AdcStream_Fault(ADC_FAULT_DRIVER);return;
     }
     s_adc_private.previous_poll_ms = HAL_GetTick();
     s_adc_private.progress_ms = s_adc_private.previous_poll_ms;
@@ -682,13 +667,14 @@ static void AdcStream_DiagnosticFailed(void)
 {
     s_adc_private.diagnostic.pending_mask |= 1UL << s_adc_private.diagnostic_index;
     s_adc_private.restore_failed = true;
-    AdcStream_RequestStop(ADC_ACTION_RESTORE);
+    AdcStream_RequestStop(ADC_ACTION_RESTORE, false);
 }
 static void AdcStream_StartGroup(void)
 {
     uint32_t now = HAL_GetTick(), cycles = DWT->CYCCNT;
-    bool gap = !s_adc_private.conversion_seen || ((now - s_adc_private.last_conversion_ms) >= 2U) ||
-               ((cycles - s_adc_private.last_conversion_cycles) > BOARD_CORE_HZ / 1000UL);
+    bool gap = !s_adc_private.conversion_seen ||
+               ((now - s_adc_private.last_conversion_ms) >= BOARD_ADC_CONV_GAP_MS) ||
+               ((cycles - s_adc_private.last_conversion_cycles) > BOARD_ADC_CONV_GAP_CYCLES);
     s_adc_private.diagnostic_discard = s_adc_private.diagnostic_first || gap;
     s_adc_private.diagnostic_first = false;
     s_adc_private.conversion_seen = true;
@@ -701,8 +687,6 @@ static void AdcStream_StartGroup(void)
 }
 void AdcStream_Service(void)
 {
-    if (!s_adc_private.observations_valid || (HAL_GetTick() != s_adc_private.observe_ms))
-        AdcStream_ObserveOpamp();
     if (!PowerMonitor_CanUseAdc() && s_adc_private.have_template &&
         (s_adc_private.state != ADC_STREAM_FAULT)) {
         s_adc_private.calibration_valid = false;
@@ -815,34 +799,37 @@ void AdcStream_Service(void)
         }
         break;
     case ADC_JOB_DISABLE_WAIT:
-        if ((ADC1->CR & (ADC_CR_ADEN | ADC_CR_ADDIS)) == 0U)
+        if ((ADC1->CR & (ADC_CR_ADEN | ADC_CR_ADDIS)) == 0U) {
+            ADC1->ISR=ADC_ISR_EOC|ADC_ISR_EOS|ADC_ISR_OVR;
+            Board_ClearAdcPending();
             AdcStream_AfterDisable();
+        }
         else if (AdcStream_JobExpired()) {
             s_adc_private.needs_reset = true;
             AdcStream_Fault(ADC_FAULT_DRIVER);
         }
         break;
     case ADC_JOB_DIAG_CONFIG: {
-        static const uint32_t channels[5] = {ADC_CHANNEL_5, ADC_CHANNEL_6, ADC_CHANNEL_8,
-                                             ADC_CHANNEL_VREFINT, BOARD_ADC_STREAM_CHANNEL};
-        while ((s_adc_private.diagnostic_index < 5U) &&
+        static const uint32_t channels[ADC_DIAGNOSTIC_INDEX_COUNT] = {
+            ADC_CHANNEL_5, ADC_CHANNEL_6, ADC_CHANNEL_8, ADC_CHANNEL_VREFINT, BOARD_ADC_STREAM_CHANNEL};
+        while ((s_adc_private.diagnostic_index < ADC_DIAGNOSTIC_INDEX_COUNT) &&
                ((s_adc_private.diagnostic.channel_mask & (1UL << s_adc_private.diagnostic_index)) == 0U))
             ++s_adc_private.diagnostic_index;
-        if (s_adc_private.diagnostic_index == 5U) {
+        if (s_adc_private.diagnostic_index == ADC_DIAGNOSTIC_INDEX_COUNT) {
             s_adc_private.job = ADC_JOB_RESTORE;
             break;
         }
         s_adc.startup_stage = ADC_START_DIAGNOSTIC;
         if (AdcStream_Channel(channels[s_adc_private.diagnostic_index], true,
-                              s_adc_private.diagnostic_index == 4U) != BOARD_OK) {
+                              s_adc_private.diagnostic_index == ADC_DIAGNOSTIC_INDEX_DIFF5) != BOARD_OK) {
             AdcStream_DiagnosticFailed();
             break;
         }
         s_adc_private.diagnostic_count = s_adc_private.diagnostic_sum = 0U;
-        s_adc_private.diagnostic.minimum[s_adc_private.diagnostic_index] = 4095U;
+        s_adc_private.diagnostic.minimum[s_adc_private.diagnostic_index] = BOARD_ADC_MAX_CODE;
         s_adc_private.diagnostic_first = true;
         s_adc_private.job = ADC_JOB_DIAG_PATH;
-        AdcStream_CycleGuard(20U);
+        AdcStream_CycleGuard(BOARD_ADC_DIAG_GUARD_US);
         break;
     }
     case ADC_JOB_DIAG_PATH:
@@ -856,7 +843,7 @@ void AdcStream_Service(void)
         if (((ADC1->ISR & ADC_ISR_EOC) != 0U) && ((ADC1->CR & ADC_CR_ADSTART) == 0U)) {
             uint32_t value = ADC1->DR, index = s_adc_private.diagnostic_index;
             ++s_adc.diagnostic_groups;
-            if (value > 4095U) {
+            if (value > BOARD_ADC_MAX_CODE) {
                 AdcStream_DiagnosticFailed();
                 break;
             }
@@ -898,7 +885,7 @@ void AdcStream_Service(void)
         if (s_adc_private.opamp_started) {
             s_adc_private.frontend_ready = false;
             s_adc_private.frontend_deadline_cycles =
-                DWT->CYCCNT + BOARD_ANALOG_SETTLE_US * (BOARD_CORE_HZ / 1000000UL);
+                DWT->CYCCNT + BOARD_ANALOG_SETTLE_US * BOARD_CYCLES_PER_US;
         }
         if (s_adc_private.diagnostic_resume) {
             if (!PowerMonitor_IsQualified() || (SampleClock_ProbeRequest() != BOARD_OK)) {
@@ -928,7 +915,7 @@ void AdcStream_Service(void)
         break;
     }
 }
-board_result_t AdcStream_DiagnosticRequest(uint32_t mask)
+static board_result_t AdcStream_DiagnosticRequestMode(uint32_t mask, bool preserve_emitter)
 {
     if ((mask == 0U) || ((mask & ~ADC_DIAGNOSTIC_ALL) != 0U))
         return BOARD_INVALID;
@@ -938,14 +925,26 @@ board_result_t AdcStream_DiagnosticRequest(uint32_t mask)
         return BOARD_BUSY;
     if (!AdcStream_IsCoreReady())
         return BOARD_NOT_READY;
-    if (((mask & (7U | ADC_DIAGNOSTIC_DIFF5)) != 0U) && !AdcStream_FrontendReady())
+    if (((mask & (ADC_DIAGNOSTIC_FRONTEND_CHANNELS | ADC_DIAGNOSTIC_DIFF5)) != 0U) &&
+        !AdcStream_FrontendReady())
+        return BOARD_NOT_READY;
+    if (preserve_emitter && ((s_adc_private.state != ADC_STREAM_STOPPED) ||
+                              !EmitterPwm_IsEnabled() || !PowerMonitor_IsQualified()))
         return BOARD_NOT_READY;
     s_adc_private.diagnostic = (adc_diagnostic_t){.channel_mask = mask, .result = BOARD_BUSY};
     s_adc_private.diagnostic_active = true;
     s_adc_private.diagnostic_resume = s_adc_private.state == ADC_STREAM_RUNNING;
     s_adc_private.restore_failed = false;
-    AdcStream_RequestStop(ADC_ACTION_DIAGNOSTIC);
+    AdcStream_RequestStop(ADC_ACTION_DIAGNOSTIC, preserve_emitter);
     return BOARD_OK;
+}
+board_result_t AdcStream_DiagnosticRequest(uint32_t mask)
+{
+    return AdcStream_DiagnosticRequestMode(mask, false);
+}
+board_result_t AdcStream_DiagnosticRequestIlluminated(uint32_t mask)
+{
+    return AdcStream_DiagnosticRequestMode(mask, true);
 }
 board_result_t AdcStream_DiagnosticPoll(adc_diagnostic_t *result)
 {
@@ -963,10 +962,17 @@ board_result_t AdcStream_CancelDiagnostic(void)
         return BOARD_OK;
     s_adc_private.diagnostic.result = BOARD_EXPIRED;
     s_adc_private.diagnostic_resume = false;
-    AdcStream_RequestStop(ADC_ACTION_RESTORE);
+    AdcStream_RequestStop(ADC_ACTION_RESTORE, false);
     return BOARD_OK;
 }
 
+bool AdcStream_IsQuiescent(void)
+{
+    return s_adc_private.state==ADC_STREAM_STOPPED && s_adc_private.job==ADC_JOB_NONE &&
+        (ADC1->CR&(ADC_CR_ADSTART|ADC_CR_ADSTP|ADC_CR_ADEN|ADC_CR_ADDIS|ADC_CR_ADCAL))==0U &&
+        (ADC1->CFGR&ADC_CFGR_DMAEN)==0U && (hdma_adc1.Instance->CCR&DMA_CCR_EN)==0U &&
+        (TIM2->CR1&TIM_CR1_CEN)==0U && (TIM1->CR1&TIM_CR1_CEN)==0U && (TIM15->CR1&TIM_CR1_CEN)==0U;
+}
 bool AdcStream_IsRunning(void)
 {
     return s_adc_private.state == ADC_STREAM_RUNNING;

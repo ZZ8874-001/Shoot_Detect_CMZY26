@@ -1,4 +1,24 @@
 #include "board.h"
+void Board_ClearAdcPending(void)
+{
+    HAL_NVIC_ClearPendingIRQ(DMA2_Channel3_IRQn);
+    HAL_NVIC_ClearPendingIRQ(ADC1_IRQn);
+}
+bool Board_AdcDmaArmed(const volatile uint16_t *buffer,uint32_t points)
+{
+    uint32_t mask=DMA_CCR_CIRC|DMA_CCR_MINC|DMA_CCR_PINC|DMA_CCR_MSIZE|DMA_CCR_PSIZE|
+                  DMA_CCR_DIR|DMA_CCR_MEM2MEM;
+    uint32_t expected=DMA_CCR_CIRC|DMA_CCR_MINC|DMA_CCR_MSIZE_0|DMA_CCR_PSIZE_0;
+    return hdma_adc1.Instance==DMA2_Channel3 && hdma_adc1.Instance->CNDTR==points &&
+        hdma_adc1.Instance->CMAR==(uint32_t)(uintptr_t)buffer &&
+        hdma_adc1.Instance->CPAR==(uint32_t)(uintptr_t)&ADC1->DR &&
+        (hdma_adc1.Instance->CCR&DMA_CCR_EN)!=0U && (hdma_adc1.Instance->CCR&mask)==expected &&
+        (ADC1->CR&(ADC_CR_ADEN|ADC_CR_ADSTART))==(ADC_CR_ADEN|ADC_CR_ADSTART) &&
+        (ADC1->CFGR&(ADC_CFGR_DMAEN|ADC_CFGR_DMACFG))==(ADC_CFGR_DMAEN|ADC_CFGR_DMACFG) &&
+        (TIM2->CR1&TIM_CR1_CEN)==0U && (TIM1->CR1&TIM_CR1_CEN)==0U && (TIM15->CR1&TIM_CR1_CEN)==0U &&
+        TIM2->CNT==0U && TIM1->CNT==0U && TIM15->CNT==0U &&
+        NVIC_GetEnableIRQ(DMA2_Channel3_IRQn)!=0U && NVIC_GetEnableIRQ(ADC1_IRQn)!=0U;
+}
 
 static bool Board_PulseDmaValid(const DMA_HandleTypeDef *dma,
                                 const DMA_Channel_TypeDef *instance)
@@ -36,7 +56,7 @@ uint32_t Board_CheckConfiguration(void)
         (hadc1.Init.Oversampling.TriggeredMode != ADC_TRIGGEREDMODE_SINGLE_TRIGGER) ||
         (hadc1.Init.Oversampling.OversamplingStopReset != ADC_REGOVERSAMPLING_RESUMED_MODE) ||
         ((ADC1->SQR1 & ADC_SQR1_SQ1) != (BOARD_ADC_STREAM_NUMBER << ADC_SQR1_SQ1_Pos)) ||
-        ((ADC1->DIFSEL & ((1UL << 5) | (1UL << 6))) != (1UL << 5)) ||
+        ((ADC1->DIFSEL & (ADC_DIFSEL_DIFSEL_5 | ADC_DIFSEL_DIFSEL_6)) != ADC_DIFSEL_DIFSEL_5) ||
         ((ADC1->SMPR1 & (ADC_SMPR1_SMP5 | ADC_SMPR1_SMP6)) !=
          ((ADC_SAMPLETIME_12CYCLES_5 << ADC_SMPR1_SMP5_Pos) |
           (ADC_SAMPLETIME_12CYCLES_5 << ADC_SMPR1_SMP6_Pos)))) {
@@ -53,7 +73,7 @@ uint32_t Board_CheckConfiguration(void)
         (hdma_adc1.Init.PeriphDataAlignment != DMA_PDATAALIGN_HALFWORD)) {
         faults |= BOARD_CONFIG_ADC_DMA;
     }
-    if ((TIM2->PSC != 0U) || (TIM2->ARR != 99U) || (TIM2->CCR2 != 50U) ||
+    if ((TIM2->PSC != 0U) || (TIM2->ARR != BOARD_TIM2_ARR) || (TIM2->CCR2 != BOARD_TIM2_CCR2) ||
         ((TIM2->SMCR & (TIM_SMCR_ECE | TIM_SMCR_ETPS | TIM_SMCR_ETF | TIM_SMCR_ETP)) !=
          (TIM_SMCR_ECE | TIM_CLOCKPRESCALER_DIV2)) ||
         ((TIM2->CR2 & TIM_CR2_MMS) != TIM_TRGO_UPDATE)) {
@@ -73,7 +93,7 @@ uint32_t Board_CheckConfiguration(void)
         !Board_PulseDmaValid(htim1.hdma[TIM_DMA_ID_CC2], DMA1_Channel3)) {
         faults |= BOARD_CONFIG_PULSE_DMA;
     }
-    if ((hcan1.Init.Prescaler != 5U) ||
+    if ((hcan1.Init.Prescaler != BOARD_CAN_PRESCALER) ||
         (hcan1.Init.TimeSeg1 != CAN_BS1_12TQ) ||
         (hcan1.Init.TimeSeg2 != CAN_BS2_3TQ) ||
         (hcan1.Init.SyncJumpWidth != CAN_SJW_1TQ) ||
@@ -81,10 +101,10 @@ uint32_t Board_CheckConfiguration(void)
         (hcan1.Init.AutoRetransmission != ENABLE)) {
         faults |= BOARD_CONFIG_CAN;
     }
-    if (*(const volatile uint16_t *)FLASHSIZE_BASE < 128U) {
+    if (*(const volatile uint16_t *)FLASHSIZE_BASE < BOARD_FLASH_MIN_KB) {
         faults |= BOARD_CONFIG_FLASH;
     }
-    if ((htim16.Init.Prescaler != 79U) ||
+    if ((htim16.Init.Prescaler != BOARD_TIM16_PRESCALER) ||
         ((TIM16->CR1 & TIM_CR1_ARPE) == 0U) ||
         ((TIM16->CCMR1 & TIM_CCMR1_OC1PE) == 0U)) {
         faults |= BOARD_CONFIG_PWM;
@@ -121,7 +141,8 @@ void Board_EmergencyOutputsLow(void)
     /* 强制输出无效不停止 TIM1，避免破坏共用时间基准。 */
     TIM1->DIER &= ~(TIM_DIER_CC1DE | TIM_DIER_CC2DE | TIM_DIER_CC1IE | TIM_DIER_CC2IE);
     MODIFY_REG(TIM1->CCMR1, TIM_CCMR1_OC1M | TIM_CCMR1_OC2M,
-               TIM_OCMODE_FORCED_INACTIVE | (TIM_OCMODE_FORCED_INACTIVE << 8));
+               TIM_OCMODE_FORCED_INACTIVE |
+               (TIM_OCMODE_FORCED_INACTIVE << (TIM_CCMR1_OC2M_Pos - TIM_CCMR1_OC1M_Pos)));
     MODIFY_REG(TIM16->CCMR1, TIM_CCMR1_OC1M, TIM_OCMODE_FORCED_INACTIVE);
     TIM16->CCR1 = 0U;
     Board_EmitterPinLow();

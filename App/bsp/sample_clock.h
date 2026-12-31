@@ -12,8 +12,15 @@ board_result_t SampleClock_ProbeRequest(void);
 board_result_t SampleClock_ProbePoll(void);
 bool SampleClock_IsQualified(void);
 void SampleClock_Invalidate(void);
+typedef enum {
+    SAMPLE_CLOCK_PROBE_IDLE = 0,
+    SAMPLE_CLOCK_PROBE_RUNNING,
+    SAMPLE_CLOCK_PROBE_QUALIFIED,
+    SAMPLE_CLOCK_PROBE_TIMEOUT
+} sample_clock_probe_state_t;
+
 typedef struct {
-    uint32_t probe_state; /* 0初始、1探测、2合格、3超时但仍观察。 */
+    uint32_t probe_state; /* sample_clock_probe_state_t */
     uint32_t probe_ticks, probe_ms, consecutive, timeouts, elapsed_ms;
 } sample_clock_metrics_t;
 extern volatile sample_clock_metrics_t s_clock;

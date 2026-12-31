@@ -12,9 +12,9 @@ typedef struct {
     volatile uint32_t rx_read;
     uint32_t tx_write;
     uint32_t tx_read;
-    uint32_t mailbox_started[3];
-    bool mailbox_active[3];
-    bool mailbox_aborting[3];
+    uint32_t mailbox_started[BOARD_CAN_TX_MAILBOXES];
+    bool mailbox_active[BOARD_CAN_TX_MAILBOXES];
+    bool mailbox_aborting[BOARD_CAN_TX_MAILBOXES];
     bool initialized;
     bool synchronization_pending;
     bool startup_timed_out;
@@ -22,32 +22,35 @@ typedef struct {
 } can_raw_private_t;
 static can_raw_private_t s_can_private;
 volatile can_raw_metrics_t s_can;
+void CanRaw_MaintenanceBoundary(void)
+{
+    uint32_t saved=Board_IrqSave();
+    s_can.rx_dropped+=s_can_private.rx_write-s_can_private.rx_read;
+    s_can_private.rx_read=s_can_private.rx_write;
+    Board_IrqRestore(saved);
+    if(s_can.startup_state==CAN_RAW_READY && (hcan1.State!=HAL_CAN_STATE_LISTENING ||
+       (CAN1->MSR&(CAN_MSR_INAK|CAN_MSR_SLAK))!=0U)) {
+        ++s_can.errors;s_can.last_error=HAL_CAN_GetError(&hcan1);
+        s_can.startup_state=CAN_RAW_FAILED;
+    }
+}
 
-static void CanRaw_StartupSnapshot(HAL_StatusTypeDef status)
+static void CanRaw_StartupStatus(HAL_StatusTypeDef status)
 {
     s_can.startup_elapsed_ms = HAL_GetTick() - s_can_private.startup_begin_ms;
     s_can.startup_hal_status = (uint32_t)status;
     s_can.startup_hal_error = HAL_CAN_GetError(&hcan1);
-    s_can.startup_hal_state = (uint32_t)hcan1.State;
-    s_can.startup_mcr = CAN1->MCR;
-    s_can.startup_msr = CAN1->MSR;
-    s_can.startup_esr = CAN1->ESR;
-    s_can.startup_rx_high = ((GPIOA->IDR & GPIO_PIN_11) != 0U) ? 1U : 0U;
 }
 
 static void CanRaw_StartupFailed(can_raw_startup_error_t reason, HAL_StatusTypeDef status)
 {
-    CanRaw_StartupSnapshot(status);
+    CanRaw_StartupStatus(status);
     s_can.startup_state = CAN_RAW_FAILED;
     s_can.startup_error = (uint32_t)reason;
     s_can.failure_stage = s_can.startup_stage;
+    s_can.failure_error = (uint32_t)reason;
     s_can.failure_hal_status = s_can.startup_hal_status;
     s_can.failure_hal_error = s_can.startup_hal_error;
-    s_can.failure_hal_state = s_can.startup_hal_state;
-    s_can.failure_mcr = s_can.startup_mcr;
-    s_can.failure_msr = s_can.startup_msr;
-    s_can.failure_esr = s_can.startup_esr;
-    s_can.failure_rx_high = s_can.startup_rx_high;
 }
 
 board_result_t CanRaw_Init(void)
@@ -69,9 +72,11 @@ board_result_t CanRaw_Init(void)
     filter.FilterMode = CAN_FILTERMODE_IDMASK;
     filter.FilterScale = CAN_FILTERSCALE_32BIT;
     filter.FilterFIFOAssignment = CAN_FILTER_FIFO0;
-    filter.FilterMaskIdLow = 6U; /* IDE=0、RTR=0，只接收标准数据帧。 */
+    filter.FilterIdHigh = BOARD_CAN_COMMAND_ID << BOARD_CAN_FILTER_ID_SHIFT;
+    filter.FilterMaskIdHigh = BOARD_CAN_STD_ID_MAX << BOARD_CAN_FILTER_ID_SHIFT;
+    filter.FilterMaskIdLow = BOARD_CAN_FILTER_IDE_RTR_MASK; /* IDE=0、RTR=0，只接收标准数据帧。 */
     filter.FilterActivation = ENABLE;
-    filter.SlaveStartFilterBank = 14U;
+    filter.SlaveStartFilterBank = BOARD_CAN_FILTER_SLAVE_BANK;
     status = HAL_CAN_ConfigFilter(&hcan1, &filter);
     if (status != HAL_OK) {
         CanRaw_StartupFailed(CAN_RAW_START_ERROR_FILTER, status);
@@ -84,7 +89,7 @@ board_result_t CanRaw_Init(void)
     s_can_private.synchronization_pending = true;
     s_can.startup_state = CAN_RAW_WAIT_SYNC;
     s_can.startup_stage = CAN_RAW_STAGE_SYNC;
-    CanRaw_StartupSnapshot(HAL_OK);
+    CanRaw_StartupStatus(HAL_OK);
     return BOARD_OK;
 }
 
@@ -93,11 +98,19 @@ bool CanRaw_IsReady(void)
     return s_can_private.initialized;
 }
 
+bool CanRaw_TxIdle(void)
+{
+    uint32_t i;
+    if (!s_can_private.initialized || s_can_private.tx_read != s_can_private.tx_write) return false;
+    for (i = 0U; i < BOARD_CAN_TX_MAILBOXES; ++i) if (s_can_private.mailbox_active[i]) return false;
+    return HAL_CAN_GetTxMailboxesFreeLevel(&hcan1) == BOARD_CAN_TX_MAILBOXES;
+}
+
 static void CanRaw_StartupService(void)
 {
     HAL_StatusTypeDef status;
     if (!s_can_private.synchronization_pending) return;
-    CanRaw_StartupSnapshot(s_can_private.startup_timed_out ? HAL_TIMEOUT : HAL_OK);
+    CanRaw_StartupStatus(s_can_private.startup_timed_out ? HAL_TIMEOUT : HAL_OK);
     if ((CAN1->MSR & (CAN_MSR_INAK | CAN_MSR_SLAK)) != 0U) {
         if (!s_can_private.startup_timed_out &&
             (s_can.startup_elapsed_ms >= BOARD_CAN_START_TIMEOUT_MS)) {
@@ -124,13 +137,14 @@ static void CanRaw_StartupService(void)
     s_can.startup_state = CAN_RAW_READY;
     s_can.startup_stage = CAN_RAW_STAGE_READY;
     s_can.startup_error = CAN_RAW_START_ERROR_NONE;
-    CanRaw_StartupSnapshot(HAL_OK);
+    CanRaw_StartupStatus(HAL_OK);
 }
 
 board_result_t CanRaw_Send(const can_raw_frame_t *frame)
 {
     uint32_t count;
-    if ((frame == NULL) || (frame->id > 0x7FFU) || (frame->dlc > 8U)) return BOARD_INVALID;
+    if ((frame == NULL) || (frame->id > BOARD_CAN_STD_ID_MAX) || (frame->dlc > BOARD_CAN_MAX_DLC))
+        return BOARD_INVALID;
     if (!s_can_private.initialized) return BOARD_NOT_READY;
     count = s_can_private.tx_write - s_can_private.tx_read;
     if (count >= BOARD_CAN_QUEUE_SIZE) {
@@ -165,12 +179,12 @@ void CanRaw_Service(void)
         return;
     }
     s_can.bus_off = ((CAN1->ESR & CAN_ESR_BOFF) != 0U) ? 1U : 0U;
-    for (i = 0U; i < 3U; ++i) {
+    for (i = 0U; i < BOARD_CAN_TX_MAILBOXES; ++i) {
         uint32_t mailbox = 1UL << i;
         if (!s_can_private.mailbox_active[i]) continue;
         if (HAL_CAN_IsTxMessagePending(&hcan1, mailbox) == 0U) {
             if (!s_can_private.mailbox_aborting[i] &&
-                ((CAN1->TSR & (CAN_TSR_TXOK0 << (i * 8U))) != 0U)) {
+                ((CAN1->TSR & (CAN_TSR_TXOK0 << (i * BOARD_CAN_MAILBOX_BIT_STRIDE))) != 0U)) {
                 ++s_can.tx_frames;
             } else {
                 ++s_can.tx_dropped;
@@ -178,11 +192,11 @@ void CanRaw_Service(void)
             s_can_private.mailbox_active[i] = false;
             s_can_private.mailbox_aborting[i] = false;
             /* TSR 完成位为写1清除，必须在复用邮箱前单独确认。 */
-            CAN1->TSR = CAN_TSR_RQCP0 << (i * 8U);
+            CAN1->TSR = CAN_TSR_RQCP0 << (i * BOARD_CAN_MAILBOX_BIT_STRIDE);
         } else if (!s_can_private.mailbox_aborting[i] &&
                    ((now - s_can_private.mailbox_started[i]) >= BOARD_CAN_TX_TIMEOUT_MS)) {
             /* 不对 TSR 做读改写，避免顺带清掉其他邮箱刚完成的状态。 */
-            CAN1->TSR = CAN_TSR_ABRQ0 << (i * 8U);
+            CAN1->TSR = CAN_TSR_ABRQ0 << (i * BOARD_CAN_MAILBOX_BIT_STRIDE);
             s_can_private.mailbox_aborting[i] = true;
             ++s_can.tx_timeouts;
         }
@@ -204,7 +218,7 @@ void CanRaw_Service(void)
         header.DLC = slot->frame.dlc;
         header.TransmitGlobalTime = DISABLE;
         if (HAL_CAN_AddTxMessage(&hcan1, &header, slot->frame.data, &mailbox) == HAL_OK) {
-            for (i = 0U; i < 3U; ++i) {
+            for (i = 0U; i < BOARD_CAN_TX_MAILBOXES; ++i) {
                 if (mailbox == (1UL << i)) {
                     s_can_private.mailbox_active[i] = true;
                     s_can_private.mailbox_aborting[i] = false;
@@ -220,13 +234,13 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *can)
 {
     uint32_t i;
     if (can->Instance != CAN1) return;
-    for (i = 0U; i < 3U; ++i) {
+    for (i = 0U; i < BOARD_CAN_RX_ISR_BATCH; ++i) {
         CAN_RxHeaderTypeDef header;
         can_raw_frame_t frame = {0};
         uint32_t count;
         if (HAL_CAN_GetRxFifoFillLevel(can, CAN_RX_FIFO0) == 0U) break;
         if (HAL_CAN_GetRxMessage(can, CAN_RX_FIFO0, &header, frame.data) != HAL_OK) break;
-        if ((header.IDE != CAN_ID_STD) || (header.RTR != CAN_RTR_DATA) || (header.DLC > 8U)) {
+        if ((header.IDE != CAN_ID_STD) || (header.RTR != CAN_RTR_DATA) || (header.DLC > BOARD_CAN_MAX_DLC)) {
             ++s_can.rx_dropped;
             continue;
         }

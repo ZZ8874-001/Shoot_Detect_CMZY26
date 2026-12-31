@@ -9,7 +9,7 @@ bool DriverLogic_ClockCompose(uint16_t low_before, uint16_t high,
         (low_after == 0U) || (low_after == UINT16_MAX)) {
         return false;
     }
-    *raw = ((uint32_t)high << 16) | (uint32_t)low_after;
+    *raw = ((uint32_t)high << DRIVER_CLOCK_HIGH_SHIFT) | (uint32_t)low_after;
     return true;
 }
 
@@ -71,7 +71,7 @@ driver_queue_result_t DriverLogic_QueuePush(driver_pulse_queue_t *queue,
         ((rise <= active_fall) || ((rise - active_fall) < lead))) {
         return DRIVER_QUEUE_CONFLICT;
     }
-    if (queue->count >= 8U) {
+    if (queue->count >= DRIVER_PULSE_QUEUE_DEPTH) {
         return DRIVER_QUEUE_FULL;
     }
     position = queue->count;
@@ -110,7 +110,7 @@ bool DriverLogic_QueuePop(driver_pulse_queue_t *queue, uint64_t *rise)
 uint32_t DriverLogic_Isqrt(uint32_t value)
 {
     uint32_t result = 0U;
-    uint32_t bit = 1UL << 30;
+    uint32_t bit = 1UL << DRIVER_ISQRT_TOP_BIT;
     while (bit != 0U) {
         if (value >= result + bit) {
             value -= result + bit;

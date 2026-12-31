@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "Docs" / "Images"
-WIDTH, HEIGHT = 1460, 1740
+WIDTH, HEIGHT = 1460, 2390
 FONT = Path("C:/Windows/Fonts/msyh.ttc")
 BOLD = Path("C:/Windows/Fonts/msyhbd.ttc")
 
@@ -17,9 +17,10 @@ def main():
     draw = ImageDraw.Draw(canvas)
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" '
            f'viewBox="0 0 {WIDTH} {HEIGHT}">',
-           '<title>0.1.9 初始化、自检与暗场基线标定时序</title>',
+           '<title>0.5.1 静态启动、显式阶跃校准与Flash维护</title>',
            '<desc>先初始化ADC内核并实测供电，完成低速前端检查后启动连续采样，'
-           '再自检和标定。CAN并行且允许离线。时间为条件和默认值，图不按比例。</desc>',
+           '暗场后100%点亮并完成有光静态标定，自动连续采样待命。双向τ仅显式触发，'
+           'Flash保存先停流、双份提交后完整重检。CAN允许离线。图不按比例。</desc>',
            f'<rect width="{WIDTH}" height="{HEIGHT}" fill="#f4f7fb"/>']
 
     def rect(x, y, w, h, fill, border="#c9d6e7", radius=15):
@@ -52,9 +53,9 @@ def main():
             text(94, y + 54 + i * 31, line, 22)
         return y + height
 
-    text(70, 38, "初始化、自检与暗场标定", 42, "#173e64", True)
-    text(72, 99, "0.1.9-analog-check  ·  非阻塞主循环  ·  时间不按比例；按实测条件推进", 23)
-    end = box(160, "1  安全接管与软件上下文", ["PA6 / PA8 / PA9 尽早输出低；记录复位、芯片修订与 BOR 配置",
+    text(70, 38, "静态启动、显式阶跃校准与双份Flash", 42, "#173e64", True)
+    text(72, 99, "0.5.1-local-decay  ·  τ任务连续采样  ·  Flash固化明确停流后重检", 23)
+    end = box(160, "1  安全接管与软件上下文", ["PA6 / PA8 / PA9 尽早输出低；保留复位原因、MX 阶段与失败原因",
                                                "HAL / MX 配置；队列与回调先就绪；TIM7 保持 HAL 时基"], 126)
     arrow(515, end + 4, 515, 312)
     end = box(322, "2  电源最低条件（按板级供电拓扑）", ["本板 VDDA 经 L9 与 VDD 同源：使用 PVD，不强制等待 PVM4",
@@ -66,8 +67,8 @@ def main():
     end = box(646, "4  用 VREFINT 实测 VDDA → 正式校准 → 供电复核", ["每 20 ms 测 32 点：3.0–3.6 V；至少稳定 100 ms，极差 ≤10 mV",
                                                                       "确认供电后正式校准两种模式；正常启动共 4 次 ADCAL"], 126)
     arrow(515, end + 4, 515, 798)
-    end = box(808, "5  低速模拟检查（此时尚未启动正式 DMA）", ["保留 Follower / DAC；测 PA0、PA1、VREFINT 与 CH5 差分",
-                                                                   "参考连续 5 组稳定；检查削顶及共模 VDDA/2 ±180 mV"], 126)
+    end = box(808, "5  发射关闭：前端建立与低速模拟检查", ["Follower 建立 100 µs、DAC 建立 2 ms；测 PA0 / PA1 / VREFINT",
+                                                                   "参考 5 帧稳定；CH5 差分护栏；共模 VDDA/2 ±180 mV"], 126)
     arrow(515, end + 4, 515, 960)
     end = box(970, "6  外部时钟合格 → 连续 DMA → 采样链自检", ["2 个 10 ms 窗口验证 100 kHz ±10%；DMA 先装好，触发最后启动",
                                                                   "CH5 差分；首组丢弃；采样自检至少 20 ms，无新增错误"], 126)
@@ -76,8 +77,21 @@ def main():
                                                      "只用最终校验通过的切片摘要；检查削顶、均值漂移与噪声变化",
                                                      "提交前复核供电、采样段及配置代次；不设绝对噪声上限"], 158)
     arrow(515, end + 4, 515, 1316)
-    box(1326, "8  DARK_READY", ["hardware_ready = 1    analog_ready = 1    dark_cal_valid = 1",
-                                "measurement_ready = 0：仍未验证有光检测与测速"], 126, "#e4f3ed")
+    end = box(1326, "8  暗场完成 → 停采切段 → 阶跃点亮至 100%", ["保存暗场结果到 RAM；TIM16 周期 / 高电平均为 1000 µs",
+                                                                  "PA6 持续高；暗场当前适用状态撤销，结果独立保留"], 126)
+    arrow(515, end + 4, 515, 1478)
+    end = box(1488, "9  有光检查 → 新段采样自检 → 有光静态标定", ["有光低速检查保持发射开启；重新验证时钟与 20 ms 采样自检",
+                                                                  "新段内累计 10 个稳定窗：基线、方差、RMS 和极值",
+                                                                  "独立 30 s 预算；光源 / 供电 / 段 / 配置变化撤销当前结果"], 158)
+    arrow(515, end + 4, 515, 1674)
+    end = box(1684, "10  READY：开机到此结束，自动连续采样待命", ["无 τ 也可就绪：ready_mask = 0x3FF，pending_mask = 0",
+                                                                "历史 τ 在本次静态与工况匹配后采用；背景始终重新实测",
+                                                                "不自动执行双向校准、不自动写 Flash；保持 100% 发射"], 158, "#e4f3ed")
+    arrow(515, end + 4, 515, 1870)
+    box(1880, "仅命令15 / CAN START：显式双向阶跃校准", ["有光复核 → 关光 30 s → 暗稳态 → 开光 30 s → 有光稳态",
+                                                              "沿用当前 ADC 流、段、通道、采样率；R² ≥0.90",
+                                                              "本次桶均值峰谷归一化；默认允许早 / 晚段 τ 不同",
+                                                              "显式失败仍提示故障灯；measurement_ready 仍为 0"], 190, "#e9edfd")
 
     rect(1010, 322, 380, 288, "#e8effb")
     text(1032, 341, "CAN 独立并行启动", 26, bold=True)
@@ -86,20 +100,24 @@ def main():
     arrow(960, 225, 1002, 385)
 
     rect(1010, 808, 380, 288, "#fff0df", "#e3c18d")
-    text(1032, 827, "等待 / 宏旁路分支", 26, bold=True)
-    for i, line in enumerate(["默认：检查 + 标定共 30 s", "旁路=1：一帧诊断后进 RAW", "仍检查供电 / 时钟 / DMA", "analog_ready / 暗场均为 0", "未满足项留存于 s_app"]):
+    text(1032, 827, "等待与失败路径", 26, bold=True)
+    for i, line in enumerate(["暗场 / 有光各有 30 s 预算", "供电 / 时钟迟到记录超时", "有光失败或取消关闭发射", "不提交不稳定 / 削顶结果", "必要条件允许时保留 RAW"]):
         text(1032, 878 + 37 * i, line, 21)
     arrow(960, 867, 1002, 867, "#b48642")
 
-    rect(1010, 1132, 380, 320, "#edf0f5")
-    text(1032, 1151, "维护、停止与恢复", 26, bold=True)
-    for i, line in enumerate(["立即撤销旧标定的适用状态", "普通诊断不重复硬件校准", "维护恢复建立新采样段", "显式确认空管后才重新标定", "显式开启发射会取消暗标定", "DAC 保持开启"]):
-        text(1032, 1202 + 37 * i, line, 21)
+    rect(1010, 1326, 380, 320, "#edf0f5")
+    text(1032, 1345, "命令16 / CAN SAVE", 26, bold=True)
+    for i, line in enumerate(["有效整对 τ 才可固化", "确认空管维护，先安全停流", "A / B 独立提交标志与双CRC", "旧副本保留，新副本最后提交", "完成后回到供电 / 静态重检", "新段前清 RAM、装 DMA 自检"]):
+        text(1032, 1396 + 37 * i, line, 21)
 
-    rect(70, 1500, 1320, 166, "#ffffff")
-    text(94, 1517, "边界与验证状态", 26, bold=True)
-    text(94, 1560, "本图由本地 Python + Pillow 生成，表示已实现的软件依赖；当前电脑未连接板卡或调试器。", 22)
-    text(94, 1595, "硬件上电波形、模拟稳定阈值与最坏执行时间待台架验证；复位保持期 EN/DIM 电平需实测。", 22)
+    rect(1010, 1684, 380, 354, "#edf0fc")
+    text(1032, 1703, "Flash 上电只读恢复", 26, bold=True)
+    for i, line in enumerate(["A：0x0801D000，6 KiB", "B：0x0801E800，6 KiB", "检查标志 / CRC / 格式 / 语义", "新槽不完整则回退旧槽", "无有效记录仍做普通静态启动", "启动期间拒绝校准 / 固化命令"]):
+        text(1032, 1754 + 37 * i, line, 21)
+    rect(70, 2160, 1320, 166, "#ffffff")
+    text(94, 2177, "边界与验证状态", 26, bold=True)
+    text(94, 2220, "本图由本地 Python + Pillow 生成，表示已实现的软件依赖；当前电脑未连接板卡或调试器。", 22)
+    text(94, 2255, "实测 τ 是当前光照跨度下的等效恢复极点；模型质量与最坏执行时间仍需台架验证。", 22)
     svg.append("</svg>")
     (OUT / "Initialization_Timing.svg").write_text("\n".join(svg), encoding="utf-8")
     canvas.save(OUT / "Initialization_Timing.png")

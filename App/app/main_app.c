@@ -3,12 +3,17 @@
 #include "analog_out.h"
 #include "board_led.h"
 #include "can_raw.h"
+#include "shot_report.h"
 #include "emitter_pwm.h"
 #include "power_monitor.h"
 #include "pulse_out.h"
 #include "sample_clock.h"
 #include "startup_cal.h"
+#include "highpass_cal.h"
 #include "startup_config.h"
+#include "cal_store.h"
+#include "calibration_record.h"
+#include "cal_control.h"
 
 typedef enum {
     APP_DIAG_NONE = 0,
@@ -23,11 +28,20 @@ typedef struct {
     startup_config_t config;
     uint32_t last_loop_cycles, started_ms, stage_ms, next_diag_ms;
     uint32_t task_started_ms, supply_good_ms, supply_low, supply_high;
-    uint32_t reference[10], reference_count;
+    uint32_t reference[STARTUP_REFERENCE_FRAMES_MAX], reference_count;
     uint32_t boot_ms, boot_samples, boot_errors, boot_segment;
     uint32_t source, failure_faults;
     bool supply_started, task_started, task_expired, auto_cal, skip_analog;
     bool formal_requested, frontend_started, stream_requested;
+    bool light_output_started;
+    bool hp_active, hp_edge_started;
+    uint32_t hp_started_ms, hp_return_stage;
+    uint32_t hp_stream_errors, hp_failure;
+    startup_cal_result_t hp_precondition;
+    calibration_record_t stored_record;
+    bool store_pending, store_stop_requested;
+    uint32_t store_started_ms;
+    uint32_t frontend_started_ms;
     bool clock_requested, boot_started, boot_complete;
     bool restart_after_stop, recheck_after_maintenance, startup_complete;
     bool diag_done, user_diagnostic_running;
@@ -36,18 +50,36 @@ typedef struct {
 } main_app_private_t;
 static main_app_private_t s_app_private;
 volatile main_app_metrics_t s_app;
-#if APP_ANALOG_CHECK_BYPASS
-const char g_firmware_version[] __attribute__((section(".firmware_info"), used)) = "0.1.9-analog-bypass";
-#else
-const char g_firmware_version[] __attribute__((section(".firmware_info"), used)) = "0.1.9-analog-check";
-#endif
+const char g_firmware_version[] __attribute__((section(".firmware_info"), used)) = "0.5.1-local-decay";
 const char g_firmware_build[] __attribute__((section(".firmware_info"), used)) = __DATE__ " " __TIME__;
+static bool App_RecordAccept(const void *record){return CalRecord_Validate(record);}
+static void App_ReloadStored(void)
+{
+    s_app.stored_record_valid=CalStore_LoadChecked(&s_app_private.stored_record,sizeof(s_app_private.stored_record),App_RecordAccept);
+    s_app.stored_record_applied=0U;
+}
 
 static void App_SetStage(app_startup_stage_t stage)
 {
     if (s_app.startup_stage != (uint32_t)stage) {
+        if (stage == APP_START_FAULT) {
+            if(s_app_private.store_pending){CalStore_Cancel();s_app_private.store_pending=false;App_ReloadStored();}
+            s_app_private.auto_cal = false;
+            s_app_private.hp_active = false;
+            s_app.calibration_active = 0U;
+            HpCal_Cancel(HPCAL_REASON_CONDITION);
+            EmitterPwm_Disable();
+            s_app.analog_ready = s_app.dark_cal_valid = s_app.light_cal_valid = 0U;
+            if (StartupCal_GetStatus() != STARTUP_CAL_FAILED)
+                StartupCal_Cancel(STARTUP_CAL_REASON_CONDITION);
+        }
         s_app.startup_stage = (uint32_t)stage;
         s_app_private.stage_ms = HAL_GetTick();
+        if(stage==APP_START_RAW&&!s_app_private.auto_cal&&s_app.boot_status==1U&&
+           !s_app_private.startup_complete) {
+            s_app_private.startup_complete=true;
+            s_app.startup_elapsed_ms=HAL_GetTick()-s_app_private.started_ms;
+        }
     }
 }
 static void App_Failure(uint32_t fault, uint32_t reason)
@@ -55,6 +87,7 @@ static void App_Failure(uint32_t fault, uint32_t reason)
     s_app_private.failure_faults |= fault;
     if (s_app.failure_reason == 0U) {
         s_app.failure_stage = s_app.startup_stage;
+        s_app.failure_phase = s_app.calibration_phase;
         s_app.failure_reason = reason;
     }
 }
@@ -68,8 +101,14 @@ static uint32_t App_StreamErrors(void)
 }
 static void App_InvalidateCalibration(void)
 {
+    s_app.stored_record_applied=0U;
+    if(s_app_private.store_pending){CalStore_Cancel();App_ReloadStored();}
+    s_app_private.store_pending=false;
+    HpCal_Cancel(HPCAL_REASON_CONDITION);
+    s_app_private.hp_active = false;
+    s_app.calibration_active = 0U;
     StartupCal_Cancel(STARTUP_CAL_REASON_CONDITION);
-    s_app.dark_cal_valid = s_app.analog_ready = 0U;
+    s_app.dark_cal_valid = s_app.light_cal_valid = s_app.analog_ready = 0U;
     s_app_private.auto_cal = false;
 }
 static void App_Invalidate(void)
@@ -99,14 +138,19 @@ static void App_NewTask(uint32_t source)
     s_app_private.task_started = false;
     s_app_private.task_expired = false;
     s_app_private.auto_cal = true;
+    s_app_private.hp_active = false;
+    HpCal_Cancel(HPCAL_REASON_CONDITION);
     s_app_private.skip_analog = false;
     s_app_private.reference_count = 0U;
     s_app_private.source = source;
     s_app.calibration_source = source;
-    s_app.analog_bypass_active = s_app.analog_check_faults = 0U;
-    s_app_private.failure_faults &= ~(1UL << 22);
+    s_app.analog_check_faults = s_app.dark_cal_done = 0U;
+    s_app.calibration_phase = STARTUP_CAL_DARK;
+    s_app_private.light_output_started = false;
+    s_app_private.frontend_started = false;
+    s_app_private.failure_faults &= ~(APP_FAULT_TASK_TIMEOUT | APP_FAULT_EMITTER | APP_FAULT_HIGHPASS);
     StartupCal_Cancel(STARTUP_CAL_REASON_CONDITION);
-    s_app.analog_ready = s_app.dark_cal_valid = 0U;
+    s_app.analog_ready = s_app.dark_cal_valid = s_app.light_cal_valid = 0U;
 }
 static startup_cal_context_t App_CalContext(void)
 {
@@ -118,18 +162,23 @@ static startup_cal_context_t App_CalContext(void)
                                    .vdda_mv = s_app.vdda_mv,
                                    .reference_mv = s_app.reference_mv,
                                    .sample_hz = BOARD_SAMPLE_HZ,
-                                   .resolution_bits = 12U,
-                                   .oversampling_ratio = 4U,
-                                   .oversampling_shift = 2U,
-                                   .sample_cycles_x10 = 125U,
+                                   .resolution_bits = BOARD_ADC_RESOLUTION_BITS,
+                                   .oversampling_ratio = BOARD_ADC_OVERSAMPLING_RATIO,
+                                   .oversampling_shift = BOARD_ADC_OVERSAMPLING_SHIFT,
+                                   .sample_cycles_x10 = BOARD_ADC_SAMPLE_CYCLES_X10,
                                    .channel = BOARD_ADC_STREAM_NUMBER,
                                    .differential = 1U,
-                                   .zero_code = BOARD_ADC_ZERO_CODE};
+                                   .zero_code = BOARD_ADC_ZERO_CODE,
+                                   .phase = s_app.calibration_phase,
+                                   .emitter_enabled = EmitterPwm_IsEnabled() ? 1U : 0U,
+                                   .emitter_period_us = s_emitter.enabled ? s_emitter.period_us : 0U,
+                                   .emitter_high_us = s_emitter.enabled ? s_emitter.high_us : 0U};
 }
 static void App_Stats(const driver_sample_stats_t *stats, void *context)
 {
     (void)context;
     StartupCal_AddStats(stats);
+    HpCal_AddStats(stats);
 }
 
 static bool App_RequestDiagnostic(app_diag_owner_t owner, uint32_t mask)
@@ -137,7 +186,11 @@ static bool App_RequestDiagnostic(app_diag_owner_t owner, uint32_t mask)
     if ((s_app_private.diag_owner != APP_DIAG_NONE) ||
         !Board_DeadlineReached(HAL_GetTick(), s_app_private.next_diag_ms))
         return false;
-    if (AdcStream_DiagnosticRequest(mask) != BOARD_OK)
+    board_result_t result = (owner == APP_DIAG_ANALOG && s_app.calibration_phase == STARTUP_CAL_LIGHT &&
+                             s_app_private.auto_cal)
+                                ? AdcStream_DiagnosticRequestIlluminated(mask)
+                                : AdcStream_DiagnosticRequest(mask);
+    if (result != BOARD_OK)
         return false;
     s_app_private.diag_owner = owner;
     s_app_private.diag_done = false;
@@ -149,10 +202,10 @@ static bool App_CommonModeInRange(const adc_diagnostic_t *d)
     if ((d->vdda_mv < s_app_private.config.vdda_min_mv) ||
         (d->vdda_mv > s_app_private.config.vdda_max_mv))
         return false;
-    uint32_t center = 4095U * d->vdda_mv;
-    uint32_t margin = 8190U * BOARD_ADC_COMMON_MODE_MV;
-    uint32_t low = (d->minimum[0] + d->minimum[1]) * d->vdda_mv;
-    uint32_t high = (d->maximum[0] + d->maximum[1]) * d->vdda_mv;
+    uint32_t center = BOARD_ADC_MAX_CODE * d->vdda_mv;
+    uint32_t margin = BOARD_ADC_FULL_SPAN * BOARD_ADC_COMMON_MODE_MV;
+    uint32_t low = (d->minimum[ADC_DIAGNOSTIC_INDEX_CH5] + d->minimum[ADC_DIAGNOSTIC_INDEX_CH6]) * d->vdda_mv;
+    uint32_t high = (d->maximum[ADC_DIAGNOSTIC_INDEX_CH5] + d->maximum[ADC_DIAGNOSTIC_INDEX_CH6]) * d->vdda_mv;
     return (low + margin >= center) && (high <= center + margin);
 }
 static void App_PollDiagnostic(void)
@@ -163,33 +216,30 @@ static void App_PollDiagnostic(void)
     uint32_t now = HAL_GetTick();
     s_app.diag_requested_mask = d.channel_mask;
     s_app.diag_valid_mask = d.completed_mask & ~d.pending_mask;
-    s_app.diag_opamp_csr = d.opamp_csr;
     s_app.diag_ms = now;
     if ((s_app.diag_valid_mask & ADC_DIAGNOSTIC_CH5) != 0U) {
-        s_app.diag_ch5 = d.sample[0];
-        s_app.diag_ch5_ms = now;
+        s_app.diag_ch5 = d.sample[ADC_DIAGNOSTIC_INDEX_CH5];
     }
     if ((s_app.diag_valid_mask & ADC_DIAGNOSTIC_CH6) != 0U) {
-        s_app.diag_ch6 = d.sample[1];
-        s_app.diag_ch6_ms = now;
+        s_app.diag_ch6 = d.sample[ADC_DIAGNOSTIC_INDEX_CH6];
     }
     if ((s_app.diag_valid_mask & ADC_DIAGNOSTIC_CH8) != 0U) {
-        s_app.diag_ch8 = d.sample[2];
-        s_app.diag_ch8_ms = now;
+        s_app.diag_ch8 = d.sample[ADC_DIAGNOSTIC_INDEX_CH8];
     }
     if ((s_app.diag_valid_mask & ADC_DIAGNOSTIC_VREFINT) != 0U) {
-        s_app.diag_vrefint = d.sample[3];
-        s_app.diag_vrefint_ms = now;
+        s_app.diag_vrefint = d.sample[ADC_DIAGNOSTIC_INDEX_VREFINT];
     }
     if ((s_app.diag_valid_mask & ADC_DIAGNOSTIC_DIFF5) != 0U) {
-        s_app.diag_diff5 = d.sample[4];
-        s_app.diag_diff5_ms = now;
-        s_app.diag_diff_uv = (int32_t)(((int64_t)d.sample[4] - (int64_t)BOARD_ADC_ZERO_CODE) *
-                                      (d.vdda_mv != 0U ? d.vdda_mv : s_app.vdda_mv) * 1000 / 2048);
+        s_app.diag_diff5 = d.sample[ADC_DIAGNOSTIC_INDEX_DIFF5];
+        s_app.diag_diff_uv = (int32_t)(((int64_t)d.sample[ADC_DIAGNOSTIC_INDEX_DIFF5] -
+                                       (int64_t)BOARD_ADC_ZERO_CODE) *
+                                      (d.vdda_mv != 0U ? d.vdda_mv : s_app.vdda_mv) *
+                                      BOARD_UV_PER_MV / BOARD_ADC_HALF_SPAN);
     }
     if ((s_app.diag_valid_mask & (ADC_DIAGNOSTIC_CH5 | ADC_DIAGNOSTIC_CH6 | ADC_DIAGNOSTIC_VREFINT)) ==
         (ADC_DIAGNOSTIC_CH5 | ADC_DIAGNOSTIC_CH6 | ADC_DIAGNOSTIC_VREFINT)) {
-        s_app.common_mode_mv = ((d.sample[0] + d.sample[1]) * d.vdda_mv + 4095U) / 8190U;
+        s_app.common_mode_mv = ((d.sample[ADC_DIAGNOSTIC_INDEX_CH5] + d.sample[ADC_DIAGNOSTIC_INDEX_CH6]) *
+                                d.vdda_mv + BOARD_ADC_MAX_CODE) / BOARD_ADC_FULL_SPAN;
         s_app.common_mode_ok = App_CommonModeInRange(&d) ? 1U : 0U;
     }
     s_app.diag_result = (uint32_t)d.result;
@@ -270,7 +320,8 @@ static void App_AnalogService(void)
     if (s_app_private.diag_done) {
         const adc_diagnostic_t *d = &s_app_private.diagnostic;
         bool good = App_VoltageInRange(d);
-        uint32_t reference = (d->sample[0] * d->vdda_mv + 2047U) / 4095U;
+        uint32_t reference = (d->sample[ADC_DIAGNOSTIC_INDEX_CH5] * d->vdda_mv + BOARD_ADC_MAX_CODE / 2U) /
+                             BOARD_ADC_MAX_CODE;
         uint32_t half = d->vdda_mv / 2U, i, low = UINT32_MAX, high = 0U;
         uint32_t checks = 0U;
         uint32_t supply_previous = s_power.vdda_mv;
@@ -281,6 +332,11 @@ static void App_AnalogService(void)
             ((d->vdda_mv > supply_previous ? d->vdda_mv - supply_previous : supply_previous - d->vdda_mv) >
              s_app_private.config.vdda_span_mv)) {
             PowerMonitor_SetVoltage(d->vdda_mv, false);
+            if (s_app.calibration_phase == STARTUP_CAL_LIGHT) {
+                EmitterPwm_Disable();
+                App_InvalidateCalibration();
+                s_app_private.skip_analog = true;
+            }
             s_app.analog_ready = 0U;
             s_app_private.reference_count = 0U;
             App_ResetSupply();
@@ -291,14 +347,14 @@ static void App_AnalogService(void)
         if ((reference > half ? reference - half : half - reference) >
             s_app_private.config.reference_tolerance_mv)
             checks |= APP_ANALOG_REFERENCE_RANGE;
-        for (i = 0U; i <= 1U; ++i)
+        for (i = ADC_DIAGNOSTIC_INDEX_CH5; i <= ADC_DIAGNOSTIC_INDEX_CH6; ++i)
             if ((d->minimum[i] < s_app_private.config.clip_low) ||
                 (d->maximum[i] > s_app_private.config.clip_high))
                 checks |= APP_ANALOG_INPUT_RANGE;
         if (!App_CommonModeInRange(d))
             checks |= APP_ANALOG_COMMON_MODE;
-        if ((d->minimum[4] < s_app_private.config.clip_low) ||
-            (d->maximum[4] > s_app_private.config.clip_high))
+        if ((d->minimum[ADC_DIAGNOSTIC_INDEX_DIFF5] < s_app_private.config.clip_low) ||
+            (d->maximum[ADC_DIAGNOSTIC_INDEX_DIFF5] > s_app_private.config.clip_high))
             checks |= APP_ANALOG_DIFF_RANGE;
         if (checks != 0U)
             s_app_private.reference_count = 0U;
@@ -322,18 +378,6 @@ static void App_AnalogService(void)
             ((high - low) > s_app_private.config.reference_span_mv))
             checks |= APP_ANALOG_REFERENCE_UNSTABLE;
         s_app.analog_check_faults = checks;
-        if (APP_ANALOG_CHECK_BYPASS != 0) {
-            /* 显式台架构建只放行RAW，保留未通过证据，不能伪造analog_ready。 */
-            s_app.analog_bypass_active = 1U;
-            s_app.analog_bypassed_faults |= checks;
-            s_app.analog_ready = s_app.dark_cal_valid = 0U;
-            s_app_private.auto_cal = false;
-            s_app_private.skip_analog = true;
-            StartupCal_Cancel(STARTUP_CAL_REASON_CONDITION);
-            s_app_private.clock_requested = false;
-            App_SetStage(APP_START_CLOCK);
-            return;
-        }
         if (checks == 0U) {
             s_app.analog_ready = 1U;
             s_app_private.clock_requested = false;
@@ -351,9 +395,292 @@ static void App_TimeoutService(uint32_t now)
         s_app_private.auto_cal = false;
         s_app_private.skip_analog = true;
         StartupCal_Fail(STARTUP_CAL_REASON_TIMEOUT);
-        App_Failure(1UL << 22, STARTUP_CAL_REASON_TIMEOUT);
+        App_Failure(APP_FAULT_TASK_TIMEOUT, STARTUP_CAL_REASON_TIMEOUT);
+        if (s_app.calibration_phase == STARTUP_CAL_LIGHT)
+            EmitterPwm_Disable();
         if (s_app_private.diag_owner == APP_DIAG_ANALOG)
             (void)AdcStream_CancelDiagnostic();
+    }
+}
+board_result_t App_HighpassRequest(bool empty_confirmed, uint32_t source, uint32_t *job_id)
+{
+    if (!empty_confirmed || job_id == NULL || source < 1U || source > 2U) return BOARD_INVALID;
+    if (s_app_private.hp_active || s_app_private.store_pending || s_app_private.diag_owner != APP_DIAG_NONE ||
+        s_app.measurement_ready!=0U || !PulseOut_IsIdle() || !ShotReport_IsIdle()) return BOARD_BUSY;
+    if (!s_app_private.startup_complete ||
+        (s_app.startup_stage != APP_START_READY && s_app.startup_stage != APP_START_RAW) ||
+        !PowerMonitor_IsQualified() || !AdcStream_FrontendReady() || !AdcStream_IsRunning() ||
+        s_app.boot_status != 1U || !EmitterPwm_IsEnabled() || s_emitter.high_us != s_emitter.period_us)
+        return BOARD_NOT_READY;
+    hpcal_config_t config = s_hpcal_config;
+    startup_cal_context_t c = App_CalContext();
+    if (!HpCal_Begin(&config, &c)) return BOARD_INVALID;
+    s_app_private.hp_return_stage = s_app.startup_stage;
+    s_app_private.hp_started_ms = HAL_GetTick();
+    s_app_private.auto_cal = false;
+    s_app_private.hp_active = true;
+    s_app.stored_record_applied=0U;
+    s_app.calibration_active = 1U;
+    s_app.calibration_request_source = source;
+    s_app.calibration_job_ms = 0U;
+    s_app_private.hp_edge_started = false;
+    s_app_private.hp_stream_errors = App_StreamErrors();
+    s_app_private.hp_failure = 0U;
+    s_app_private.failure_faults &= ~APP_FAULT_HIGHPASS;
+    s_app_private.light_output_started = false;
+    if (!StartupCal_Request(&s_app_private.config, &c, true, HAL_GetTick())) {
+        s_app_private.hp_active = false;
+        s_app.calibration_active = 0U;
+        HpCal_Cancel(HPCAL_REASON_CONDITION);
+        return BOARD_INVALID;
+    }
+    *job_id = s_hpcal.job_id;
+    App_SetStage(APP_START_HP_PRECHECK);
+    return BOARD_OK;
+}
+board_result_t App_HighpassCancel(uint32_t job_id)
+{
+    if (job_id == 0U || job_id != s_hpcal.job_id) return BOARD_EXPIRED;
+    if(s_app_private.store_pending) {
+        CalStore_Cancel();s_app_private.store_pending=false;s_app.calibration_active=0U;
+        App_ReloadStored();EmitterPwm_Disable();App_SetStage(APP_START_STOPPED);return BOARD_OK;
+    }
+    if (!s_app_private.hp_active) return BOARD_NOT_READY;
+    App_InvalidateCalibration();
+    HpCal_Cancel(HPCAL_REASON_CANCELLED);
+    StartupCal_Cancel(STARTUP_CAL_REASON_CANCELLED);
+    EmitterPwm_Disable();
+    App_SetStage(APP_START_RAW);
+    return BOARD_OK;
+}
+static void App_HpFailure(uint32_t reason)
+{
+    if (s_app_private.hp_failure == 0U)
+        s_app_private.hp_failure = reason;
+}
+board_result_t App_CalibrationSave(uint32_t job_id)
+{
+    if(s_app_private.hp_active||s_app_private.store_pending||!PulseOut_IsIdle()||!ShotReport_IsIdle()||
+       s_app_private.diag_owner!=APP_DIAG_NONE)return BOARD_BUSY;
+    if(job_id==0U||job_id!=s_hpcal.job_id)return BOARD_EXPIRED;
+    if(!s_app_private.startup_complete ||
+       (s_app.startup_stage!=APP_START_READY&&s_app.startup_stage!=APP_START_RAW))return BOARD_NOT_READY;
+    if(!s_hpcal.valid||!s_cal.valid||s_cal.phase!=STARTUP_CAL_LIGHT||!AdcStream_IsRunning()||
+       !PowerMonitor_IsQualified()||!EmitterPwm_IsEnabled()||s_emitter.high_us!=s_emitter.period_us)
+        return BOARD_NOT_READY;
+    if(s_hpcal.loaded_from_flash&&s_app.stored_record_valid)
+        return CalStore_ConfirmLoaded()?BOARD_OK:BOARD_ERROR;
+    calibration_record_t *r=&s_app_private.stored_record;
+    *r=(calibration_record_t){.schema=CAL_RECORD_SCHEMA_CURRENT,.size=sizeof(*r),.sample_hz=BOARD_SAMPLE_HZ,.channel=BOARD_ADC_STREAM_NUMBER};
+    if(!StartupCal_GetResultForPhase(STARTUP_CAL_DARK,&r->dark)||
+       !StartupCal_GetResultForPhase(STARTUP_CAL_LIGHT,&r->light)||
+       !HpCal_GetResult(HPCAL_LIGHT_ON,&r->forward)||!HpCal_GetResult(HPCAL_LIGHT_OFF,&r->reverse)||
+       !CalRecord_Validate(r))return BOARD_INVALID;
+    App_Invalidate();
+    s_app_private.store_pending=true;s_app_private.store_stop_requested=false;
+    s_app_private.store_started_ms=HAL_GetTick();s_app.calibration_active=1U;
+    s_app.stored_record_applied=0U;
+    App_SetStage(APP_START_STORE_STOP);
+    return BOARD_OK;
+}
+static void App_StoreService(void)
+{
+    if(!s_app_private.store_pending)return;
+    if(s_app.startup_stage==APP_START_STORE_STOP) {
+        if(!s_app_private.store_stop_requested) {
+            if(AdcStream_Stop()!=BOARD_OK)return;
+            s_app_private.store_stop_requested=true;
+        }
+        if(!AdcStream_IsQuiescent()) {
+            if(HAL_GetTick()-s_app_private.store_started_ms>100U) {
+                App_Failure(APP_FAULT_STORE,1U);App_SetStage(APP_START_FAULT);
+            }
+            return;
+        }
+        if(!PulseOut_IsIdle()||EmitterPwm_IsEnabled()||
+           (Board_CheckConfiguration()&BOARD_CONFIG_ACQUISITION)!=0U) {
+            App_Failure(APP_FAULT_STORE,2U);App_SetStage(APP_START_FAULT);return;
+        }
+        if(CanRaw_IsReady()&&!CanRaw_TxIdle()&&HAL_GetTick()-s_app_private.store_started_ms<100U)return;
+        CanRaw_MaintenanceBoundary();
+        if(!CalStore_Request(&s_app_private.stored_record,sizeof(s_app_private.stored_record))) {
+            App_Failure(APP_FAULT_STORE,3U);App_SetStage(APP_START_FAULT);return;
+        }
+        App_SetStage(APP_START_STORE_WRITE);
+    } else {
+        CalStore_Service(PowerMonitor_IsQualified()&&AdcStream_IsQuiescent()&&!EmitterPwm_IsEnabled());
+        if(s_store.state!=CAL_STORE_DONE&&s_store.state!=CAL_STORE_FAILED)return;
+        if(s_store.state==CAL_STORE_FAILED)App_Failure(APP_FAULT_STORE,s_store.reason);
+        else s_app_private.failure_faults&=~APP_FAULT_STORE;
+        App_ReloadStored();
+        s_app_private.store_pending=false;s_app.calibration_active=0U;
+        CanRaw_MaintenanceBoundary();
+        /* SAVE即显式空管维护：重走供电/正式校准、暗/有光检查和新段自检，不直接回READY。 */
+        App_NewTask(STARTUP_CAL_SOURCE_CONFIRMED);
+        s_app_private.boot_started=s_app_private.boot_complete=false;s_app.boot_status=0U;
+        s_app_private.frontend_started=false;s_app_private.stream_requested=false;
+        App_ResetSupply();App_SetStage(APP_START_SUPPLY);
+    }
+}
+static board_result_t App_CalControl(uint8_t opcode,uint32_t argument,uint32_t *value)
+{
+    if(opcode==CAL_CONTROL_START)return App_HighpassRequest(argument==1U,2U,value);
+    if(opcode==CAL_CONTROL_CANCEL){board_result_t r=App_HighpassCancel(argument);*value=argument;return r;}
+    if(opcode==CAL_CONTROL_SAVE){board_result_t r=App_CalibrationSave(argument);*value=argument;return r;}
+    if(opcode!=CAL_CONTROL_READ)return BOARD_INVALID;
+    switch(argument) {
+    case 0U:*value=s_hpcal.job_id;break;case 1U:*value=s_app.startup_stage;break;
+    case 2U:*value=s_hpcal.status;break;case 3U:*value=s_hpcal.reason;break;
+    case 4U:*value=s_app.calibration_active|(s_hpcal.valid<<1U)|((s_hpcal.fitted_mask&3U)<<2U)|
+                   (s_app.light_cal_valid<<4U);break;
+    case 5U:*value=s_app.calibration_job_ms;break;case 6U:*value=s_adc.segment;break;
+    case 0x300U:*value=s_store.state;break;case 0x301U:*value=s_store.reason;break;
+    case 0x302U:*value=s_store.active_slot;break;case 0x303U:*value=s_store.sequence;break;
+    case 0x304U:*value=s_store.slot_a;break;case 0x305U:*value=s_store.slot_b;break;
+    case 0x306U:*value=s_app.stored_record_valid|(s_app.stored_record_applied<<1U);break;
+    default: {
+        const volatile hpcal_result_t *r;
+        uint32_t field;
+        if(argument>=0x100U&&argument<=0x108U){r=&s_hpcal.forward;field=argument-0x100U;}
+        else if(argument>=0x200U&&argument<=0x208U){r=&s_hpcal.reverse;field=argument-0x200U;}
+        else return BOARD_INVALID;
+        switch(field){case 0U:*value=r->job_id;break;case 1U:*value=r->reason;break;case 2U:*value=r->tau_us;break;
+            case 3U:*value=r->r2_ppm;break;case 4U:*value=r->fit_rms_q8;break;
+            case 5U:*value=(uint32_t)r->amplitude_q16;break;case 6U:*value=r->noise_q8;break;
+            case 7U:*value=r->tau_early_us;break;default:*value=r->tau_late_us;break;}
+        break;
+    }}
+    return BOARD_OK;
+}
+static bool App_HpRequestStatic(startup_cal_phase_t phase, app_startup_stage_t stage)
+{
+    s_app.calibration_phase = (uint32_t)phase;
+    startup_cal_context_t c = App_CalContext();
+    if (!StartupCal_Request(&s_app_private.config, &c, true, HAL_GetTick()))
+        return false;
+    App_SetStage(stage);
+    return true;
+}
+static void App_HpRestoreLight(void)
+{
+    if (!EmitterPwm_IsEnabled() &&
+        (EmitterPwm_Configure(BOARD_EMITTER_CONTINUOUS_PERIOD_US, BOARD_EMITTER_CONTINUOUS_PERIOD_US) != BOARD_OK ||
+         EmitterPwm_Enable() != BOARD_OK)) {
+        App_Failure(APP_FAULT_EMITTER, BOARD_ERROR);
+        App_SetStage(APP_START_FAULT);
+        return;
+    }
+    if (!App_HpRequestStatic(STARTUP_CAL_LIGHT, APP_START_HP_LIGHT_SETTLE)) {
+        App_Failure(APP_FAULT_HIGHPASS, HPCAL_REASON_BASELINE);
+        App_InvalidateCalibration();
+        EmitterPwm_Disable();
+        App_SetStage(APP_START_RAW);
+    }
+}
+static void App_HpService(void)
+{
+    uint32_t now = HAL_GetTick();
+    app_startup_stage_t stage = (app_startup_stage_t)s_app.startup_stage;
+    bool dynamic = stage == APP_START_HP_OFF || stage == APP_START_HP_ON;
+    bool on = stage == APP_START_HP_ON || stage == APP_START_HP_LIGHT_SETTLE || stage == APP_START_HP_PRECHECK;
+    if (!s_app_private.hp_active)
+        return;
+    s_app.calibration_job_ms = now - s_app_private.hp_started_ms;
+    if (!PowerMonitor_IsQualified() || !AdcStream_IsRunning() ||
+        App_StreamErrors() != s_app_private.hp_stream_errors) {
+        App_Failure(APP_FAULT_HIGHPASS, HPCAL_REASON_CONDITION);
+        App_InvalidateCalibration();
+        EmitterPwm_Disable();
+        App_SetStage(APP_START_RAW);
+        return;
+    }
+    if (!dynamic || s_app_private.hp_edge_started) {
+        if (EmitterPwm_IsEnabled() != on ||
+            (on && s_emitter.high_us != s_emitter.period_us)) {
+            App_Failure(APP_FAULT_EMITTER, BOARD_NOT_READY);
+            App_SetStage(APP_START_FAULT);
+            return;
+        }
+    } else if (EmitterPwm_IsEnabled() == on) {
+        App_Failure(APP_FAULT_EMITTER, BOARD_NOT_READY);
+        App_SetStage(APP_START_FAULT);
+        return;
+    }
+    if (dynamic) {
+        if (!s_app_private.hp_edge_started) {
+            adc_stream_snapshot_t snapshot;
+            if (AdcStream_GetSnapshot(&snapshot) != BOARD_OK) {
+                if (now - s_app_private.stage_ms >= 1000U) {
+                    App_Failure(APP_FAULT_HIGHPASS, HPCAL_REASON_EDGE);
+                    App_InvalidateCalibration();
+                    EmitterPwm_Disable();
+                    App_SetStage(APP_START_RAW);
+                }
+                return;
+            }
+            uint64_t before = snapshot.trigger_ticks - snapshot.run_start_ticks, ticks;
+            if (on) {
+                if (EmitterPwm_Configure(BOARD_EMITTER_CONTINUOUS_PERIOD_US, BOARD_EMITTER_CONTINUOUS_PERIOD_US) != BOARD_OK ||
+                    EmitterPwm_Enable() != BOARD_OK) {
+                    App_Failure(APP_FAULT_EMITTER, BOARD_ERROR); App_SetStage(APP_START_FAULT); return;
+                }
+            } else EmitterPwm_Disable();
+            board_result_t captured = SampleClock_Capture(&ticks, NULL, NULL);
+            uint64_t after = captured == BOARD_OK ? ticks - snapshot.run_start_ticks : before + BOARD_SAMPLE_HZ;
+            s_app.calibration_phase = on ? STARTUP_CAL_LIGHT : STARTUP_CAL_DARK;
+            if (!HpCal_StartDirection(on ? HPCAL_LIGHT_ON : HPCAL_LIGHT_OFF, before, after,
+                                     &s_app_private.hp_precondition, now) && s_hpcal.status != HPCAL_FAILED)
+                HpCal_Fail(HPCAL_REASON_INVALID);
+            s_app_private.hp_edge_started = true;
+        }
+        startup_cal_context_t c = App_CalContext();
+        HpCal_Service(now, &c, true);
+        if (s_hpcal.status == HPCAL_COMPLETE || s_hpcal.status == HPCAL_FAILED ||
+            s_hpcal.status == HPCAL_CANCELLED) {
+            if (s_hpcal.status != HPCAL_COMPLETE) App_HpFailure(s_hpcal.reason);
+            if (on) App_HpRestoreLight();
+            else if (!App_HpRequestStatic(STARTUP_CAL_DARK, APP_START_HP_DARK_SETTLE)) {
+                App_HpFailure(HPCAL_REASON_BASELINE);
+                App_HpRestoreLight();
+            }
+        }
+        return;
+    }
+    startup_cal_context_t c = App_CalContext();
+    StartupCal_Service(now, &c, PowerMonitor_IsQualified() && AdcStream_FrontendReady());
+    if (StartupCal_GetStatus() == STARTUP_CAL_VALID) {
+        if (stage == APP_START_HP_PRECHECK) {
+            (void)StartupCal_GetResultForPhase(STARTUP_CAL_LIGHT, &s_app_private.hp_precondition);
+            StartupCal_Cancel(STARTUP_CAL_REASON_CONDITION);
+            s_app_private.hp_edge_started = false;
+            App_SetStage(APP_START_HP_OFF);
+        } else if (!on) {
+            (void)StartupCal_GetResultForPhase(STARTUP_CAL_DARK, &s_app_private.hp_precondition);
+            StartupCal_Cancel(STARTUP_CAL_REASON_CONDITION);
+            s_app_private.hp_edge_started = false;
+            App_SetStage(APP_START_HP_ON);
+        } else {
+            s_app_private.hp_active = false;
+            s_app.calibration_active = 0U;
+            s_app_private.light_output_started = true;
+            if (!HpCal_Commit(&c, s_app_private.hp_failure == 0U))
+                App_Failure(APP_FAULT_HIGHPASS, s_app_private.hp_failure != 0U
+                                                  ? s_app_private.hp_failure : HPCAL_REASON_CONDITION);
+            App_SetStage((app_startup_stage_t)s_app_private.hp_return_stage);
+            if (!s_app_private.startup_complete) {
+                s_app.startup_elapsed_ms = now - s_app_private.started_ms;
+                s_app_private.startup_complete = true;
+            }
+        }
+    } else if (StartupCal_GetStatus() == STARTUP_CAL_FAILED || StartupCal_GetStatus() == STARTUP_CAL_CANCELLED) {
+        App_HpFailure(HPCAL_REASON_BASELINE);
+        if (!on) App_HpRestoreLight();
+        else {
+            App_Failure(APP_FAULT_HIGHPASS, HPCAL_REASON_BASELINE);
+            App_InvalidateCalibration();
+            EmitterPwm_Disable();
+            App_SetStage(APP_START_RAW);
+        }
     }
 }
 static void App_StartupService(void)
@@ -375,7 +702,29 @@ static void App_StartupService(void)
         App_SetStage(APP_START_POWER_WAIT);
         return;
     }
+    if ((s_app_private.auto_cal || s_app.startup_stage == APP_START_READY) &&
+        s_app.calibration_phase == STARTUP_CAL_LIGHT &&
+        s_app_private.light_output_started && !EmitterPwm_IsEnabled() &&
+        AdcStream_State() != ADC_STREAM_FAULT) {
+        StartupCal_Fail(STARTUP_CAL_REASON_CONDITION);
+        App_Failure(APP_FAULT_EMITTER, BOARD_NOT_READY);
+        s_app_private.auto_cal = false;
+        EmitterPwm_Disable();
+        App_SetStage(APP_START_FAULT);
+        return;
+    }
     switch ((app_startup_stage_t)s_app.startup_stage) {
+    case APP_START_HP_OFF:
+    case APP_START_HP_DARK_SETTLE:
+    case APP_START_HP_ON:
+    case APP_START_HP_LIGHT_SETTLE:
+    case APP_START_HP_PRECHECK:
+        App_HpService();
+        break;
+    case APP_START_STORE_STOP:
+    case APP_START_STORE_WRITE:
+        App_StoreService();
+        break;
     case APP_START_POWER_WAIT:
         if (AdcStream_State() == ADC_STREAM_FAULT) {
             if (AdcStream_Recover() == BOARD_OK) {
@@ -387,7 +736,7 @@ static void App_StartupService(void)
         break;
     case APP_START_ADC:
         if (AdcStream_State() == ADC_STREAM_FAULT) {
-            App_Failure(1UL << 18, BOARD_ERROR);
+            App_Failure(APP_FAULT_ADC_START, BOARD_ERROR);
             App_SetStage(APP_START_FAULT);
         } else if (AdcStream_IsCoreReady() && (AdcStream_State() == ADC_STREAM_STOPPED)) {
             App_ResetSupply();
@@ -415,15 +764,23 @@ static void App_StartupService(void)
             s_app_private.task_started_ms = now;
         }
         if (!s_app_private.frontend_started) {
-            board_result_t analog = AnalogOut_Init();
-            if (analog != BOARD_OK)
-                App_Failure(1UL << 16, (uint32_t)analog);
-            if (AdcStream_Prepare() != BOARD_OK) {
-                App_Failure(1UL << 18, BOARD_ERROR);
-                App_SetStage(APP_START_FAULT);
-                break;
-            }
             s_app_private.frontend_started = true;
+            s_app_private.frontend_started_ms = now;
+        }
+        if (AdcStream_Prepare() != BOARD_OK) {
+            App_Failure(APP_FAULT_ADC_START, BOARD_ERROR);
+            App_SetStage(APP_START_FAULT);
+            break;
+        }
+        if ((AnalogOut_Init() != BOARD_OK) || !AnalogOut_ThresholdSettled()) {
+            if ((now - s_app_private.frontend_started_ms) < BOARD_ADC_TIMEOUT_MS)
+                break;
+            /* DAC失败只保留原始采样排查资格，不能继续自动点亮或提交标定。 */
+            App_Failure(APP_FAULT_ANALOG, BOARD_NOT_READY);
+            App_InvalidateCalibration();
+            s_app_private.skip_analog = true;
+        } else {
+            s_app_private.failure_faults &= ~APP_FAULT_ANALOG;
         }
         if (AdcStream_FrontendReady()) {
             s_app_private.next_diag_ms = now;
@@ -432,6 +789,7 @@ static void App_StartupService(void)
         }
         break;
     case APP_START_ANALOG:
+    case APP_START_LIGHT_ANALOG:
         if (s_app_private.skip_analog) {
             if (s_app_private.diag_done) {
                 s_app_private.diag_owner = APP_DIAG_NONE;
@@ -463,11 +821,12 @@ static void App_StartupService(void)
             break;
         }
         if (!s_app_private.stream_requested) {
-            board_result_t result = AdcStream_Start();
+            board_result_t result = (s_app_private.auto_cal && s_app.calibration_phase == STARTUP_CAL_LIGHT)
+                                        ? AdcStream_StartIlluminated() : AdcStream_Start();
             if (result == BOARD_OK)
                 s_app_private.stream_requested = true;
             else if (result != BOARD_BUSY) {
-                App_Failure(1UL << 18, (uint32_t)result);
+                App_Failure(APP_FAULT_ADC_START, (uint32_t)result);
                 App_SetStage(APP_START_FAULT);
             }
         } else if (AdcStream_IsRunning()) {
@@ -487,25 +846,27 @@ static void App_StartupService(void)
             s_app_private.boot_errors = App_StreamErrors();
             s_app_private.boot_segment = s_adc.segment;
         } else if ((now - s_app_private.boot_ms) >= BOARD_BOOT_SAMPLE_MS) {
-            uint64_t expected = (uint64_t)(now - s_app_private.boot_ms) * (BOARD_SAMPLE_HZ / 1000UL);
+            uint64_t expected = (uint64_t)(now - s_app_private.boot_ms) * BOARD_SAMPLE_PER_MS;
             s_app.boot_samples = s_adc.samples - s_app_private.boot_samples;
-            s_app.boot_status = ((s_app.boot_samples >= expected * 9U / 10U) &&
-                                 (s_app.boot_samples <= expected * 11U / 10U) &&
-                                 (s_app_private.boot_errors == App_StreamErrors()) &&
-                                 (s_app_private.boot_segment == s_adc.segment))
-                                    ? 1U
-                                    : 2U;
+            s_app.boot_status =
+                ((s_app.boot_samples >= expected * BOARD_RATE_MIN_PERCENT / BOARD_RATE_PERCENT_BASE) &&
+                 (s_app.boot_samples <= expected * BOARD_RATE_MAX_PERCENT / BOARD_RATE_PERCENT_BASE) &&
+                 (s_app_private.boot_errors == App_StreamErrors()) &&
+                 (s_app_private.boot_segment == s_adc.segment))
+                    ? 1U
+                    : 2U;
             s_app_private.boot_complete = true;
             if (s_app.boot_status == 2U) {
-                App_Failure(1UL << 20, BOARD_ERROR);
+                App_Failure(APP_FAULT_BOOT_RATE, BOARD_ERROR);
                 (void)AdcStream_Stop();
                 App_SetStage(APP_START_FAULT);
             } else if (s_app_private.auto_cal && (s_app.analog_ready != 0U)) {
                 startup_cal_context_t c = App_CalContext();
                 if (StartupCal_Request(&s_app_private.config, &c, true, s_app_private.task_started_ms))
-                    App_SetStage(APP_START_DARK_CAL);
+                    App_SetStage(s_app.calibration_phase == STARTUP_CAL_LIGHT ? APP_START_LIGHT_CAL
+                                                                            : APP_START_DARK_CAL);
                 else {
-                    App_Failure(1UL << 22, STARTUP_CAL_REASON_INVALID);
+                    App_Failure(APP_FAULT_TASK_TIMEOUT, STARTUP_CAL_REASON_INVALID);
                     App_SetStage(APP_START_RAW);
                 }
             } else
@@ -513,25 +874,80 @@ static void App_StartupService(void)
         }
         break;
     case APP_START_DARK_CAL:
-    case APP_START_DARK_READY: {
+    case APP_START_LIGHT_CAL:
+    case APP_START_READY: {
         startup_cal_context_t c = App_CalContext();
         bool conditions = PowerMonitor_IsQualified() && AdcStream_IsRunning() && (s_app.analog_ready != 0U) &&
-                          (s_emitter.enabled == 0U);
+                          (s_app.calibration_phase == STARTUP_CAL_LIGHT
+                               ? (EmitterPwm_IsEnabled() && s_emitter.high_us == s_emitter.period_us)
+                               : (s_emitter.enabled == 0U));
         StartupCal_Service(now, &c, conditions);
         if (StartupCal_GetStatus() == STARTUP_CAL_VALID) {
-            s_app_private.auto_cal = false;
-            App_SetStage(APP_START_DARK_READY);
-            if (!s_app_private.startup_complete) {
+            if (s_app.calibration_phase == STARTUP_CAL_DARK) {
+                s_app.dark_cal_done = 1U;
+                App_SetStage(APP_START_DARK_READY);
+            } else {
+                s_app_private.auto_cal = false;
+                bool initial_light=s_app.startup_stage==APP_START_LIGHT_CAL;
+                App_SetStage(APP_START_READY);
+                if(initial_light&&s_app.stored_record_valid&&CalRecord_Matches(&s_app_private.stored_record,&c)) {
+                    HpCal_UseStored(&s_app_private.stored_record.forward,&s_app_private.stored_record.reverse,&c);
+                    s_app.stored_record_applied=1U;
+                }
+                HpCal_Service(now, &c, conditions);
+            }
+            if (s_app.calibration_phase == STARTUP_CAL_LIGHT && !s_app_private.startup_complete) {
                 s_app.startup_elapsed_ms = now - s_app_private.started_ms;
                 s_app_private.startup_complete = true;
             }
         } else if ((StartupCal_GetStatus() == STARTUP_CAL_FAILED) ||
                    (StartupCal_GetStatus() == STARTUP_CAL_CANCELLED)) {
+            HpCal_Cancel(HPCAL_REASON_CONDITION);
             s_app_private.auto_cal = false;
+            if (s_app.calibration_phase == STARTUP_CAL_LIGHT)
+                EmitterPwm_Disable();
+            if (StartupCal_GetStatus() == STARTUP_CAL_FAILED)
+                App_Failure(APP_FAULT_TASK_TIMEOUT, s_cal.reason);
             App_SetStage(APP_START_RAW);
         }
         break;
     }
+    case APP_START_DARK_READY:
+        /* 暗场结果已独立保存。明确切段后开启光源，不能混入点亮过渡样本。 */
+        if (AdcStream_Stop() == BOARD_OK) {
+            StartupCal_Cancel(STARTUP_CAL_REASON_CONDITION);
+            s_app.calibration_phase = STARTUP_CAL_LIGHT;
+            s_app.analog_ready = s_app.dark_cal_valid = 0U;
+            s_app_private.reference_count = 0U;
+            s_app_private.task_started_ms = now;
+            s_app_private.task_expired = false;
+            s_app_private.light_output_started = false;
+            s_app_private.boot_started = s_app_private.boot_complete = false;
+            s_app.boot_status = 0U;
+            App_SetStage(APP_START_LIGHT_PREPARE);
+        }
+        break;
+    case APP_START_LIGHT_PREPARE:
+        if (AdcStream_State() != ADC_STREAM_STOPPED)
+            break;
+        if (!s_app_private.auto_cal) {
+            s_app_private.skip_analog = true;
+            s_app_private.clock_requested = false;
+            App_SetStage(APP_START_ANALOG);
+            break;
+        }
+        if ((s_app.config_faults & BOARD_CONFIG_PWM) != 0U ||
+            EmitterPwm_Configure(BOARD_EMITTER_CONTINUOUS_PERIOD_US, BOARD_EMITTER_CONTINUOUS_PERIOD_US) != BOARD_OK ||
+            EmitterPwm_Enable() != BOARD_OK) {
+            App_Failure(APP_FAULT_EMITTER, BOARD_NOT_READY);
+            App_SetStage(APP_START_FAULT);
+            break;
+        }
+        s_app_private.light_output_started = true;
+        s_app_private.next_diag_ms = now;
+        s_app_private.clock_requested = false;
+        App_SetStage(APP_START_LIGHT_ANALOG);
+        break;
     default:
         break;
     }
@@ -550,20 +966,23 @@ static void App_DebugCommand(void)
     if (command == 0U)
         return;
     s_app.command = 0U;
+    if(s_app_private.store_pending&&command!=APP_CMD_CANCEL_CAL) {
+        s_app.command_result=BOARD_BUSY;return;
+    }
     switch (command) {
-    case 1U:
-        result = AdcStream_Recover();
+    case APP_CMD_RECOVER:
+        result = AdcStream_State() == ADC_STREAM_STOPPED ? AdcStream_RequestCalibration() : AdcStream_Recover();
         if (result == BOARD_OK) {
             App_Invalidate();
             s_app_private.skip_analog = false;
             s_app_private.frontend_started = false;
-            s_app_private.failure_faults &= ~((1UL << 18) | (1UL << 20));
+            s_app_private.failure_faults &= ~(APP_FAULT_ADC_START | APP_FAULT_BOOT_RATE);
             s_app_private.diag_owner = APP_DIAG_NONE;
             s_app_private.diag_done = false;
             App_SetStage(APP_START_ADC);
         }
         break;
-    case 2U:
+    case APP_CMD_DIAGNOSTIC:
         if (s_app_private.diag_owner != APP_DIAG_NONE)
             result = BOARD_BUSY;
         else {
@@ -578,14 +997,22 @@ static void App_DebugCommand(void)
             }
         }
         break;
-    case 3U:
-        result = arg0 <= 4095U ? AnalogOut_SetThreshold((uint16_t)arg0) : BOARD_INVALID;
+    case APP_CMD_DAC:
+        result = arg0 <= BOARD_DAC_MAX_CODE ? AnalogOut_SetThreshold((uint16_t)arg0) : BOARD_INVALID;
         break;
-    case 4U:
+    case APP_CMD_EMITTER_CONFIG:
         result = ((s_app.config_faults & BOARD_CONFIG_PWM) == 0U) ? EmitterPwm_Configure(arg0, arg1)
                                                                   : BOARD_NOT_READY;
+        if (result == BOARD_OK && (s_emitter.enabled != 0U || s_app_private.hp_active)) {
+            App_InvalidateCalibration();
+            s_app_private.skip_analog = true;
+            if (s_app_private.diag_owner == APP_DIAG_ANALOG)
+                (void)AdcStream_CancelDiagnostic();
+            if (AdcStream_IsRunning())
+                App_SetStage(APP_START_RAW);
+        }
         break;
-    case 5U:
+    case APP_CMD_EMITTER_ENABLE:
         if (!PowerMonitor_IsQualified() || !AdcStream_FrontendReady() ||
             ((s_app.config_faults & BOARD_CONFIG_PWM) != 0U))
             result = BOARD_NOT_READY;
@@ -599,31 +1026,40 @@ static void App_DebugCommand(void)
                 App_SetStage(APP_START_RAW);
         }
         break;
-    case 6U:
+    case APP_CMD_EMITTER_DISABLE:
+        if (s_app.calibration_phase == STARTUP_CAL_LIGHT || s_app_private.hp_active) {
+            App_InvalidateCalibration();
+            if (s_app_private.diag_owner == APP_DIAG_ANALOG)
+                (void)AdcStream_CancelDiagnostic();
+            s_app_private.skip_analog = true;
+            if (AdcStream_IsRunning())
+                App_SetStage(APP_START_RAW);
+        }
         EmitterPwm_Disable();
         result = BOARD_OK;
         break;
-    case 7U:
+    case APP_CMD_PULSE:
+        if (s_app_private.hp_active) { result = BOARD_BUSY; break; }
         if (PowerMonitor_IsQualified() && AdcStream_IsRunning() && (s_app.boot_status == 1U) &&
-            ((s_app.config_faults & BOARD_CONFIG_PULSE_DMA) == 0U) && (arg0 < 2U) &&
+            ((s_app.config_faults & BOARD_CONFIG_PULSE_DMA) == 0U) && (arg0 < BOARD_PULSE_CHANNELS) &&
             (SampleClock_Capture(&ticks, NULL, NULL) == BOARD_OK))
             result = PulseOut_Schedule((pulse_channel_t)arg0, ticks + arg1);
         else
             result = BOARD_NOT_READY;
         break;
-    case 8U:
+    case APP_CMD_COMPARATOR:
         result = ((arg0 == 0U) || (PowerMonitor_IsQualified() && AdcStream_FrontendReady()))
                      ? AnalogOut_EnableComparator(arg0 != 0U)
                      : BOARD_NOT_READY;
         break;
-    case 9U:
+    case APP_CMD_STOP:
         result = AdcStream_Stop();
         if (result == BOARD_OK) {
             App_Invalidate();
             App_SetStage(APP_START_STOPPED);
         }
         break;
-    case 10U:
+    case APP_CMD_START:
         if (AdcStream_IsCoreReady() && AdcStream_FrontendReady() &&
             (AdcStream_State() == ADC_STREAM_STOPPED)) {
             App_Invalidate();
@@ -634,22 +1070,25 @@ static void App_DebugCommand(void)
         } else
             result = BOARD_NOT_READY;
         break;
-    case 11U:
+    case APP_CMD_LED_TEST:
         BoardLed_ConfirmEvent();
         result = BOARD_OK;
         break;
-    case 12U:
-        if (arg0 <= 0x7FFU) {
-            can_raw_frame_t frame = {.id = (uint16_t)arg0, .dlc = 4U};
+    case APP_CMD_CAN_TEST:
+        if (arg0 <= BOARD_CAN_STD_ID_MAX) {
+            can_raw_frame_t frame = {.id = (uint16_t)arg0, .dlc = BOARD_CAN_DEBUG_DLC};
             uint32_t i;
-            for (i = 0U; i < 4U; ++i)
+            for (i = 0U; i < BOARD_CAN_DEBUG_DLC; ++i)
                 frame.data[i] = (uint8_t)(arg1 >> (i * 8U));
             result = CanRaw_Send(&frame);
         }
         break;
-    case 13U: {
+    case APP_CMD_APPLY_CONFIG: {
         startup_config_t requested = s_startup_config;
-        if (arg0 != 1U)
+        if (!s_app_private.startup_complete || s_app_private.store_pending || s_app_private.hp_active ||
+            (s_app.startup_stage!=APP_START_READY&&s_app.startup_stage!=APP_START_RAW&&s_app.startup_stage!=APP_START_STOPPED))
+            result = BOARD_BUSY;
+        else if (arg0 != 1U)
             result = BOARD_INVALID;
         else if ((s_emitter.enabled != 0U) || !PowerMonitor_IsQualified() || !AdcStream_IsCoreReady())
             result = BOARD_NOT_READY;
@@ -665,7 +1104,7 @@ static void App_DebugCommand(void)
                 s_app_private.config = requested;
                 ++s_app.config_generation;
                 App_Invalidate();
-                App_NewTask(2U);
+                App_NewTask(STARTUP_CAL_SOURCE_CONFIRMED);
                 App_ResetSupply();
                 s_app_private.restart_after_stop = true;
                 App_SetStage(APP_START_STOPPED);
@@ -673,15 +1112,34 @@ static void App_DebugCommand(void)
         }
         break;
     }
-    case 14U:
+    case APP_CMD_CANCEL_CAL:
+        if(s_app_private.store_pending) {
+            CalStore_Cancel();s_app_private.store_pending=false;s_app.calibration_active=0U;
+            App_ReloadStored();
+            EmitterPwm_Disable();App_SetStage(APP_START_STOPPED);result=BOARD_OK;break;
+        }
+        if (s_app_private.hp_active) EmitterPwm_Disable();
+        HpCal_Cancel(HPCAL_REASON_CANCELLED);
+        s_app_private.hp_active = false;
+        s_app.calibration_active = 0U;
         StartupCal_Cancel(STARTUP_CAL_REASON_CANCELLED);
         s_app_private.auto_cal = false;
         s_app_private.skip_analog = true;
+        if (s_app.calibration_phase == STARTUP_CAL_LIGHT)
+            EmitterPwm_Disable();
         if (s_app_private.diag_owner == APP_DIAG_ANALOG)
             (void)AdcStream_CancelDiagnostic();
         if (AdcStream_IsRunning())
             App_SetStage(APP_START_RAW);
         result = BOARD_OK;
+        break;
+    case APP_CMD_HIGHPASS_CAL: {
+        uint32_t job;
+        result = App_HighpassRequest(arg0 == 1U, 1U, &job);
+        break;
+    }
+    case APP_CMD_SAVE_CAL:
+        result=arg0==1U?App_CalibrationSave(s_hpcal.job_id):BOARD_INVALID;
         break;
     default:
         break;
@@ -692,7 +1150,6 @@ static void App_DebugCommand(void)
 void App_Init(void)
 {
     startup_config_t defaults;
-    s_app.analog_bypass_enabled = APP_ANALOG_CHECK_BYPASS;
     /* 上下文与消费者在应用运行中断启用之前就绪。TIM7的HAL计时不能停止。 */
     s_app.reset_csr = s_board.early_valid ? s_board.reset_csr : RCC->CSR;
     __HAL_RCC_CLEAR_RESET_FLAGS();
@@ -700,6 +1157,10 @@ void App_Init(void)
     s_startup_config = defaults;
     (void)App_ReadConfig();
     StartupCal_Init();
+    HpCal_Init();
+    CalStore_Init();
+    App_ReloadStored();
+    CalControl_Init(App_CalControl);
     AdcStream_SetStatsObserver(App_Stats, NULL);
     s_app_private.started_ms = s_app_private.stage_ms = HAL_GetTick();
     BoardLed_Init();
@@ -715,7 +1176,7 @@ void App_Init(void)
     if (((s_board.failed_mask & (1UL << BOARD_BOOT_CAN)) == 0U) &&
         ((s_app.config_faults & BOARD_CONFIG_CAN) == 0U))
         (void)CanRaw_Init();
-    App_NewTask(1U);
+    App_NewTask(STARTUP_CAL_SOURCE_BOOT);
     s_app_private.last_loop_cycles = DWT->CYCCNT;
     s_app_private.initialized = true;
     Board_BootMark(BOARD_BOOT_APP);
@@ -724,7 +1185,7 @@ void App_Init(void)
 void App_Loop(void)
 {
     uint32_t now = HAL_GetTick();
-    uint32_t elapsed = (DWT->CYCCNT - s_app_private.last_loop_cycles) / (BOARD_CORE_HZ / 1000000UL);
+    uint32_t elapsed = (DWT->CYCCNT - s_app_private.last_loop_cycles) / BOARD_CYCLES_PER_US;
     can_raw_frame_t frame;
     s_app_private.last_loop_cycles = DWT->CYCCNT;
     if (elapsed > s_app.loop_max_us)
@@ -735,8 +1196,13 @@ void App_Loop(void)
         PulseOut_Service();
     App_PollDiagnostic();
     CanRaw_Service();
-    if (CanRaw_Receive(&frame) == BOARD_OK)
+    ShotReport_SetContext(s_adc.segment, s_app.config_generation);
+    ShotReport_Service();
+    if (CanRaw_Receive(&frame) == BOARD_OK) {
         s_app.last_rx_id = frame.id;
+        if(!CalControl_OnCan(&frame))(void)ShotReport_OnCan(&frame);
+    }
+    CalControl_Service();
     if (s_app_private.restart_after_stop && (AdcStream_State() == ADC_STREAM_STOPPED)) {
         s_app_private.restart_after_stop = false;
         App_SetStage(APP_START_SUPPLY);
@@ -758,33 +1224,37 @@ void App_Loop(void)
                             AdcStream_IsRunning() && (s_app.boot_status == 1U))
                                ? 1U
                                : 0U;
-    s_app.dark_cal_valid = s_cal.valid;
+    s_app.dark_cal_valid = (s_cal.valid && s_cal.phase == STARTUP_CAL_DARK && !s_emitter.enabled) ? 1U : 0U;
+    s_app.light_cal_valid = (s_cal.valid && s_cal.phase == STARTUP_CAL_LIGHT && EmitterPwm_IsEnabled()) ? 1U : 0U;
+    s_app.highpass_cal_valid = s_hpcal.valid;
     s_app.measurement_ready = 0U;
     s_app.communication_ready = (CanRaw_IsReady() && (s_can.bus_off == 0U)) ? 1U : 0U;
     s_app.ready_mask =
         (PowerMonitor_IsQualified() ? APP_READY_POWER : 0U) | (AdcStream_IsCoreReady() ? APP_READY_ADC : 0U) |
         (AdcStream_FrontendReady() ? APP_READY_FRONTEND : 0U) |
         (SampleClock_IsQualified() ? APP_READY_CLOCK : 0U) | (s_app.hardware_ready ? APP_READY_STREAM : 0U) |
-        (s_app.analog_ready ? APP_READY_ANALOG : 0U) | (s_cal.valid ? APP_READY_DARK : 0U) |
-        (AnalogOut_ThresholdSettled() ? APP_READY_DAC : 0U);
-    s_app.pending_mask = APP_READY_ALL & ~s_app.ready_mask;
+        (s_app.analog_ready ? APP_READY_ANALOG : 0U) | (s_app.dark_cal_done ? APP_READY_DARK : 0U) |
+        (AnalogOut_ThresholdSettled() ? APP_READY_DAC : 0U) |
+        (s_app.light_cal_valid ? APP_READY_LIGHT : 0U) | (EmitterPwm_IsEnabled() ? APP_READY_EMITTER : 0U) |
+        (s_app.highpass_cal_valid ? APP_READY_HIGHPASS : 0U);
+    s_app.pending_mask = APP_READY_REQUIRED & ~s_app.ready_mask;
     s_app.state = (uint32_t)AdcStream_State();
     s_app.communication_faults = ((s_can.startup_state == CAN_RAW_FAILED) || (s_can.bus_off != 0U) ||
                                   ((s_board.failed_mask & (1UL << BOARD_BOOT_CAN)) != 0U) ||
                                   ((s_app.config_faults & BOARD_CONFIG_CAN) != 0U))
-                                     ? (1UL << 17)
+                                     ? APP_FAULT_COMMUNICATION
                                      : 0U;
     s_app.local_faults = (s_app.config_faults & ~BOARD_CONFIG_CAN) | s_app_private.failure_faults;
     if (AdcStream_State() == ADC_STREAM_FAULT)
-        s_app.local_faults |= 1UL << 19;
+        s_app.local_faults |= APP_FAULT_ADC_STREAM;
     if ((s_power.timeouts != 0U) && !PowerMonitor_IsQualified())
-        s_app.local_faults |= 1UL << 21;
-    if (s_clock.probe_state == 3U)
-        s_app.local_faults |= 1UL << 23;
+        s_app.local_faults |= APP_FAULT_POWER_TIMEOUT;
+    if (s_clock.probe_state == SAMPLE_CLOCK_PROBE_TIMEOUT)
+        s_app.local_faults |= APP_FAULT_CLOCK_TIMEOUT;
     s_app.faults = s_app.local_faults | s_app.communication_faults;
     s_app.fault_history |= s_app.faults;
     s_app.startup_timeouts = s_power.timeouts + s_clock.timeouts;
-    if ((s_app.local_faults & ((1UL << 21) | (1UL << 23))) != 0U)
+    if ((s_app.local_faults & (APP_FAULT_POWER_TIMEOUT | APP_FAULT_CLOCK_TIMEOUT)) != 0U)
         s_app.timeout_mask = s_app.pending_mask;
     s_app.clock_probe_ticks = s_clock.probe_ticks;
     s_app.clock_probe_ms = s_clock.probe_ms;
@@ -803,11 +1273,11 @@ void App_Loop(void)
         Board_IrqRestore(saved);
         BoardLed_Service();
         if (s_app.local_faults != 0U)
-            BoardLed_SetStatus(((now / 100U) & 1U) != 0U);
-        else if (s_cal.valid != 0U)
+            BoardLed_SetStatus(((now / BOARD_LED_FAULT_BLINK_MS) & 1U) != 0U);
+        else if (s_app.light_cal_valid != 0U)
             BoardLed_SetStatus(true);
         else
-            BoardLed_SetStatus(((now / 500U) & 1U) != 0U);
+            BoardLed_SetStatus(((now / BOARD_LED_IDLE_BLINK_MS) & 1U) != 0U);
     }
 }
 void App_OnTick1ms(void)

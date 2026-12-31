@@ -1,5 +1,7 @@
 # 0x200000：最低供电门与板级供电拓扑
 
+**历史记录：** 当前0.2.0已移除临时旁路及寄存器镜像/大故障快照；本文保留当时调查证据，旧探针字段和构建选项不代表现行接口。当前流程为暗场后自动100%发射并完成有光静态标定，见[完整时序](Startup_Sequence_Audit.md)和[联调说明](Driver_Bringup.md)。
+
 ## 记录已证实什么
 
 用户更新的 `dbgwatch/Ozone_Watched_Data_1_261230.csv` 是一次Watch快照，不是连续波形。该版本记录的SHA-256为`5ee2daed333a7095f9a838b8773eeaf7995aa9ad6fcfd31c7dff6eefba2ebb16`；本轮未修改CSV。

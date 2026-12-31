@@ -25,8 +25,12 @@ typedef struct {
     uint32_t length[2];
 } driver_spans_t;
 
+#define DRIVER_PULSE_QUEUE_DEPTH 8U
+#define DRIVER_CLOCK_HIGH_SHIFT 16U  /* TIM15 高位与 TIM1 低位的拼接位移 */
+#define DRIVER_ISQRT_TOP_BIT 30U
+
 typedef struct {
-    uint64_t ticks[8];
+    uint64_t ticks[DRIVER_PULSE_QUEUE_DEPTH];
     uint8_t count;
 } driver_pulse_queue_t;
 

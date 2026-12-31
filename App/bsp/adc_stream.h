@@ -59,17 +59,26 @@ typedef struct {
     uint32_t segment;
 } adc_stream_view_t;
 
+/* adc_diagnostic_t 中 sample[]/minimum[]/maximum[] 的索引，与 ADC_DIAGNOSTIC_* 掩码位一一对应。 */
+enum {
+    ADC_DIAGNOSTIC_INDEX_CH5 = 0,
+    ADC_DIAGNOSTIC_INDEX_CH6,
+    ADC_DIAGNOSTIC_INDEX_CH8,
+    ADC_DIAGNOSTIC_INDEX_VREFINT,
+    ADC_DIAGNOSTIC_INDEX_DIFF5,
+    ADC_DIAGNOSTIC_INDEX_COUNT
+};
+
 typedef struct {
     uint32_t segment;
     uint32_t channel_mask;
     uint32_t pending_mask;
-    uint32_t sample[5]; /* 原CH5/CH6/CH8/VREFINT均为单端；追加CH5差分。 */
-    uint32_t minimum[5];
-    uint32_t maximum[5];
+    uint32_t sample[ADC_DIAGNOSTIC_INDEX_COUNT]; /* 原CH5/CH6/CH8/VREFINT均为单端；追加CH5差分。 */
+    uint32_t minimum[ADC_DIAGNOSTIC_INDEX_COUNT];
+    uint32_t maximum[ADC_DIAGNOSTIC_INDEX_COUNT];
     uint32_t vdda_mv;
     board_result_t result;
     uint32_t completed_mask;
-    uint32_t opamp_csr;
 } adc_diagnostic_t;
 
 #define ADC_DIAGNOSTIC_CH5 1UL
@@ -79,7 +88,8 @@ typedef struct {
 #define ADC_DIAGNOSTIC_DIFF5 16UL
 #define ADC_DIAGNOSTIC_SINGLE_ENDED 15UL
 #define ADC_DIAGNOSTIC_ALL 31UL
-/* CH8仅保留显式维护诊断；启动检查不再读取或依赖跟随器输出。 */
+/* 前端相关的有引脚通道（不含纯内部 VREFINT/差分对）；CH8 仅保留显式维护诊断。 */
+#define ADC_DIAGNOSTIC_FRONTEND_CHANNELS (ADC_DIAGNOSTIC_CH5 | ADC_DIAGNOSTIC_CH6 | ADC_DIAGNOSTIC_CH8)
 #define ADC_DIAGNOSTIC_FRONTEND (ADC_DIAGNOSTIC_CH5 | ADC_DIAGNOSTIC_CH6 | \
                                  ADC_DIAGNOSTIC_VREFINT | ADC_DIAGNOSTIC_DIFF5)
 
@@ -93,6 +103,8 @@ board_result_t AdcStream_RequestCalibration(void);
 board_result_t AdcStream_Prepare(void);
 bool AdcStream_FrontendReady(void);
 board_result_t AdcStream_Start(void);
+/* 启动有光静态标定专用：供电合格、ADC停止、发射已开启时保留发射。 */
+board_result_t AdcStream_StartIlluminated(void);
 board_result_t AdcStream_Stop(void);
 board_result_t AdcStream_Recover(void);
 board_result_t AdcStream_GetSnapshot(adc_stream_snapshot_t *snapshot);
@@ -103,9 +115,11 @@ board_result_t AdcStream_ValidateView(const adc_stream_view_t *view, const adc_s
 /* 兼容查询：false 包括 BUSY，不能据此推进游标或累计丢样。 */
 bool AdcStream_ViewStillValid(const adc_stream_view_t *view, const adc_stream_snapshot_t *snapshot);
 bool AdcStream_IsRunning(void);
+bool AdcStream_IsQuiescent(void);
 adc_stream_state_t AdcStream_State(void);
 void AdcStream_Service(void);
 board_result_t AdcStream_DiagnosticRequest(uint32_t channel_mask);
+board_result_t AdcStream_DiagnosticRequestIlluminated(uint32_t channel_mask);
 board_result_t AdcStream_DiagnosticPoll(adc_diagnostic_t *result);
 board_result_t AdcStream_CancelDiagnostic(void);
 
@@ -145,15 +159,9 @@ typedef struct {
     uint32_t diagnostic_discarded;
     uint32_t calibrations_single, calibrations_differential;
     uint32_t calibration_factor_single, calibration_factor_differential;
-    uint32_t stream_channel, stream_differential, adc_difsel;
     int32_t last_diff_uv;
-    uint32_t opamp_csr, opamp_expected_csr, opamp_config_mask, opamp_config_matches;
-    uint32_t opamp_mode, opamp_pga_gain, opamp_vm_sel, opamp_vp_sel;
-    uint32_t fault_reason, fault_ms, fault_segment, fault_snapshot_valid;
-    uint32_t fault_adc_cr, fault_adc_isr, fault_adc_cfgr, fault_hal_error;
-    uint32_t fault_dma_ccr, fault_dma_cndtr, fault_tim1_cnt, fault_tim15_cnt, fault_tim2_cr1;
-    uint32_t fault_opamp_csr, fault_progress_age_ms, fault_poll_age_ms, fault_observed_remaining;
-    uint64_t fault_written, fault_observed_ticks;
+    uint32_t fault_reason, fault_ms, fault_segment;
+    uint32_t last_mean_q16; /* 与last_diff_uv同窗的完整均值；除65536得到ADC码。last_mean保留旧整数口径。 */
 } adc_stream_metrics_t;
 
 extern volatile adc_stream_metrics_t s_adc;

@@ -1,8 +1,10 @@
 # 驱动底座约定
 
-当前阶段完成硬件驱动、采样数据流、按真实依赖启动及暗场基线/噪声标定，尚无发弹检测、测速、CAN业务协议或Flash写入。上电不会自动启用红外发射、发送 CAN 数据或产生测量脉冲。
+当前阶段完成硬件驱动、采样数据流、按真实依赖启动及暗场基线/噪声标定，尚无发弹检测和测速；已实现CAN时间戳测试、显式校准维护及Flash固化。正常启动暗场通过后自动100%开启红外发射，有光静态标定完成后保持开启；不自动产生测量事件或脉冲。
 
-当前0.1.9提供默认关闭的`APP_ANALOG_CHECK_BYPASS`（`startup_config.h`，构建可用`ANALOG_CHECK_BYPASS=1`覆盖）。旁路仍完成供电资格和一帧模拟诊断，但忽略参考/输入/差分/共模及稳定窗，转时钟检查→DMA→采样自检→RAW；不提交暗场，也不设置analog_ready。新增状态和被旁路项归入`s_app`；详见[宏旁路](../Docs/Analog_Check_Bypass.md)。默认版和旁路版必须使用独立构建目录。
+当前版本`0.5.1-local-decay`，已移除模拟旁路和临时寄存器探针。完整流程与可观测字段见[启动时序](../Docs/Startup_Sequence_Audit.md)及[联调说明](../Docs/Driver_Bringup.md)。暗场与有光结果分开保存；有光稳定性不合格不能进入最终READY，超时关闭发射并提供必要RAW排查。
+
+当前新增：开机只做静态标定并阶跃100%发射；τ改为显式任务，沿用当前连续ADC。显式SAVE维护可停流并双份固化，结束后完整重检。详见[双向标定](../Docs/Highpass_Calibration.md)。模型失败不伪造参数；电气故障仍安全退出。
 
 ## 分层与构建
 
@@ -11,7 +13,11 @@
 | `board.h`、`bsp/board.c` | 外设句柄的手写 `extern` 唯一入口、板级常量、配置检查；`Board_` |
 | `bsp/adc_stream.*` | ADC内核/连续采样分离、历史窗口、有效摘要和32点诊断；`AdcStream_` |
 | `bsp/board_boot.*`、`bsp/power_monitor.*` | 早期GPIO/复位/MX证据、最低电源门与实测资格；`Board_`、`PowerMonitor_` |
-| `detect/startup_cal.*`、`startup_config.*` | 纯整数暗场标定及参数默认值/校验；`StartupCal_`、`StartupConfig_` |
+| `detect/startup_cal.*`、`startup_config.*` | 纯整数暗场/有光静态标定及参数默认值/校验；`StartupCal_`、`StartupConfig_` |
+| `detect/highpass_cal.*` | 无HAL的双向指数恢复估计及Q31极点系数；`HpCal_`；仅系数拟合使用float |
+| `bsp/cal_store.*`、`bsp/cal_flash.*` | 无HAL双槽事务、受限Flash/ECC后端；`CalStore_` / `CalFlash_` |
+| `detect/calibration_record.*` | 固定持久ABI、语义和采样/供电条件匹配；`CalRecord_` |
+| `comm/cal_control.*` | 光学校准CAN编解码/去重/有界应答；应用注入dispatch，comm不反向include app |
 | `bsp/sample_clock.*` | TIM1/TIM15 级联及一致快照；`SampleClock_` |
 | `bsp/pulse_out.*` | 共用 TIM1 的独立双路脉冲；`PulseOut_` |
 | `bsp/analog_out.*`、`bsp/emitter_pwm.*`、`bsp/board_led.*` | 门限、比较器、发射 PWM 和板灯 |
@@ -38,11 +44,12 @@
 | DAC1_CH1、COMP2 | `analog_out` | DAC 常开、无 DMA，比较器默认关闭 |
 | TIM16_CH1 | `emitter_pwm` | 无 DMA；运行中 UDIS 保护 ARR/CCR 成组写入，自然周期边界生效 |
 | CAN1 RX0/SCE 回调 | `can_raw` | ISR 最多搬 3 帧；发送和超时处理在主循环 |
+| `NMI_Handler`的USER CODE | `Core/Src/stm32l4xx_it.c`转发`CalFlash_HandleNmi` | 仅匹配受保护校准区读地址的Flash ECC可返回；其它NMI安全输出低并停机，不在ISR写Flash |
 | `HAL_TIM_PeriodElapsedCallback` | `Core/Src/main.c` | TIM7 保持 HAL_IncTick，再转给应用节拍标记 |
 
 生成区保留的 DAC DMA2_CH4 和 TIM16 DMA1_CH6 句柄本版不启动，不构成运行时 DMA 负载；TIM6_DAC IRQ 在运行时关闭。无需为保持 DAC 开启而启动 DMA。
 
-同一驱动模块只导出一个命名观测结构：`s_adc`、`s_pulse`、`s_can`、`s_analog`、`s_emitter`、`s_app`、`s_board`、`s_power`、`s_clock`、`s_cal`。Ozone表达式采用结构成员形式，例如 `s_adc.read_dropped`、`s_pulse.completed`、`s_can.rx_frames`，不再为同一模块增加逐项裸全局。所有文件级私有可变状态也归入模块命名的私有结构。ADC DMA缓冲仍单独放置在16 KiB的NOLOAD区，避免改变采样环布局。当前开发镜像版本为`0.1.9-analog-check`或`0.1.9-analog-bypass`。
+同一驱动模块只导出一个命名观测结构：`s_adc`、`s_pulse`、`s_can`、`s_analog`、`s_emitter`、`s_app`、`s_board`、`s_power`、`s_clock`、`s_cal`、`s_hpcal`、`s_store`、`s_control`。Ozone表达式采用结构成员形式，例如 `s_adc.read_dropped`、`s_pulse.completed`、`s_can.rx_frames`，不再为同一模块增加逐项裸全局。所有文件级私有可变状态也归入模块命名的私有结构。ADC DMA缓冲仍单独放置在16 KiB的NOLOAD区，避免改变采样环布局。当前开发镜像版本为`0.5.1-local-decay`。
 
 ## 数据与时间接口
 
@@ -56,17 +63,17 @@
 
 `PulseOut_Schedule()` 只接受当前时间未来 3–5000 tick 内的绝对目标；每路总在途深度 8，脉宽固定 5 tick，脉冲之间至少留 3 tick 装载裕量。过期不补发；所有驱动只能从主循环调用，名称含 `OnCompare` 及 HAL 回调的入口除外。
 
-`CanRaw_Send()` 只入队；`CanRaw_Service()` 每圈最多提交一帧；`CanRaw_Receive()` 每次取一帧。标准 ID 0–0x7FF、DLC 0–8；RX/TX 各 16 槽，满则拒绝或丢弃并计数；FIFO0 接收所有标准数据帧，无业务 ID 分配。默认应用只排空 RX 并记录最后 ID，不自动回显。
+`CanRaw_Send()` 只入队；`CanRaw_Service()` 每圈最多提交一帧；`CanRaw_Receive()` 每次取一帧。发送支持标准 ID 0–0x7FF、DLC 0–8；RX/TX 各 16 槽，满则拒绝或丢弃并计数。FIFO0精确接收标准数据帧`0x520`，应用先交`CalControl_OnCan()`处理v2操作码0x30…0x3F及0x521回复，其余交`ShotReport_OnCan()`处理原0x20空闲两线探测，不自动回显。`shot_report`发布五帧时间戳记录，算法调用点与两路云台GPIO尚待接入，见[首发时间链路](../Docs/Shot_Timing_Link.md)。
 
-`CanRaw_Init()`返回`BOARD_OK`仅表示异步启动请求已受理；在`CanRaw_IsReady()`之前收发返回未就绪。Service以寄存器确认总线同步，不调用带10 ms忙等的HAL_CAN_Start；超过1秒置启动故障，仍继续观察迟到就绪，恢复后清当前bit17而保留历史。CAN允许离线，不参与本地ADC初始化/校准/采样/暗场标定门；CAN故障另报communication_faults，不触发本地致命灯态。HAL监听态只在INAK/SLAK均清零后提交；回调仍归`can_raw`。启动阶段错误快照写`s_can.startup_*`、`failure_*`；原`s_can.errors/last_error`只累计运行时IRQ错误，不能排除初始化失败。
+`CanRaw_Init()`返回`BOARD_OK`仅表示异步启动请求已受理；在`CanRaw_IsReady()`之前收发返回未就绪。Service以寄存器确认总线同步，不调用带10 ms忙等的HAL_CAN_Start；超过1秒置启动故障，仍继续观察迟到就绪，恢复后清当前bit17而保留历史。CAN允许离线，不参与本地ADC初始化/校准/采样/暗场标定门；CAN故障另报communication_faults，不触发本地致命灯态。HAL监听态只在INAK/SLAK均清零后提交；回调仍归`can_raw`。启动阶段状态/原因写`s_can.startup_*`、`failure_stage/failure_error`；原`s_can.errors/last_error`只累计运行时IRQ错误，不能排除初始化失败。
 
 ## 启动与恢复依赖
 
-不再使用2 s统一空等。本板VDDA由VDD经L9供给，最低门使用PVD，不启用强制PVM4；只有编译配置`BOARD_VDDA_INDEPENDENT=1`的独立模拟电源变体才加PVM4门，两种配置均核验监测器配置读回。该门只允许ADC取得真实读数，后续电压实测必须通过，见[电源门调查](../Docs/Power_Gate_Investigation_20261230.md)。最低电源门→ADC内核初始化和粗校准→VREFINT/CH0实测VDDA稳定→正式校准及复核→OPAMP/DAC→单端CH5/CH6、VREFINT及CH5差分低速检查→外部时钟两窗→连续DMA→20 ms采样链粗检→暗场基线/噪声标定。开机空管是用户指定的使用约定；暗场结果只对应发射关闭，measurement_ready恒0。
+不再使用2 s统一空等。本板VDDA由VDD经L9供给，最低门使用PVD，不启用强制PVM4；只有编译配置`BOARD_VDDA_INDEPENDENT=1`的独立模拟电源变体才加PVM4门，两种配置均核验监测器配置读回。该门只允许ADC取得真实读数，后续电压实测必须通过，见[电源门调查](../Docs/Power_Gate_Investigation_20261230.md)。最低电源门→ADC内核初始化和粗校准→VREFINT/CH0实测VDDA稳定→正式校准及复核→OPAMP/DAC→单端CH5/CH6、VREFINT及CH5差分低速检查→外部时钟两窗→连续DMA→20 ms采样链粗检→暗场基线/噪声标定→切段→100%发射→有光低速检查/新段自检→有光静态基线/噪声标定。开机空管是用户指定约定；两个阶段结果独立，measurement_ready恒0。
 
 `AdcStream_Init/IsCoreReady`与`Start`分离；普通诊断可在内核就绪但未采样时运行，不重复校准，VREFINT掩码8，前三通道索引不变；追加差分CH5索引4/掩码16。自动检查用27，不读CH8；差分共模限制VDDA/2±180 mV。每轮执行单端/差分两种校准，正常启动总计4次；维护结束恢复CH5差分，不再重校准。运行中诊断恢复新段，撤销旧结果且不再自动确认空管。真正故障恢复独立复位ADC1，不影响其它DMA通道和DAC。
 
-ADC最终切片校验通过后才发布`driver_sample_stats_t`，由注册的主循环观察者送入纯整数`StartupCal`模块。BUSY不发布，缺口/重复/削顶不能累计成有效窗口；无第二份波形缓存。标定回调不启停外设，结果由应用Service复核供电、段/配置代次及发射关闭状态后提交。观测和默认参数见`s_cal`与`s_startup_config`；调试参数仅命令13验证后应用。
+ADC最终切片校验通过后才发布`driver_sample_stats_t`，由注册的主循环观察者送入纯整数`StartupCal`模块。BUSY不发布，缺口/重复/削顶不能累计成有效窗口；无第二份波形缓存。标定回调不启停外设，结果由应用Service复核供电、段/配置代次及与当前标定阶段匹配的发射状态/配置后提交。观测和默认参数见`s_cal`与`s_startup_config`；调试参数仅命令13验证后应用。
 
 应用对采样、PWM、脉冲、CAN分别做能力检查。台架显式输出只依赖自身硬件条件，不要求暗场通过；测量算法的输出资格仍未实现。关闭PA6用主动GPIO低；切换定时器AF前先装好输出，复位保持期硬件电平仍需实测。完整阶段、预算、错误位及简图见[启动时序检查](../Docs/Startup_Sequence_Audit.md)。
 
@@ -78,6 +85,26 @@ ADC最终切片校验通过后才发布`driver_sample_stats_t`，由注册的主
 
 发布目录使用`release/<版本>/.build[/变体]`保存被Git忽略的构建文件；HEX放版本/变体目录，BIN和ELF放其`artifacts/`。验证后运行`tools/package_release.py`打包，仅发布这三类镜像及说明/校验文件；MAP/O/D/LST等不入Git。规则及命令见[发布约定](../release/README.md)。
 
-## OPAMP与采样故障观测
+## 观测与两阶段标定
 
-0.1.7只增加证据，不在线修改PGA。`s_adc.opamp_*`每毫秒读回实际CSR，与初始化期望按有效位比较；PGA=2不是PA0/PA1的差模增益。ADC诊断以completed_mask标识32点已完成通道，应用只更新有效字段并保留各通道时间；VREFINT单通道不再把CH5/6/8清0。ADC首次进入故障时在清理前保存原因、CNT/CNDTR及ADC/DMA/OPAMP状态，同一故障的迟到IRQ不能覆盖原因。详见[调查与字段](../Docs/OPAMP_Input_Routing_Investigation.md)。
+保留`s_adc.last_diff_uv`、样本/丢样/错误计数、ADC失败原因/阶段，`s_app`保留状态与有效诊断掩码/单个发布时间；不再周期复制OPAMP、ADC、DMA、CAN、供电寄存器。详细原始寄存器使用调试器外设窗口。旧探针字段从结构体删除后，需使用新ELF符号；不修改用户原监视配置或CSV。
+
+`StartupCal_GetResultForPhase(STARTUP_CAL_DARK/LIGHT, ...)`分别读取最近成功结果；`s_cal`显示当前阶段和统计，旧结果不代表当前有效。新增有光阶段15…18见联调说明。普通维护关光/切段；自动有光检查仅在停采状态走明确保光入口，任何故障或取消仍能关闭输出。最终READY后不自动插入通道诊断。
+
+## 双向时间常数标定
+
+`App_Stats`在主循环向StartupCal/HpCal分发同一份有效摘要，各模块只在采集态接收。HpCal最多320个时间桶，私有状态≤5120字节，不重复遍历DMA；整数摘要统计、float分步拟合。阶段19…22管理光源及暗/有光复核，测量全程保持同一采样段；回调不操作外设，也没有新增HAL回调。两方向分别保存，最终有光复核及段/配置/供电代次相同才提交整对valid。命令15 arg0=1在有光READY下确认空管并重测，命令14统一取消。`s_hpcal_config`经验证后取快照；模型失败降级保留原始采样，电气故障/取消撤销有效性。`corner_millihz`仅表示拟合极点，不宣称完整高通传函；检测/逆高通算法尚未接入。
+
+0.3.1 ADC观测精度：`last_diff_uv`直接从未截断的`sum−zero_code×count`使用64位有符号运算换算，并对称舍入到µV；新增`last_mean_q16`保留窗口均值小数，原`last_mean`整数口径保留。此显示分支不回写DMA样本或标定摘要。调查与台架边界见[电压跳变记录](../Docs/ADC_Mean_Voltage_Investigation_20261231.md)。
+
+## 显式校准与Flash维护（0.5.x）
+
+命令15/CAN START共用`App_HighpassRequest`，只在初始化完成且合格READY/100%发射RAW时接受。阶段25/19…22不启停ADC，不改采样率，统计回调沿用同一有效摘要；R²集中阈值0.90。未测τ不影响启动必需掩码，显式失败仍bit25故障灯。数据流持续不代表允许校准时发布弹丸事件：活动标志同时阻止事件发布、调试脉冲和两线维护探测。
+
+0.5.1交叉点使用每方向本次消隐后桶均值的最大/最小值归一化，从本次实测峰值之后按80%→40%→20%顺序找点。默认`tau_spread_percent=0`保留早/晚段τ但允许其不同；10…40才显式开启严格偏差限制。整体τ及Q31仍来自原指数拟合，R²/信噪比/残差/削顶/连续性/末端稳定检查保留。688字节Flash负载新写schema=2，兼容schema=1历史结果且保留旧交叉点口径，不在启动时改写旧记录。
+
+命令16/CAN SAVE是确认空管维护及允许停流的显式动作。688字节持久负载经过语义验证，A/B各6KiB，独立STARTED/COMMITTED双字、序号及双CRC；旧槽保留到下一次复用。初始化只读扫描，不自动格式化/擦写；历史τ在本次背景/工况匹配后采用，旧背景不直接有效。
+
+固化前确认ADC/触发/DMA/脉冲关闭，复核电源和配置、排空/清理通信队列；固化后完整重走静态检查与新段自检。新流开始时清待处理中断，清零并回读16KiB环，重置游标/统计，DMA装好后再启动触发。旧epoch随段变化退休，CAN离线保留本地采样能力。NMI USER CODE只转发本模块受保护数据区ECC，未知NMI安全停机；不在ISR写Flash。
+
+协议、布局、字段、失败路径和台架验收见[控制与Flash](../Docs/Calibration_Control_And_Flash.md)。普通PWM配置保留，斜坡专用接口/参数/状态已删除，历史试验资料不代表现行行为。

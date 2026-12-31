@@ -7,15 +7,6 @@ typedef struct {
 static power_monitor_private_t s_power_private;
 volatile power_monitor_metrics_t s_power;
 
-static void PowerMonitor_CaptureFailure(void)
-{
-    if (s_power.first_failure_valid == 0U) {
-        s_power.first_failure_sr2 = s_power.sr2;
-        s_power.first_failure_cr2 = s_power.cr2;
-        s_power.first_failure_valid = 1U;
-    }
-}
-
 void PowerMonitor_Init(void)
 {
     __HAL_RCC_PWR_CLK_ENABLE();
@@ -26,10 +17,7 @@ void PowerMonitor_Init(void)
     MODIFY_REG(PWR->CR2, PWR_CR2_PLS | PWR_CR2_PVDE | PWR_CR2_PVME4,
                PWR_PVDLEVEL_6 | PWR_CR2_PVDE | (BOARD_VDDA_INDEPENDENT ? PWR_CR2_PVME4 : 0U));
     s_power_private = (power_monitor_private_t){.enabled_ms = HAL_GetTick(), .waiting_ms = HAL_GetTick()};
-    s_power = (power_monitor_metrics_t){.generation = 1U,
-                                        .vdda_independent = BOARD_VDDA_INDEPENDENT,
-                                        .status_gate_mask =
-                                            PWR_SR2_PVDO | (BOARD_VDDA_INDEPENDENT ? PWR_SR2_PVMO4 : 0U)};
+    s_power = (power_monitor_metrics_t){.generation = 1U};
 }
 
 void PowerMonitor_Service(void)
@@ -38,23 +26,21 @@ void PowerMonitor_Service(void)
     bool good;
     uint32_t expected = PWR_PVDLEVEL_6 | PWR_CR2_PVDE;
     uint32_t config_mask = PWR_CR2_PLS | PWR_CR2_PVDE;
-    s_power.cr2 = PWR->CR2;
-    s_power.sr2 = PWR->SR2;
-    s_power.pvm4_enabled = (s_power.cr2 & PWR_CR2_PVME4) != 0U;
+    uint32_t cr2 = PWR->CR2, sr2 = PWR->SR2;
+    uint32_t gate_mask = PWR_SR2_PVDO | (BOARD_VDDA_INDEPENDENT ? PWR_SR2_PVMO4 : 0U);
     if (BOARD_VDDA_INDEPENDENT) {
         expected |= PWR_CR2_PVME4;
         config_mask |= PWR_CR2_PVME4;
     }
-    s_power.config_valid = ((s_power.cr2 & config_mask) == expected) ? 1U : 0U;
-    s_power.blocking_flags = s_power.sr2 & s_power.status_gate_mask;
+    s_power.config_valid = ((cr2 & config_mask) == expected) ? 1U : 0U;
     s_power.elapsed_ms = now - s_power_private.enabled_ms;
-    good = (s_power.elapsed_ms >= 1U) && (s_power.config_valid != 0U) && (s_power.blocking_flags == 0U);
+    good = (s_power.elapsed_ms >= BOARD_POWER_ENABLE_MS) && (s_power.config_valid != 0U) && ((sr2 & gate_mask) == 0U);
     if (good) {
         if (!s_power_private.good_started) {
             s_power_private.good_started = true;
             s_power_private.good_ms = now;
         }
-        s_power.minimum_ready = ((now - s_power_private.good_ms) >= 2U) ? 1U : 0U;
+        s_power.minimum_ready = ((now - s_power_private.good_ms) >= BOARD_POWER_MIN_QUALIFY_MS) ? 1U : 0U;
     } else {
         s_power_private.good_started = false;
         s_power.minimum_ready = 0U;
@@ -65,7 +51,6 @@ void PowerMonitor_Service(void)
             ++s_power.losses;
             s_power_private.waiting_ms = now;
             s_power_private.timed_out = false;
-            PowerMonitor_CaptureFailure();
         }
         s_power.qualified = 0U;
     }
@@ -74,7 +59,6 @@ void PowerMonitor_Service(void)
         ((now - s_power_private.waiting_ms) >= BOARD_POWER_TIMEOUT_MS)) {
         s_power_private.timed_out = true;
         ++s_power.timeouts;
-        PowerMonitor_CaptureFailure();
     }
     s_power_private.was_ready = s_power.minimum_ready != 0U;
 }

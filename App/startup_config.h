@@ -4,14 +4,14 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* 台架旁路：仍取得一帧有效诊断，但跳过模拟验收、稳定窗和暗场标定，转RAW。
- * 不旁路实测VDDA、配置、ADC硬件等待、采样时钟或DMA连续性检查。 */
-#ifndef APP_ANALOG_CHECK_BYPASS
-#define APP_ANALOG_CHECK_BYPASS 1
+/* 临时台架旁路已移除，不能让旧构建选项静默生成不同语义的镜像。 */
+#ifdef APP_ANALOG_CHECK_BYPASS
+#error "APP_ANALOG_CHECK_BYPASS was removed; use the full startup sequence"
 #endif
-#if (APP_ANALOG_CHECK_BYPASS != 0) && (APP_ANALOG_CHECK_BYPASS != 1)
-#error "APP_ANALOG_CHECK_BYPASS must be 0 or 1"
-#endif
+
+/* reference_frames 的校验范围；数组大小按上限定义（main_app 私有参考序列）。 */
+#define STARTUP_REFERENCE_FRAMES_MIN 5U
+#define STARTUP_REFERENCE_FRAMES_MAX 10U
 
 /* v1工程初值，不代表已实测的模拟精度；调试器修改后由命令13取快照应用。 */
 typedef struct {

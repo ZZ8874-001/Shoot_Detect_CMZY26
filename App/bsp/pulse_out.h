@@ -12,6 +12,7 @@ void PulseOut_Init(void);
 board_result_t PulseOut_Schedule(pulse_channel_t channel, uint64_t tick_rise);
 void PulseOut_Service(void);
 void PulseOut_CancelAll(void);
+bool PulseOut_IsIdle(void);
 void PulseOut_OnCompare(uint32_t hal_active_channel);
 
 typedef struct {

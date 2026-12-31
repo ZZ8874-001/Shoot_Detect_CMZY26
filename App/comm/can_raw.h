@@ -6,7 +6,7 @@
 typedef struct {
     uint16_t id;
     uint8_t dlc;
-    uint8_t data[8];
+    uint8_t data[BOARD_CAN_MAX_DLC];
     uint32_t tick_ms;
 } can_raw_frame_t;
 
@@ -39,6 +39,10 @@ board_result_t CanRaw_Send(const can_raw_frame_t *frame);
 board_result_t CanRaw_Receive(can_raw_frame_t *frame);
 void CanRaw_Service(void);
 bool CanRaw_IsReady(void);
+/* Main-loop query, including queued frames and all three hardware mailboxes. */
+bool CanRaw_TxIdle(void);
+/* 维护停采时丢弃陈旧RX并核对HAL/控制器状态，离线记录但不否决本地采样。 */
+void CanRaw_MaintenanceBoundary(void);
 typedef struct {
     uint32_t rx_frames;
     uint32_t tx_frames;
@@ -58,19 +62,9 @@ typedef struct {
     uint32_t startup_elapsed_ms;
     uint32_t startup_hal_status;
     uint32_t startup_hal_error;
-    uint32_t startup_hal_state;
-    uint32_t startup_mcr;
-    uint32_t startup_msr;
-    uint32_t startup_esr;
-    uint32_t startup_rx_high;
-    uint32_t failure_stage;
+    uint32_t failure_stage, failure_error;
     uint32_t failure_hal_status;
     uint32_t failure_hal_error;
-    uint32_t failure_hal_state;
-    uint32_t failure_mcr;
-    uint32_t failure_msr;
-    uint32_t failure_esr;
-    uint32_t failure_rx_high;
 } can_raw_metrics_t;
 
 extern volatile can_raw_metrics_t s_can;

@@ -70,6 +70,25 @@ int main(void)
     FlatWindows(2048U,2048U,10U);StartupCal_Service(500U,&context,true);
     assert(s_cal.valid==1U&&s_cal.elapsed_ms==1000U);
     config.window_points=UINT32_MAX;assert(!StartupConfig_Validate(&config));
+    /* 两种工况共用统计工作区，但提交后分别保存结果，不允许混用光源配置。 */
+    context.phase=STARTUP_CAL_DARK;context.emitter_enabled=0U;
+    context.emitter_period_us=context.emitter_high_us=0U;
+    Begin();FlatWindows(2048U,2048U,10U);StartupCal_Service(1000U,&context,true);
+    {
+        startup_cal_result_t dark,light;
+        assert(StartupCal_GetResultForPhase(STARTUP_CAL_DARK,&dark));
+        context.phase=STARTUP_CAL_LIGHT;context.emitter_enabled=1U;
+        context.emitter_period_us=context.emitter_high_us=1000U;
+        assert(StartupCal_Request(&config,&context,true,2000U));cursor=1U;
+        FlatWindows(2180U,2181U,10U);StartupCal_Service(3000U,&context,true);
+        assert(StartupCal_GetResultForPhase(STARTUP_CAL_LIGHT,&light)&&s_cal.valid==1U);
+        assert(light.baseline_q16==(2180UL<<16)+32768U);
+        assert(StartupCal_GetResultForPhase(STARTUP_CAL_DARK,&result)&&result.baseline_q16==dark.baseline_q16);
+        --context.emitter_high_us;StartupCal_Service(3001U,&context,true);
+        assert(s_cal.valid==0U&&s_cal.status==STARTUP_CAL_CANCELLED);
+        assert(StartupCal_GetResultForPhase(STARTUP_CAL_LIGHT,&result)&&result.baseline_q16==light.baseline_q16);
+        assert(!StartupCal_GetResultForPhase(STARTUP_CAL_PHASE_COUNT,&result));
+    }
     puts("PASS: dark calibration fractional noise, bounded 64-bit arithmetic, stable high noise, drift/step/noise change, clipping, gaps/duplicates, atomic commit guards, timeout/cancel/wrap");
     return 0;
 }

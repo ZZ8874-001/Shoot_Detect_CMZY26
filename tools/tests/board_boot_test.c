@@ -17,7 +17,7 @@ int main(void)
     RCC->CSR=0x08000000U;DBGMCU->IDCODE=0x10016435U;FLASH->OPTR=0x1234U;
     GPIOA->MODER=UINT32_MAX;GPIOA->OTYPER=UINT32_MAX;
     Board_EarlyInit();
-    assert(s_board.reset_csr==0x08000000U&&s_board.revision_id==0x10016435U&&s_board.flash_optr==0x1234U);
+    assert(s_board.reset_csr==0x08000000U&&s_board.early_valid==1U);
     assert(((GPIOA->MODER>>12)&3U)==1U&&((GPIOA->MODER>>16)&15U)==5U);
     assert((GPIOA->OTYPER&(GPIO_PIN_6|GPIO_PIN_8|GPIO_PIN_9))==0U);
     Board_EmitterPinAlternate();Board_PulsePinsAlternate();

@@ -1,102 +1,70 @@
-# 驱动与暗场启动联调说明
+# 驱动、静态初始化与双向时间常数标定联调
 
-当前固件 `0.1.9-analog-check` / `0.1.9-analog-bypass`。新增默认关闭的`APP_ANALOG_CHECK_BYPASS`，开启后读取一帧诊断即跳过模拟验收与暗场、继续采样自检进入RAW；仍保留供电/ADC/时钟/DMA条件，详见[宏旁路说明](Analog_Check_Bypass.md)。主采样为PA0−PA1的CH5差分，OPAMP保持Follower，CH8不参与自动流程。[差分对齐说明](ADC5_Differential_Alignment.md)。本轮仅本地编译/寄存器模拟，未连接板卡或调试器。
+当前固件`0.5.1-local-decay`。用户已验证PA6、对管及模拟前端；本版恢复完整检查，**暗场完成后自动100%点亮，有光静态标定成功后保持点亮**。本机无板卡/调试器，本版未烧写。
 
-[初始化完整说明](Startup_Sequence_Audit.md) · [时序SVG](Images/Initialization_Timing.svg) · [发布文件说明](../release/analog-bypass-20261231/README.md)
+[完整时序](Startup_Sequence_Audit.md) · [初始化PNG](Images/Initialization_Timing.png) · [SVG](Images/Initialization_Timing.svg) · [固件发布](../release/local-decay-v0.5.1/README.md)
 
-## 当前配置与启动
+当前流程与CAN/Flash精确约定见[校准控制与双份Flash](Calibration_Control_And_Flash.md)。开机只做暗/有光静态及自检，阶跃点亮到100%，随后ADC自动连续运行。初始化中不受理校准启动；τ仅命令15或CAN START触发，并自然接续同一ADC流。R²门限0.90。Flash仅显式SAVE停流保存，结束后完整静态重检和新段自检。
 
-- 内核80 MHz，ADC同步40 MHz、12位、CH5差分单rank/12.5周期、4x过采样右移2；TIM2_TRGO每10 µs触发一组，DMA2_CH3 Request0循环写8192个半字，16 KiB SRAM1。零差分约2048；近似差分µV=(码−2048)×VDDA_mV×1000/2048，极性为PA0参考−PA1 TIA。
-- TIM2 ETR由20 MHz输入/2、PSC0、ARR99、CCR2=50；TIM1/TIM15硬件级联计采样触发。PA9/CH2中心、PA8/CH1离开，比较DMA1_CH3/CH2 Request7。
-- 取消统一2 s启动空等：最低电源条件→ADC单端/差分粗校准→VREFINT实测VDDA稳定→单端/差分正式校准和复核→OPAMP/DAC→低速PA0/PA1/VREFINT/CH5差分检查→两个时钟窗口→连续DMA→20 ms采样自检→约1 s暗场统计。共模要求VDDA/2±180 mV；CH8不参与自动检查。
-- 默认开机空管、发射关闭；只形成含环境光的背景基线/噪声，`measurement_ready=0`。不实现有光检测/测速、CAN业务协议或Flash写入。
-- CAN正常模式1 Mbit/s、81.25%采样点、自动重传/Bus-Off恢复；允许离线。CAN失败不停止本地采样和标定。MX失败看`s_board`，异步同步失败看`s_can.failure_*`。
-- DAC在实测供电稳定后预写2048并开启，此后保持开启；门限更新不重启、不忙等。COMP2默认关闭，DAC和比较器各有独立建立期限。
-- PA6关闭时用GPIO主动输出低，启用前装好TIM16再切AF14；TIM16 PSC79、1 µs配置分辨率，运行中UDIS保护ARR/CCR成组预装载。PA8/PA9比较输出准备好后切AF1。
+ADC仍是40MHz、CH5差分、12.5周期、4x右移2、100kS/s，DMA2_CH3循环8192半字，OPAMP Follower，DAC常开。差分零码2048，电压近似`(均值−2048)×VDDA_mV×1000/2048`，保留Q16均值精度。未接入检测/测速，measurement_ready=0。
 
-## 关键观测
+## 必要观测
 
-观测量按模块结构分组：`s_board/s_power/s_clock/s_adc/s_cal/s_app/s_can/s_pulse/s_analog/s_emitter`。Ozone使用例如`s_adc.read_dropped`；原用户监视配置未被本轮改写，新结构可手工添加。
-
-| 字段 | 判读 |
+| 字段 | 语义/正常最终值 |
 |---|---|
-| `g_firmware_version` | `0.1.9-analog-check`默认检查 / `0.1.9-analog-bypass`宏旁路 |
-| `s_app.analog_bypass_enabled/analog_bypass_active` | 编译宏值/当前检查任务已实际旁路；旁路后analog_ready、dark_cal_valid仍0 |
-| `s_app.analog_check_faults/analog_bypassed_faults` | 最近模拟检查未满足项/本次开机实际旁路项累计；0x01参考、0x02单端护栏、0x04差分护栏、0x08共模、0x10稳定窗未满足 |
-| `s_app.startup_stage` | 0等最低供电、1 ADC内核、2测供电、3正式校准、4复核供电、5前端使能、6模拟检查、7时钟、8开流、9速率自检、10暗场累计、11 DARK_READY、12 RAW、13停止、14故障 |
-| `s_app.hardware_ready/analog_ready/dark_cal_valid/measurement_ready` | 四项分开，暗场正常为1/1/1/0 |
-| `s_app.ready_mask/pending_mask` | bit0实测供电、1内核、2前端、3时钟、4数据流自检、5模拟检查、6暗场结果、7 DAC建立；全齐0xFF/0，CAN不参与 |
-| `s_app.local_faults/communication_faults/faults/fault_history` | 本地、通信、合并当前、历史；CAN离线bit17可以存在而不阻止DARK_READY |
-| `s_app.vdda_mv/reference_mv` | 最近低速测量的VDDA与PA0参考电压，mV |
-| `s_app.boot_status/boot_samples` | 0未完成当前段检查、1通过、2失败；20 ms约2000个消费点 |
-| `s_app.reset_csr`、`s_board` | 最早复位原因/芯片修订/BOR配置/MX阶段和失败证据；BOR位只是读出，没有写option bytes |
-| `s_app.startup_elapsed_ms/stage_elapsed_ms` | 首次DARK_READY用时/当前阶段用时；前者成功后冻结 |
-| `s_power.minimum_ready/qualified/vdda_mv/timeouts/generation` | 最低门与实测资格分开；本板最低门使用PVD，独立VDDA变体才强制PVM4；最低门不证明3.3 V稳定 |
-| `s_power.cr2/status_gate_mask/blocking_flags/config_valid` | 监测配置读回/门控掩码/实际阻止位/配置有效；默认门控掩码0x0800、配置有效1 |
-| `s_power.vdda_independent/pvm4_enabled` | 本板默认0/0；独立模拟电源变体为1/1 |
-| `s_clock.probe_state/consecutive/probe_ticks/probe_ms` | 0未开始、1探测、2通过、3超时仍观察；10 ms正常约1000 tick，要求连续两窗 |
-| `s_adc.core_ready/calibrations/calibration_factor/resets` | ADC就绪/ADCAL总次数/完整CALFACT/独立复位次数；正常启动4次，single=2、differential=2 |
-| `s_adc.calibrations_single/differential/calibration_factor_single/differential` | 两种模式独立计数和因子；普通维护不会增加 |
-| `s_adc.stream_channel/stream_differential/adc_difsel/last_diff_uv` | 主流5/1、实际DIFSEL读回、最近原始平均码对应的近似差分µV |
-| `s_app.diag_diff5/diag_diff_uv/diag_diff5_ms/common_mode_mv/common_mode_ok` | 差分诊断码/µV/时间；最近单端诊断共模及±180mV判定，不是实时共模监测 |
-| `s_adc.opamp_csr/opamp_mode/opamp_pga_gain/opamp_vm_sel/opamp_vp_sel/opamp_config_matches` | Follower预期CSR约0x8000000D、mode=3、gain=0、vp=0、matches=1；跟随器忽略VM选择，不代表差分主信号 |
-| `s_app.diag_requested_mask/diag_valid_mask/diag_*_ms/diag_opamp_csr` | 最近诊断的请求/有效通道、各通道最近有效发布时间与CSR；未测字段保留旧值，不再覆盖0 |
-| `s_adc.fault_reason/fault_*` | 停钟/关闭DMA之前首个故障原因及寄存器；后续IRQ不覆盖，完整枚举见OPAMP调查 |
-| `s_adc.segment/first_invalid` | 每次启动/维护恢复增加段号并丢弃首组，跨段不连续 |
-| `s_adc.diagnostic_groups/diagnostic_discarded` | 低速诊断转换组/保护丢弃，与DMA丢样不同 |
-| `s_cal.status/reason/valid/job_id/generation` | 状态0空闲、1累计、2候选、3有效、4失败、5取消；valid单独表示结果仍适用 |
-| `s_cal.windows/accepted_points/resets/elapsed_ms` | 连续窗口、接受点数、重置次数和共享任务用时 |
-| `s_cal.baseline_q16/rms_q8/minimum/maximum` | 最近成功背景统计；分别除65536/256换算ADC码 |
-| `s_adc.samples/trigger_ticks/dma_written/consumer_pos/backlog_max` | 消费累计、本段节拍/生产/消费位置/积压峰值 |
-| `s_adc.last_min/max/mean/rms/count` | 最近至少256点快速统计；其整数RMS与高精度暗场RMS不是同一发布口径 |
-| `s_adc.overruns/dma_errors/clock_errors/read_dropped/read_overwritten` | 连续运行正常不应新增 |
-| `s_adc.snapshot_busy/read_retries` | 快照竞争及重试可增长，不表示丢样 |
-| `s_can.startup_state/startup_stage/startup_error/failure_*` | CAN当前状态、失败原因/快照，保持原始CAN调查语义 |
+| `g_firmware_version` | `0.5.1-local-decay`，必须与加载ELF匹配 |
+| `s_app.startup_stage` | 0供电、1 ADC、2测VDDA、3正式校准、4复核、5前端、6暗检查、7时钟、8开流、9采样自检、10暗统计、11暗完成过渡、12 RAW、13停止、14故障、15点亮准备、16有光检查、17有光统计、18 READY；19关光尾部、20暗场复核、21开光尾部、22有光复核；23/24废弃，25预检查、26固化停流、27写Flash，写后完整静态重检再进入18 |
+| `s_app.calibration_phase` | 0暗场、1有光 |
+| `s_app.hardware_ready/analog_ready/light_cal_valid` | 最终1/1/1 |
+| `s_app.dark_cal_done/dark_cal_valid/measurement_ready` | 最终1/0/0；暗场完成但当前已开光，不声明检测算法就绪 |
+| `s_app.ready_mask/pending_mask` | bit0供电、1 ADC、2前端、3时钟、4采样自检、5模拟检查、6暗场完成、7 DAC、8有光有效、9发射使能、10双向高通参数；无τ正常0x3FF/0，有效τ可为0x7FF/0 |
+| `s_store.state/reason/active_slot/sequence/slot_a/slot_b` | 双区状态/选区/序号；存储和上电恢复规则见控制与Flash说明 |
+| `s_app.stored_record_valid/stored_record_applied` | Flash记录已校验载入/本次条件匹配后已采用 |
+| `s_hpcal.valid/fitted_mask/forward.tau_us/reverse.tau_us` | 整对有效=1、方向掩码=3；正/反向τ单位µs；`s_app.highpass_cal_valid`同步显示整对资格 |
+| `s_adc.samples/segment/overruns/dma_errors/clock_errors/read_dropped/read_overwritten` | 正常段号2，计数持续增长；错误/丢样不新增 |
+| `s_adc.last_mean_q16/last_diff_uv/last_min/max/last_rms` | 同一最近窗口，至少256点；Q16均值除65536，电压µV约2.56 ms更新；last_mean仅保留旧整数口径，电压直接从完整总和换算 |
+| `s_adc.calibrations/calibrations_single/calibrations_differential/resets` | 正常4/2/2/0；暗→有光不重新ADCAL |
+| `s_adc.fault_reason/fault_ms/fault_segment/failure_stage` | 保留简洁失败原因/时间/段/阶段，不再复制寄存器 |
+| `s_app.diag_requested_mask/diag_valid_mask/diag_ms` | 最近诊断请求/有效通道/发布时间；未测通道值可能陈旧 |
+| `s_app.diag_ch5/ch6/ch8/diag_vrefint/diag_diff5/diag_diff_uv` | PA0/PA1/可选PA3单端、VREFINT、差分CH5码/µV；CH8不自动读取 |
+| `s_app.vdda_mv/reference_mv/common_mode_mv/common_mode_ok/analog_check_faults` | 最近低速供电/参考/共模及不满足项，不是运行中快速共模监控 |
+| `s_app.local_faults/communication_faults/faults/fault_history` | 本地/通信/当前合并/历史；CAN错误不阻断本地流程 |
+| `s_app.failure_stage/failure_phase/failure_reason` | 首次失败阶段/暗或有光/原因，当前状态另看startup_stage |
+| `s_power.minimum_ready/qualified/vdda_mv/generation/timeouts/losses/config_valid` | 最低门和实测供电资格分开；内部仍实时核验PVD/PVM配置与标志 |
+| `s_clock.probe_state/consecutive/probe_ticks/probe_ms/timeouts` | 必须两个10 ms窗口各约1000 tick；这是必要时钟自检，不是临时寄存器探针 |
+| `s_cal.phase/status/reason/valid/windows/accepted_points/baseline_q16/rms_q8` | 当前阶段标定；基线除65536、RMS除256为ADC码 |
+| `s_emitter.enabled/period_us/high_us` | 最终1/1000/1000；正常启动前半段保持关闭 |
+| `s_board` / `s_can` | 保留复位/启动阶段及失败原因、通信计数；临时寄存器转储已删除 |
 
-应用新增故障位：bit21=`0x200000`电源等待超时；bit22=`0x400000`前端检查/暗场任务超时或无效；bit23=`0x800000`外部时钟探测超时。bit17=`0x20000`仍为通信初始化故障，bit19 ADC故障、bit20采样速率自检失败。CAN错误不能用作本地ADC未就绪的证据。
+`analog_check_faults`：0x01参考偏差，0x02单端护栏，0x04差分护栏，0x08共模，0x10五帧稳定条件未满足。`faults`：bit16 DAC/模拟输出、17通信、18 ADC启动、19 ADC流、20采样粗检、21供电超时、22标定任务超时/无效、23外部时钟超时、24发射配置/保持故障、25显式双向任务失败(0x02000000)、26固化失败(0x04000000)。单纯高通拟合失败仍尝试恢复100%发射及有光基线，保留原始采样。bit0…8仍是板级配置位。
 
-PB0：本地错误100 ms翻转，暗场有效常亮，其余500 ms翻转；CAN离线不单独触发致命快闪。PB1仍是显式确认事件200 ms指示。
+`ADC fault_reason`：0无、1硬件阶段、2IRQ、3快照忙且无进展、4轮询超期、5DMA剩余越界、6触发/DMA进度不一致、7DMA无进展、8样本越界、9最低供电失效。临时大快照删除后，详细外设值由Ozone外设窗口直接读。
 
-## 调试邮箱
+## 控制邮箱
 
-仅未来连接调试器时使用：先写`s_app.arg0/arg1`，最后写`s_app.command`。主循环清零命令并写结果：0受理、1忙、2参数错误、3未就绪、4过期、5队满、6冲突、7失败。不要从调试器直接调用业务函数。
+先写`s_app.arg0/arg1`，最后写`command`，继续运行主循环。`command_result`：0受理、1忙、2参数错误、3未就绪、4过期、5队满、6冲突、7失败。不要只改`s_emitter`观测字段，也不从调试器调用业务函数。
 
-| command | arg0 | arg1 | 行为 |
-|---:|---|---|---|
-| 1 | — | — | ADC故障后恢复内核并重新测供电/前端；不再默认空管自动标定 |
-| 2 | 单端CH5=1、CH6=2、CH8=4、VREFINT=8、差分CH5=16 | — | 各32点；27不含CH8，31读全项；原7/15语义保持；单端诊断后恢复CH5差分新段并撤销标定 |
-| 3 | DAC码0…4095 | — | 门限非阻塞更新，保持DAC开启 |
-| 4 | 周期2…65536 µs | 高电平≤周期且≤65535 µs | 仅配置PWM；错误配置不影响独立采样 |
-| 5 | — | — | 实测供电/前端及PWM配置合格后显式发射；先取消暗场标定，不依赖CAN或暗场完成 |
-| 6 | — | — | 发射关闭，PA6主动输出低 |
-| 7 | 0离开PA8、1中心PA9 | 未来3…5000 tick | 预约50 µs台架脉冲，要求当前段采样粗检通过及脉冲资源合格，不要求CAN/暗场结果 |
-| 8 | 0关、非零开 | — | 比较器启停，使能须等实测供电/前端与DAC建立；DAC常开 |
-| 9 | — | — | 停采并撤销结果，不自动重启 |
-| 10 | — | — | 从停止态重新探测时钟、开流、自检，提供RAW；不自动确认空管 |
-| 11 | — | — | PB1指示200 ms |
-| 12 | 11位标准帧ID | 4字节小端数据 | 显式CAN测试帧，DLC=4，未就绪返回拒绝 |
-| 13 | 必须1：确认空管 | — | 发射关闭且供电/ADC可用时，验证并锁存`s_startup_config`，重新低速检查和暗场标定，来源2 |
-| 14 | — | — | 取消启动模拟检查/暗场标定，在必要电气条件通过后转RAW；不跳过供电和ADC安全条件 |
+| command | 参数 | 行为 |
+|---:|---|---|
+| 1 | 无 | ADC故障或采样粗检失败后恢复；恢复到必要RAW资格，不默认空管或自动点亮 |
+| 2 | arg0掩码：单端CH5=1、CH6=2、CH8=4、VREFINT=8、差分CH5=16 | 普通维护诊断，关闭发射、切段、撤销标定，之后恢复RAW；27不含CH8，31全项 |
+| 3 | arg0=0…4095 | 非阻塞更新DAC门限，DAC保持开启 |
+| 4 | arg0周期µs，arg1高电平µs | 配置PWM；发射中修改会撤销有光标定并转RAW，按显式参数继续输出 |
+| 5 | 无 | 显式开启已配置发射，取消自动任务/旧标定，转RAW |
+| 6 | 无 | 关闭发射；不会被正在退出的有光初始化自动重新开启 |
+| 7 | arg0=0离开/1中心，arg1=未来3…5000 tick | 预约50 µs脉冲；按自身硬件条件放行 |
+| 8 | arg0=0关/非零开 | COMP2启停，须供电、前端和DAC建立合格 |
+| 9/10 | 无 | 停采/从停止态重新开流及自检；RAW，不自动点亮或标定 |
+| 11/12 | 事件确认；CAN测试ID/数据 | 保留原台架入口 |
+| 13 | arg0=1确认空管；先用命令6关闭发射 | 重跑完整暗场→阶跃100%点亮→有光静态，不自动测τ；锁存配置并递增代次 |
+| 14 | 无 | 取消当前检查/标定，有光阶段关闭发射；必要条件满足后转RAW |
 
-停采、诊断、故障、段变化以及发射使能撤销旧结果的当前适用性。最近成功结果仍可由`StartupCal_GetResult()`读取作证据，但必须同时看`s_cal.valid`。普通诊断不额外增加ADC校准次数；正式供电确认和真实ADC故障恢复会增加。
+命令15：`arg0=1`确认空管，在初始化结束的合格READY/100%发射RAW中测双向τ，先复核有光背景，取`s_hpcal_config`快照；命令14取消。新增命令16：`arg0=1`确认空管维护并允许停流，保存当前有效整对τ，随后完整静态重检恢复。CAN START/CANCEL/READ/SAVE见控制与Flash说明。结果读取、错误码和台架步骤见[双向标定](Highpass_Calibration.md)。
 
-## 本地验证和以后上板
+读取暗场/有光结果分别用`StartupCal_GetResultForPhase(STARTUP_CAL_DARK/LIGHT, &result)`；保留的历史值不能绕过当前`valid`和上下文。PB0在最终有光有效时常亮，本地故障快闪，其余慢闪；CAN离线不单独触发本地快闪。
 
-先运行 `py -3 tools/check_adc_configuration.py`，发现.ioc/生成代码漏改就报告并停止依赖步骤，不添加覆盖配置。`py -3 tools/selftest_drivers.py`包含两种校准、维护恢复、差分极性和共模越界；实际代码使用窄寄存器/HAL替身，通过不表示电路已实测。构建及内存门见发布README。
+## 验证与发布
 
-以后具备板卡时再验证：
+先运行`py -3 tools/check_adc_configuration.py`，发现生成漏改就报告并停止依赖步骤；没有USER CODE配置覆盖。运行`py -3 tools/selftest_drivers.py`验证启动、两种校准、稳定性、自检和两阶段故障恢复，再交叉编译和检查布局。旁路宏/旧make参数已移除，使用会报错。
 
-1. 冷启动、NRST、软件复位各20次，CAN断开仍进入DARK_READY；没有2秒ADC初始化空等。测VDDA、外部1.65 V、TIA和PA6启动波形，确认阈值。
-2. PA15有20 MHz，PB3只在时钟探测/连续采样时输出100 kHz；ADC在DMA前的软件触发诊断属于正常流程。PA6/PA8/PA9未显式请求时低，DAC启用后持续开启。
-3. 故意让参考缓升、PA0/PA1越界或共模不合格，确认30 s不提交标定，并在电气条件允许时进入RAW；短接差分应近2048，两个方向输入小差分验证极性。CH8不影响自动检查。4095恒值不是低噪声证据。
-4. 运行中停外部时钟，应约2 ms失效当前段；恢复/诊断后新段不复用旧预约或旧标定。正常连续采样不插入自动通道诊断。
-5. 比较DMA输出脉宽、双通道和回绕边界；验证PWM成组更新、发射使能不会因暗场失效被反向关闭。
-6. 检查CAN同步迟到、无ACK发送超时、Bus-Off，记录通信快照；不将这些失败当作ADC失败。
-
-PA6生成配置已有内下拉，关闭态本版增加主动输出低。复位保持期软件无法控制：若EN/DIM浮动，硬件补10 kΩ下拉。
-
-## DMA计数判读保持不变
-
-`s_adc.dma_pending`是半满/全满回调累计数，不是待处理数或丢样数；100 kS/s、8192点环的总频率约24.414次/秒。4x过采样每组只向DMA发布一个平均结果，吞吐200,000字节/秒。`snapshot_busy/read_retries`可增长；真正丢样结合`read_dropped/read_overwritten`和硬件错误判断。[ADC drop调查](ADC_Drop_Investigation_20261228.md)
-
-长运行至少90秒检查原始drop修复，再覆盖级联32位约11.93小时回绕。主机Watch读取不是原子快照，即时生产/消费差只看趋势。暂停内核会制造缺口，不能据此把旧段当连续有效数据。
+发布HEX放版本目录，BIN/ELF在`artifacts/`，`.build/`全部Git忽略。Ozone需加载本版ELF，旧探针字段已不存在；原CSV/调试配置和旧release保留。本版新增两阶段标定尚需上板冷启动、NRST及软复位、断CAN、遮挡/饱和、取消和掉电恢复验证。

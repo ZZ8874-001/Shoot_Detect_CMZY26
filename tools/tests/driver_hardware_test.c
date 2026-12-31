@@ -9,9 +9,11 @@
 #include <string.h>
 
 static uint32_t observed;
+static uint64_t observed_sum;
 static void Observer(const driver_sample_stats_t *stats,void *context)
 {
     (void)context; assert(stats->count!=0U&&stats->count<=64U); observed+=stats->count;
+    observed_sum+=stats->sum;
 }
 static void CoreReady(void)
 {
@@ -55,6 +57,49 @@ static void Produce(uint16_t value)
     mock_dma.CNDTR=offset==0U?BOARD_ADC_RING_SIZE:BOARD_ADC_RING_SIZE-offset;
     Mock_SetTime(mock.microseconds+10U); AdcStream_Service();
 }
+static void TestMeanVoltage(void)
+{
+    /* 已完成一整窗，此时累计器为空；用真实驱动验证一LSB/256的正负变化。 */
+    static const struct {
+        uint16_t low, high;
+        uint32_t high_count, mean_q16;
+        int32_t microvolts;
+    } cases[]={
+        {2047U,2048U,255U,134217472U,-6},
+        {2048U,2049U,1U,134217984U,6},
+        {2047U,2048U,128U,134184960U,-805},
+        {2048U,2049U,128U,134250496U,805},
+        {2047U,2049U,128U,134217728U,0},
+        {1920U,1920U,0U,125829120U,-206188},
+        {2176U,2176U,0U,142606336U,206188},
+        {0U,0U,0U,0U,-3299000},
+        {4095U,4095U,0U,268369920U,3297389},
+    };
+    assert(s_power.vdda_mv==3299U);
+    uint32_t segment=s_adc.segment, calibrations=s_adc.calibrations;
+    for(uint32_t c=0U;c<sizeof(cases)/sizeof(cases[0]);++c) {
+        uint64_t before=observed_sum;
+        for(uint32_t i=0U;i<256U;++i)
+            Produce(i<cases[c].high_count?cases[c].high:cases[c].low);
+        assert(s_adc.last_count==256U&&s_adc.last_mean_q16==cases[c].mean_q16);
+        assert(s_adc.last_diff_uv==cases[c].microvolts);
+        assert(observed_sum-before==(uint64_t)cases[c].high_count*cases[c].high+
+                                     (256U-cases[c].high_count)*cases[c].low);
+    }
+    /* 最后一份64点摘要使窗长从255跨到319，不能硬编码按256点换算。 */
+    for(uint32_t i=0U;i<255U;++i)Produce(2048U);
+    for(uint32_t i=0U;i<64U;++i) {
+        mock.buffer[mock.written%BOARD_ADC_RING_SIZE]=i==0U?2047U:2048U;
+        ++mock.written;
+    }
+    mock_tim1.CNT=mock.written&65535U;mock_tim15.CNT=mock.written>>16;
+    mock_dma.CNDTR=BOARD_ADC_RING_SIZE-(mock.written%BOARD_ADC_RING_SIZE);
+    Mock_SetTime(mock.microseconds+640U);AdcStream_Service();
+    assert(s_adc.last_count==319U&&s_adc.last_mean_q16==134217523U&&s_adc.last_diff_uv==-5);
+    assert(s_adc.segment==segment&&s_adc.calibrations==calibrations&&AdcStream_IsRunning());
+    assert(s_adc.overruns==0U&&s_adc.dma_errors==0U&&s_adc.clock_errors==0U&&s_adc.read_dropped==0U);
+    puts("PASS: real ADC sub-code mean voltage, symmetric rounding, full scale, 319-point window and unchanged raw statistics");
+}
 static void TestStream(void)
 {
     uint32_t i;
@@ -88,18 +133,6 @@ static void TestStream(void)
     assert(AdcStream_Prepare()==BOARD_OK); Mock_DriverFor(110U);
     assert(AdcStream_FrontendReady());
     Mock_DriverFor(1000U);
-    assert(s_adc.opamp_config_matches==1U&&s_adc.opamp_mode==3U&&s_adc.opamp_pga_gain==0U);
-    OPAMP1->CSR|=2UL<<OPAMP_CSR_VMSEL_Pos;
-    Mock_DriverFor(1000U);
-    assert(s_adc.opamp_config_matches==1U&&s_adc.opamp_vm_sel==2U); /* 跟随器忽略外部负端选择。 */
-    CLEAR_BIT(OPAMP1->CSR,OPAMP_CSR_VMSEL);
-    OPAMP1->CSR|=OPAMP_CSR_VPSEL;
-    Mock_DriverFor(1000U);
-    assert(s_adc.opamp_config_matches==0U&&s_adc.opamp_vp_sel==1U);
-    assert((OPAMP1->CSR&OPAMP_CSR_VPSEL)!=0U); /* 仅读回，不自动改正。 */
-    CLEAR_BIT(OPAMP1->CSR,OPAMP_CSR_VPSEL);
-    Mock_DriverFor(1000U);
-    assert(s_adc.opamp_config_matches==1U);
     mock.clock_present=true;
     Probe();
     assert(AdcStream_Start()==BOARD_OK);
@@ -111,6 +144,7 @@ static void TestStream(void)
     assert(s_adc.samples == 512U);
     assert(s_adc.last_count == 256U && s_adc.last_min == 2000U && s_adc.last_max == 2100U);
     assert(s_adc.last_mean == 2050U && s_adc.last_rms == 50U);
+    TestMeanVoltage();
     for (i = 0U; i < 128U; ++i) {
         uint32_t consumed = s_adc.samples;
         uint32_t dropped = s_adc.read_dropped;
@@ -161,8 +195,8 @@ static void TestStream(void)
     TIM1->CNT += 8192U;
     AdcStream_Service();
     assert(AdcStream_State() == ADC_STREAM_FAULT);
-    assert(s_adc.fault_reason==ADC_FAULT_PROGRESS_MISMATCH&&s_adc.fault_snapshot_valid==1U);
-    assert((s_adc.fault_dma_ccr&DMA_CCR_EN)!=0U&&(mock_dma.CCR&DMA_CCR_EN)==0U);
+    assert(s_adc.fault_reason==ADC_FAULT_PROGRESS_MISMATCH);
+    assert((mock_dma.CCR&DMA_CCR_EN)==0U);
     {
         uint32_t fault_ms=s_adc.fault_ms;
         extern void HAL_ADC_ErrorCallback(ADC_HandleTypeDef *adc);
@@ -187,7 +221,7 @@ static void TestRecoveryMaintenance(void)
         adc_diagnostic_t d=Diagnose(ADC_DIAGNOSTIC_ALL);
         assert(d.result==BOARD_OK&&d.sample[0]==2048U&&d.sample[1]==2048U&&d.sample[2]==2048U&&
             d.sample[3]==1364U&&d.sample[4]==2048U);
-        assert(d.completed_mask==ADC_DIAGNOSTIC_ALL&&d.pending_mask==0U&&d.opamp_csr==OPAMP1->CSR);
+        assert(d.completed_mask==ADC_DIAGNOSTIC_ALL&&d.pending_mask==0U);
         assert(s_adc.segment==segment+1U&&AdcStream_IsRunning());
         assert(s_adc.calibrations==before+2U); /* 普通通道诊断不能重复ADC校准。 */
         assert(mock.channel==ADC_CHANNEL_5&&mock.single_diff==ADC_DIFFERENTIAL_ENDED);
@@ -261,7 +295,11 @@ static void TestTimeout(const char *scenario)
     } else {
         CoreReady();PowerMonitor_SetVoltage(3299U,true);
         assert(AdcStream_Prepare()==BOARD_OK);Mock_DriverFor(110U);
-        if(strcmp(scenario,"bad_clock")==0) {
+        if(strcmp(scenario,"dma_arm_failure")==0) {
+            mock.dma_arming_fails=true;Probe();assert(AdcStream_Start()==BOARD_OK);Mock_DriverFor(100U);
+            assert(AdcStream_State()==ADC_STREAM_FAULT&&s_adc.fault_reason==ADC_FAULT_DRIVER);
+            assert(!SampleClock_IsRunning()&&(mock_dma.CCR&DMA_CCR_EN)==0U);
+        } else if(strcmp(scenario,"bad_clock")==0) {
             uint32_t i;mock.clock_hz=50000U;
             assert(SampleClock_ProbeRequest()==BOARD_OK);
             for(i=0U;i<210000U;++i) { Mock_DriverStep(5U);(void)SampleClock_ProbePoll(); }

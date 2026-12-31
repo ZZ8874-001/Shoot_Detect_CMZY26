@@ -6,6 +6,7 @@
 void EmitterPwm_Init(void);
 board_result_t EmitterPwm_Configure(uint32_t period_us, uint32_t high_us);
 board_result_t EmitterPwm_Enable(void);
+bool EmitterPwm_IsEnabled(void);
 void EmitterPwm_Disable(void);
 typedef struct {
     uint32_t enabled;

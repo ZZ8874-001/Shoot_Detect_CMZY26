@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="1740" viewBox="0 0 1460 1740">
-<title>0.1.9 初始化、自检与暗场基线标定时序</title>
-<desc>先初始化ADC内核并实测供电，完成低速前端检查后启动连续采样，再自检和标定。CAN并行且允许离线。时间为条件和默认值，图不按比例。</desc>
-<rect width="1460" height="1740" fill="#f4f7fb"/>
-<text x="70" y="80" font-family="Microsoft YaHei, sans-serif" font-size="42" font-weight="700" fill="#173e64">初始化、自检与暗场标定</text>
-<text x="72" y="122" font-family="Microsoft YaHei, sans-serif" font-size="23" font-weight="400" fill="#253b54">0.1.9-analog-check  ·  非阻塞主循环  ·  时间不按比例；按实测条件推进</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1460" height="2390" viewBox="0 0 1460 2390">
+<title>0.5.1 静态启动、显式阶跃校准与Flash维护</title>
+<desc>先初始化ADC内核并实测供电，完成低速前端检查后启动连续采样，暗场后100%点亮并完成有光静态标定，自动连续采样待命。双向τ仅显式触发，Flash保存先停流、双份提交后完整重检。CAN允许离线。图不按比例。</desc>
+<rect width="1460" height="2390" fill="#f4f7fb"/>
+<text x="70" y="80" font-family="Microsoft YaHei, sans-serif" font-size="42" font-weight="700" fill="#173e64">静态启动、显式阶跃校准与双份Flash</text>
+<text x="72" y="122" font-family="Microsoft YaHei, sans-serif" font-size="23" font-weight="400" fill="#253b54">0.5.1-local-decay  ·  τ任务连续采样  ·  Flash固化明确停流后重检</text>
 <rect x="70" y="160" width="890" height="126" rx="15" fill="#ffffff" stroke="#c9d6e7" stroke-width="2"/>
 <text x="94" y="201" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#253b54">1  安全接管与软件上下文</text>
-<text x="94" y="236" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">PA6 / PA8 / PA9 尽早输出低；记录复位、芯片修订与 BOR 配置</text>
+<text x="94" y="236" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">PA6 / PA8 / PA9 尽早输出低；保留复位原因、MX 阶段与失败原因</text>
 <text x="94" y="267" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">HAL / MX 配置；队列与回调先就绪；TIM7 保持 HAL 时基</text>
 <path d="M515,290 L515,312" stroke="#507b9f" stroke-width="3"/>
 <polygon points="515.0,312.0 509.8,301.2 520.2,301.2" fill="#507b9f"/>
@@ -29,9 +29,9 @@
 <path d="M515,776 L515,798" stroke="#507b9f" stroke-width="3"/>
 <polygon points="515.0,798.0 509.8,787.2 520.2,787.2" fill="#507b9f"/>
 <rect x="70" y="808" width="890" height="126" rx="15" fill="#ffffff" stroke="#c9d6e7" stroke-width="2"/>
-<text x="94" y="849" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#253b54">5  低速模拟检查（此时尚未启动正式 DMA）</text>
-<text x="94" y="884" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">保留 Follower / DAC；测 PA0、PA1、VREFINT 与 CH5 差分</text>
-<text x="94" y="915" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">参考连续 5 组稳定；检查削顶及共模 VDDA/2 ±180 mV</text>
+<text x="94" y="849" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#253b54">5  发射关闭：前端建立与低速模拟检查</text>
+<text x="94" y="884" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">Follower 建立 100 µs、DAC 建立 2 ms；测 PA0 / PA1 / VREFINT</text>
+<text x="94" y="915" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">参考 5 帧稳定；CH5 差分护栏；共模 VDDA/2 ±180 mV</text>
 <path d="M515,938 L515,960" stroke="#507b9f" stroke-width="3"/>
 <polygon points="515.0,960.0 509.8,949.2 520.2,949.2" fill="#507b9f"/>
 <rect x="70" y="970" width="890" height="126" rx="15" fill="#ffffff" stroke="#c9d6e7" stroke-width="2"/>
@@ -47,10 +47,32 @@
 <text x="94" y="1270" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">提交前复核供电、采样段及配置代次；不设绝对噪声上限</text>
 <path d="M515,1294 L515,1316" stroke="#507b9f" stroke-width="3"/>
 <polygon points="515.0,1316.0 509.8,1305.2 520.2,1305.2" fill="#507b9f"/>
-<rect x="70" y="1326" width="890" height="126" rx="15" fill="#e4f3ed" stroke="#c9d6e7" stroke-width="2"/>
-<text x="94" y="1367" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#253b54">8  DARK_READY</text>
-<text x="94" y="1402" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">hardware_ready = 1    analog_ready = 1    dark_cal_valid = 1</text>
-<text x="94" y="1433" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">measurement_ready = 0：仍未验证有光检测与测速</text>
+<rect x="70" y="1326" width="890" height="126" rx="15" fill="#ffffff" stroke="#c9d6e7" stroke-width="2"/>
+<text x="94" y="1367" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#253b54">8  暗场完成 → 停采切段 → 阶跃点亮至 100%</text>
+<text x="94" y="1402" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">保存暗场结果到 RAM；TIM16 周期 / 高电平均为 1000 µs</text>
+<text x="94" y="1433" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">PA6 持续高；暗场当前适用状态撤销，结果独立保留</text>
+<path d="M515,1456 L515,1478" stroke="#507b9f" stroke-width="3"/>
+<polygon points="515.0,1478.0 509.8,1467.2 520.2,1467.2" fill="#507b9f"/>
+<rect x="70" y="1488" width="890" height="158" rx="15" fill="#ffffff" stroke="#c9d6e7" stroke-width="2"/>
+<text x="94" y="1529" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#253b54">9  有光检查 → 新段采样自检 → 有光静态标定</text>
+<text x="94" y="1564" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">有光低速检查保持发射开启；重新验证时钟与 20 ms 采样自检</text>
+<text x="94" y="1595" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">新段内累计 10 个稳定窗：基线、方差、RMS 和极值</text>
+<text x="94" y="1626" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">独立 30 s 预算；光源 / 供电 / 段 / 配置变化撤销当前结果</text>
+<path d="M515,1650 L515,1674" stroke="#507b9f" stroke-width="3"/>
+<polygon points="515.0,1674.0 509.8,1663.2 520.2,1663.2" fill="#507b9f"/>
+<rect x="70" y="1684" width="890" height="158" rx="15" fill="#e4f3ed" stroke="#c9d6e7" stroke-width="2"/>
+<text x="94" y="1725" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#253b54">10  READY：开机到此结束，自动连续采样待命</text>
+<text x="94" y="1760" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">无 τ 也可就绪：ready_mask = 0x3FF，pending_mask = 0</text>
+<text x="94" y="1791" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">历史 τ 在本次静态与工况匹配后采用；背景始终重新实测</text>
+<text x="94" y="1822" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">不自动执行双向校准、不自动写 Flash；保持 100% 发射</text>
+<path d="M515,1846 L515,1870" stroke="#507b9f" stroke-width="3"/>
+<polygon points="515.0,1870.0 509.8,1859.2 520.2,1859.2" fill="#507b9f"/>
+<rect x="70" y="1880" width="890" height="190" rx="15" fill="#e9edfd" stroke="#c9d6e7" stroke-width="2"/>
+<text x="94" y="1921" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#253b54">仅命令15 / CAN START：显式双向阶跃校准</text>
+<text x="94" y="1956" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">有光复核 → 关光 30 s → 暗稳态 → 开光 30 s → 有光稳态</text>
+<text x="94" y="1987" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">沿用当前 ADC 流、段、通道、采样率；R² ≥0.90</text>
+<text x="94" y="2018" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">本次桶均值峰谷归一化；默认允许早 / 晚段 τ 不同</text>
+<text x="94" y="2049" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">显式失败仍提示故障灯；measurement_ready 仍为 0</text>
 <rect x="1010" y="322" width="380" height="288" rx="15" fill="#e8effb" stroke="#c9d6e7" stroke-width="2"/>
 <text x="1032" y="367" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#253b54">CAN 独立并行启动</text>
 <text x="1032" y="413" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">请求同步 → INAK/SLAK 确认</text>
@@ -61,24 +83,32 @@
 <path d="M960,225 L1002,385" stroke="#507b9f" stroke-width="3"/>
 <polygon points="1002.0,385.0 994.2,375.9 1004.3,373.2" fill="#507b9f"/>
 <rect x="1010" y="808" width="380" height="288" rx="15" fill="#fff0df" stroke="#e3c18d" stroke-width="2"/>
-<text x="1032" y="853" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#253b54">等待 / 宏旁路分支</text>
-<text x="1032" y="899" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">默认：检查 + 标定共 30 s</text>
-<text x="1032" y="936" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">旁路=1：一帧诊断后进 RAW</text>
-<text x="1032" y="973" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">仍检查供电 / 时钟 / DMA</text>
-<text x="1032" y="1010" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">analog_ready / 暗场均为 0</text>
-<text x="1032" y="1047" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">未满足项留存于 s_app</text>
+<text x="1032" y="853" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#253b54">等待与失败路径</text>
+<text x="1032" y="899" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">暗场 / 有光各有 30 s 预算</text>
+<text x="1032" y="936" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">供电 / 时钟迟到记录超时</text>
+<text x="1032" y="973" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">有光失败或取消关闭发射</text>
+<text x="1032" y="1010" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">不提交不稳定 / 削顶结果</text>
+<text x="1032" y="1047" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">必要条件允许时保留 RAW</text>
 <path d="M960,867 L1002,867" stroke="#b48642" stroke-width="3"/>
 <polygon points="1002.0,867.0 991.2,872.2 991.2,861.8" fill="#b48642"/>
-<rect x="1010" y="1132" width="380" height="320" rx="15" fill="#edf0f5" stroke="#c9d6e7" stroke-width="2"/>
-<text x="1032" y="1177" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#253b54">维护、停止与恢复</text>
-<text x="1032" y="1223" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">立即撤销旧标定的适用状态</text>
-<text x="1032" y="1260" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">普通诊断不重复硬件校准</text>
-<text x="1032" y="1297" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">维护恢复建立新采样段</text>
-<text x="1032" y="1334" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">显式确认空管后才重新标定</text>
-<text x="1032" y="1371" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">显式开启发射会取消暗标定</text>
-<text x="1032" y="1408" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">DAC 保持开启</text>
-<rect x="70" y="1500" width="1320" height="166" rx="15" fill="#ffffff" stroke="#c9d6e7" stroke-width="2"/>
-<text x="94" y="1543" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#253b54">边界与验证状态</text>
-<text x="94" y="1582" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">本图由本地 Python + Pillow 生成，表示已实现的软件依赖；当前电脑未连接板卡或调试器。</text>
-<text x="94" y="1617" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">硬件上电波形、模拟稳定阈值与最坏执行时间待台架验证；复位保持期 EN/DIM 电平需实测。</text>
+<rect x="1010" y="1326" width="380" height="320" rx="15" fill="#edf0f5" stroke="#c9d6e7" stroke-width="2"/>
+<text x="1032" y="1371" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#253b54">命令16 / CAN SAVE</text>
+<text x="1032" y="1417" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">有效整对 τ 才可固化</text>
+<text x="1032" y="1454" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">确认空管维护，先安全停流</text>
+<text x="1032" y="1491" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">A / B 独立提交标志与双CRC</text>
+<text x="1032" y="1528" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">旧副本保留，新副本最后提交</text>
+<text x="1032" y="1565" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">完成后回到供电 / 静态重检</text>
+<text x="1032" y="1602" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">新段前清 RAM、装 DMA 自检</text>
+<rect x="1010" y="1684" width="380" height="354" rx="15" fill="#edf0fc" stroke="#c9d6e7" stroke-width="2"/>
+<text x="1032" y="1729" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#253b54">Flash 上电只读恢复</text>
+<text x="1032" y="1775" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">A：0x0801D000，6 KiB</text>
+<text x="1032" y="1812" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">B：0x0801E800，6 KiB</text>
+<text x="1032" y="1849" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">检查标志 / CRC / 格式 / 语义</text>
+<text x="1032" y="1886" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">新槽不完整则回退旧槽</text>
+<text x="1032" y="1923" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">无有效记录仍做普通静态启动</text>
+<text x="1032" y="1960" font-family="Microsoft YaHei, sans-serif" font-size="21" font-weight="400" fill="#253b54">启动期间拒绝校准 / 固化命令</text>
+<rect x="70" y="2160" width="1320" height="166" rx="15" fill="#ffffff" stroke="#c9d6e7" stroke-width="2"/>
+<text x="94" y="2203" font-family="Microsoft YaHei, sans-serif" font-size="26" font-weight="700" fill="#253b54">边界与验证状态</text>
+<text x="94" y="2242" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">本图由本地 Python + Pillow 生成，表示已实现的软件依赖；当前电脑未连接板卡或调试器。</text>
+<text x="94" y="2277" font-family="Microsoft YaHei, sans-serif" font-size="22" font-weight="400" fill="#253b54">实测 τ 是当前光照跨度下的等效恢复极点；模型质量与最坏执行时间仍需台架验证。</text>
 </svg>

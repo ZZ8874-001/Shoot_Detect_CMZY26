@@ -14,16 +14,17 @@ release/<version>/
   .build/                   Git忽略，保留MAP和中间文件供本地排查
 ```
 
-多变体采用`<version>/normal/`、`<version>/bypass/`，各自包含HEX和`artifacts/`；独立构建目录为`<version>/.build/normal/`、`<version>/.build/bypass/`。版本根说明与汇总校验保留。
+多变体采用`<version>/normal/`、`<version>/<variant>/`，各自包含HEX和`artifacts/`；独立构建目录为`<version>/.build/<variant>/`。版本根说明与汇总校验保留。历史bypass镜像保留原字节，但当前固件已移除旁路宏，不再使用旧构建选项。
 
 新版本示例（请使用尚未发布的目录名）：
 
 ```powershell
-New-Item -ItemType Directory -Path 'release/<new-version>/.build/bypass' -Force | Out-Null
+New-Item -ItemType Directory -Path 'release/<new-version>/.build' -Force | Out-Null
 py -3 tools/check_adc_configuration.py
-make -s -j8 BUILD_DIR=release/<new-version>/.build/bypass ANALOG_CHECK_BYPASS=1
-py -3 tools/check_driver_build.py release/<new-version>/.build/bypass/Shoot_Detect_CMZY26.elf
-py -3 tools/package_release.py release/<new-version>/.build/bypass release/<new-version>/bypass
+py -3 tools/selftest_drivers.py
+make -s -j8 BUILD_DIR=release/<new-version>/.build
+py -3 tools/check_driver_build.py release/<new-version>/.build/Shoot_Detect_CMZY26.elf
+py -3 tools/package_release.py release/<new-version>/.build release/<new-version>
 ```
 
 发布脚本只复制HEX、BIN、ELF并生成校验，不删除输入构建目录。若目标已经存在不同内容的镜像，会拒绝覆盖，要求使用新版本目录。发布前仍执行必要的宿主测试和内存检查；打包不替代验证。Ozone加载`artifacts/`内与烧录HEX同版的ELF。

@@ -5,6 +5,10 @@ App/bsp/board_boot.c \
 App/bsp/power_monitor.c \
 App/startup_config.c \
 App/detect/startup_cal.c \
+App/detect/highpass_cal.c \
+App/detect/calibration_record.c \
+App/bsp/cal_store.c \
+App/bsp/cal_flash.c \
 App/bsp/driver_logic.c \
 App/bsp/sample_clock.c \
 App/bsp/adc_stream.c \
@@ -13,12 +17,15 @@ App/bsp/analog_out.c \
 App/bsp/emitter_pwm.c \
 App/bsp/board_led.c \
 App/comm/can_raw.c \
+App/comm/cal_control.c \
+App/comm/shot_report.c \
+Common/shot_timing.c \
 App/app/main_app.c
 
 C_SOURCES += $(APP_SOURCES)
-C_INCLUDES += -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect
+C_INCLUDES += -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon
 
-# 开关默认值仅在startup_config.h定义；显式构建覆盖必须使用独立BUILD_DIR。
+# 临时台架旁路已移除，旧命令必须明确失败。
 ifneq ($(ANALOG_CHECK_BYPASS),)
-C_DEFS += -DAPP_ANALOG_CHECK_BYPASS=$(ANALOG_CHECK_BYPASS)
+$(error ANALOG_CHECK_BYPASS was removed; build without this option)
 endif

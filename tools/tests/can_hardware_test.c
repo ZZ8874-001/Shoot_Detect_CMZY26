@@ -23,6 +23,8 @@ HAL_StatusTypeDef HAL_CAN_ConfigFilter(CAN_HandleTypeDef *can, CAN_FilterTypeDef
     (void)can;
     ++filter_calls;
     assert(filter->FilterMaskIdLow == 6U);
+    assert(filter->FilterIdHigh == (BOARD_CAN_COMMAND_ID << 5U));
+    assert(filter->FilterMaskIdHigh == (0x7FFU << 5U));
     return filter_status;
 }
 HAL_StatusTypeDef HAL_CAN_Start(CAN_HandleTypeDef *can)
@@ -101,11 +103,11 @@ int main(void)
     CanRaw_Service();
     assert(now_ms == 25U && s_can.startup_state == CAN_RAW_WAIT_SYNC);
     assert(hcan1.ErrorCode == 0U && hcan1.State == HAL_CAN_STATE_READY);
-    assert(s_can.startup_msr == CAN_MSR_INAK && s_can.startup_rx_high == 0U);
+    assert(s_can.startup_state == CAN_RAW_WAIT_SYNC && !CanRaw_IsReady());
     now_ms = BOARD_CAN_START_TIMEOUT_MS;
     CanRaw_Service();
     assert(s_can.startup_state == CAN_RAW_FAILED && s_can.startup_timeouts == 1U);
-    assert(s_can.failure_stage == CAN_RAW_STAGE_SYNC && s_can.failure_msr == CAN_MSR_INAK);
+    assert(s_can.failure_stage == CAN_RAW_STAGE_SYNC && s_can.failure_error == CAN_RAW_START_ERROR_SYNC_TIMEOUT);
     assert(s_can.failure_hal_status == HAL_TIMEOUT && s_can.failure_hal_error == 0U);
     CanRaw_Service();
     assert(s_can.startup_timeouts == 1U && !CanRaw_IsReady());
@@ -115,8 +117,8 @@ int main(void)
     CanRaw_Service();
     assert(CanRaw_IsReady() && s_can.startup_state == CAN_RAW_READY);
     assert(s_can.startup_elapsed_ms == BOARD_CAN_START_TIMEOUT_MS + 20U);
-    assert(s_can.startup_error == CAN_RAW_START_ERROR_NONE && s_can.startup_rx_high == 1U);
-    assert(s_can.failure_msr == CAN_MSR_INAK && s_can.failure_rx_high == 0U);
+    assert(s_can.startup_error == CAN_RAW_START_ERROR_NONE);
+    assert(s_can.failure_error == CAN_RAW_START_ERROR_SYNC_TIMEOUT);
     assert(blocking_start_calls == 0U && notify_calls == 2U);
     assert(CanRaw_Init() == BOARD_BUSY);
     now_ms = 0U; /* 后续队列测试使用独立相对时间。 */

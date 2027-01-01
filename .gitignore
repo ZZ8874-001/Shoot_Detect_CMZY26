@@ -10,3 +10,9 @@
 !/release/**/SHA256SUMS
 !/release/**/SOURCE_SHA256SUMS
 /release/**/.build/
+
+# 波形录制工具共享数据不进入代码提交（工具代码、布局清单与测试保留）
+/tools/waveform_recorder/captures/
+/tools/waveform_recorder/config/
+/tools/waveform_recorder/logs/
+/tools/waveform_recorder/runtime/

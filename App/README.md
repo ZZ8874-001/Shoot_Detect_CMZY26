@@ -6,12 +6,14 @@
 
 当前新增：开机只做静态标定并阶跃100%发射；τ改为显式任务，沿用当前连续ADC。显式SAVE维护可停流并双份固化，结束后完整重检。详见[双向标定](../Docs/Highpass_Calibration.md)。模型失败不伪造参数；电气故障仍安全退出。
 
+单发录波已按[波形录制系统实施计划](../Docs/Waveform_Recording_Plan.md)实现（`0.6.0-waveform-recording`）：`AdcStream_SetSamplesObserver()`只交付最终校验成功的原始切片；`detect/waveform_recorder.*`无HAL完成去直流、短窗RMS触发、6500半字独立录制环、冻结与分片CRC；`app/recorder_control.*`提供`s_recorder`共享RAM邮箱、请求CRC/重复/冲突处理、资格与维护互斥、只读布局描述表。录制占用期间调试邮箱/CAN维护的采样/光源/校准/Flash请求返回BUSY，明确STOP/关光/硬件故障优先（先ABORTED再执行原动作）。共享对象≤448字节、新增SRAM1预算≤14,000字节（当前13,912）；`tools/recorder_layout.py`从ELF生成`recorder_layout.json`，上位机与GUI位于`tools/waveform_recorder/`。离屏测试/构建通过，真实探针与台架尚未验证。实板启动卡在ANALOG共模包络后，按用户要求将`BOARD_ADC_COMMON_MODE_MV` 25→150 mV（先60，有光仍超限），并放宽`StartupConfig_Defaults`噪声/稳定性默认门限（reference_span 5→15 mV、mean_floor 4→8码、noise_floor_q8 256→2048、noise_spread 25→60%）；采样/标定算法与录制协议未改。
+
 ## 分层与构建
 
 | 路径 | 职责／命名前缀 |
 |---|---|
 | `board.h`、`bsp/board.c` | 外设句柄的手写 `extern` 唯一入口、板级常量、配置检查；`Board_` |
-| `bsp/adc_stream.*` | ADC内核/连续采样分离、历史窗口、有效摘要和32点诊断；`AdcStream_` |
+| `bsp/adc_stream.*` | ADC内核/连续采样分离、历史窗口、有效摘要、32点诊断与原始切片观察者（私有64半字暂存，仅BOARD_OK交付）；`AdcStream_` |
 | `bsp/board_boot.*`、`bsp/power_monitor.*` | 早期GPIO/复位/MX证据、最低电源门与实测资格；`Board_`、`PowerMonitor_` |
 | `detect/startup_cal.*`、`startup_config.*` | 纯整数暗场/有光静态标定及参数默认值/校验；`StartupCal_`、`StartupConfig_` |
 | `detect/highpass_cal.*` | 无HAL的双向指数恢复估计及Q31极点系数；`HpCal_`；仅系数拟合使用float |
@@ -23,6 +25,8 @@
 | `bsp/analog_out.*`、`bsp/emitter_pwm.*`、`bsp/board_led.*` | 门限、比较器、发射 PWM 和板灯 |
 | `bsp/driver_logic.*` | 不依赖 HAL 的游标、窗口、队列及整数运算；`DriverLogic_` |
 | `comm/can_raw.*` | 标准数据帧的有界收发队列；`CanRaw_` |
+| `detect/waveform_recorder.*` | 无HAL去直流/短窗RMS触发/独立录制环/冻结与分片CRC；`WaveformRecorder_` |
+| `app/recorder_control.*` | 录制共享RAM邮箱、请求CRC/幂等、应用资格与维护互斥、布局描述表；`RecorderControl_` |
 | `app/main_app.*` | 启动、调度、状态和调试邮箱；`App_` |
 
 依赖方向：`app → comm/detect/bsp`；`comm/bsp → HAL`；`detect`只使用无HAL依赖的摘要类型及参数，不依赖CAN。include guard 使用 `APP_<文件名大写>_H`；类型以 `_t` 结尾；私有状态 `static`，观测量归入唯一命名的模块结构。注释说明决策原因。
@@ -49,7 +53,7 @@
 
 生成区保留的 DAC DMA2_CH4 和 TIM16 DMA1_CH6 句柄本版不启动，不构成运行时 DMA 负载；TIM6_DAC IRQ 在运行时关闭。无需为保持 DAC 开启而启动 DMA。
 
-同一驱动模块只导出一个命名观测结构：`s_adc`、`s_pulse`、`s_can`、`s_analog`、`s_emitter`、`s_app`、`s_board`、`s_power`、`s_clock`、`s_cal`、`s_hpcal`、`s_store`、`s_control`。Ozone表达式采用结构成员形式，例如 `s_adc.read_dropped`、`s_pulse.completed`、`s_can.rx_frames`，不再为同一模块增加逐项裸全局。所有文件级私有可变状态也归入模块命名的私有结构。ADC DMA缓冲仍单独放置在16 KiB的NOLOAD区，避免改变采样环布局。当前开发镜像版本为`0.5.1-local-decay`。
+同一驱动模块只导出一个命名观测结构：`s_adc`、`s_pulse`、`s_can`、`s_analog`、`s_emitter`、`s_app`、`s_board`、`s_power`、`s_clock`、`s_cal`、`s_hpcal`、`s_store`、`s_control`。Ozone表达式采用结构成员形式，例如 `s_adc.read_dropped`、`s_pulse.completed`、`s_can.rx_frames`，不再为同一模块增加逐项裸全局。所有文件级私有可变状态也归入模块命名的私有结构。ADC DMA缓冲仍单独放置在16 KiB的NOLOAD区，避免改变采样环布局。当前开发镜像版本为`0.6.0-waveform-recording`；共享录制观测结构为`s_recorder`（身份/请求/状态/冻结描述符），原始环符号为`g_waveform_ring`。
 
 ## 数据与时间接口
 

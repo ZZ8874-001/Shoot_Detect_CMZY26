@@ -151,6 +151,8 @@ typedef struct {
 } main_app_metrics_t;
 
 extern volatile main_app_metrics_t s_app;
+extern const char g_firmware_version[];
+extern const char g_firmware_build[];
 /* 主循环入口；source=1调试、2总线，受理与完成分开。 */
 board_result_t App_HighpassRequest(bool empty_confirmed, uint32_t source, uint32_t *job_id);
 board_result_t App_HighpassCancel(uint32_t job_id);

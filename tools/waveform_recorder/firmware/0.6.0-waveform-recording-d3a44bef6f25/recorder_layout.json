@@ -1,0 +1,690 @@
+{
+  "schema": 1,
+  "generator": "tools/recorder_layout.py",
+  "generated_utc": "2027-01-01T16:46:07Z",
+  "build_id": "0.6.0-waveform-recording-d3a44bef6f25",
+  "firmware": {
+    "version": "0.6.0-waveform-recording",
+    "build": "Jan  2 2027 00:46:02",
+    "elf_sha256": "d3a44bef6f251b36a8fff06311280abb273d7a1a0043cf599a6037d477edc38b"
+  },
+  "layout": {
+    "magic": 827608146,
+    "version": 1,
+    "header_bytes": 24
+  },
+  "protocol": {
+    "magic": 827474775,
+    "abi": 1,
+    "shared_max_bytes": 448
+  },
+  "struct": {
+    "symbol": "s_recorder",
+    "address": 536912372,
+    "address_hex": "0x2000A1F4",
+    "size": 428
+  },
+  "ring": {
+    "symbol": "g_waveform_ring",
+    "address": 536895512,
+    "address_hex": "0x20006018",
+    "capacity": 6500,
+    "element_bytes": 2,
+    "bytes": 13000
+  },
+  "sram1": {
+    "start": 536870912,
+    "end": 536920064,
+    "reserved_end": 536915696,
+    "free_bytes": 4368
+  },
+  "memory_budget": {
+    "limit_bytes": 14000,
+    "used_bytes": 13912,
+    "items": [
+      {
+        "symbol": "g_waveform_ring",
+        "kind": "ring",
+        "bytes": 13000,
+        "limit": 13000
+      },
+      {
+        "symbol": "s_adc_slice",
+        "kind": "adc_slice",
+        "bytes": 128,
+        "limit": 128
+      },
+      {
+        "symbol": "s_waveform_rms_history",
+        "kind": "rms_history",
+        "bytes": 64,
+        "limit": 64
+      },
+      {
+        "symbol": "s_recorder",
+        "kind": "shared",
+        "bytes": 428,
+        "limit": 448
+      },
+      {
+        "symbol": "s_waveform_private",
+        "kind": "other",
+        "bytes": 200,
+        "limit": 360
+      },
+      {
+        "symbol": "s_recorder_control_private",
+        "kind": "other",
+        "bytes": 84,
+        "limit": 360
+      },
+      {
+        "symbol": "s_adc_sample_observer",
+        "kind": "other",
+        "bytes": 8,
+        "limit": 360
+      }
+    ]
+  },
+  "fields": [
+    {
+      "name": "magic",
+      "offset": 0,
+      "width": 4,
+      "access": "identity"
+    },
+    {
+      "name": "abi",
+      "offset": 4,
+      "width": 4,
+      "access": "identity"
+    },
+    {
+      "name": "struct_size",
+      "offset": 8,
+      "width": 4,
+      "access": "identity"
+    },
+    {
+      "name": "ring_capacity",
+      "offset": 12,
+      "width": 4,
+      "access": "identity"
+    },
+    {
+      "name": "ring_address",
+      "offset": 16,
+      "width": 4,
+      "access": "identity"
+    },
+    {
+      "name": "firmware_version",
+      "offset": 20,
+      "width": 28,
+      "access": "identity"
+    },
+    {
+      "name": "firmware_build",
+      "offset": 48,
+      "width": 24,
+      "access": "identity"
+    },
+    {
+      "name": "mcu_uid",
+      "offset": 72,
+      "width": 12,
+      "access": "identity"
+    },
+    {
+      "name": "command",
+      "offset": 84,
+      "width": 4,
+      "access": "request"
+    },
+    {
+      "name": "request_seq",
+      "offset": 88,
+      "width": 4,
+      "access": "request"
+    },
+    {
+      "name": "opcode",
+      "offset": 92,
+      "width": 4,
+      "access": "request"
+    },
+    {
+      "name": "nonce_lo",
+      "offset": 96,
+      "width": 4,
+      "access": "request"
+    },
+    {
+      "name": "nonce_hi",
+      "offset": 100,
+      "width": 4,
+      "access": "request"
+    },
+    {
+      "name": "capture_id",
+      "offset": 104,
+      "width": 4,
+      "access": "request"
+    },
+    {
+      "name": "post_ms",
+      "offset": 108,
+      "width": 4,
+      "access": "request"
+    },
+    {
+      "name": "dc_shift",
+      "offset": 112,
+      "width": 4,
+      "access": "request"
+    },
+    {
+      "name": "rms_points",
+      "offset": 116,
+      "width": 4,
+      "access": "request"
+    },
+    {
+      "name": "min_rms",
+      "offset": 120,
+      "width": 4,
+      "access": "request"
+    },
+    {
+      "name": "noise_mult_q8",
+      "offset": 124,
+      "width": 4,
+      "access": "request"
+    },
+    {
+      "name": "confirm_points",
+      "offset": 128,
+      "width": 4,
+      "access": "request"
+    },
+    {
+      "name": "cancel_scope",
+      "offset": 132,
+      "width": 4,
+      "access": "request"
+    },
+    {
+      "name": "request_reserved",
+      "offset": 136,
+      "width": 16,
+      "access": "request"
+    },
+    {
+      "name": "request_crc",
+      "offset": 152,
+      "width": 4,
+      "access": "request"
+    },
+    {
+      "name": "ack_seq",
+      "offset": 156,
+      "width": 4,
+      "access": "status"
+    },
+    {
+      "name": "result",
+      "offset": 160,
+      "width": 4,
+      "access": "status"
+    },
+    {
+      "name": "state",
+      "offset": 164,
+      "width": 4,
+      "access": "status"
+    },
+    {
+      "name": "reason",
+      "offset": 168,
+      "width": 4,
+      "access": "status"
+    },
+    {
+      "name": "heartbeat",
+      "offset": 172,
+      "width": 4,
+      "access": "status"
+    },
+    {
+      "name": "current_nonce_lo",
+      "offset": 176,
+      "width": 4,
+      "access": "status"
+    },
+    {
+      "name": "current_nonce_hi",
+      "offset": 180,
+      "width": 4,
+      "access": "status"
+    },
+    {
+      "name": "current_capture_id",
+      "offset": 184,
+      "width": 4,
+      "access": "status"
+    },
+    {
+      "name": "progress_warmup",
+      "offset": 188,
+      "width": 4,
+      "access": "status"
+    },
+    {
+      "name": "progress_post",
+      "offset": 192,
+      "width": 4,
+      "access": "status"
+    },
+    {
+      "name": "qualification",
+      "offset": 196,
+      "width": 4,
+      "access": "status"
+    },
+    {
+      "name": "sample_count",
+      "offset": 200,
+      "width": 4,
+      "access": "status"
+    },
+    {
+      "name": "status_reserved",
+      "offset": 204,
+      "width": 16,
+      "access": "status"
+    },
+    {
+      "name": "freeze_publish_seq",
+      "offset": 220,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_nonce_lo",
+      "offset": 224,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_nonce_hi",
+      "offset": 228,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_capture_id",
+      "offset": 232,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_segment",
+      "offset": 236,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_window_first_lo",
+      "offset": 240,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_window_first_hi",
+      "offset": 244,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_trigger_lo",
+      "offset": 248,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_trigger_hi",
+      "offset": 252,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_first_tick_lo",
+      "offset": 256,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_first_tick_hi",
+      "offset": 260,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_points",
+      "offset": 264,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_oldest_offset",
+      "offset": 268,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_trigger_index",
+      "offset": 272,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_crc32",
+      "offset": 276,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_vdda_mv",
+      "offset": 280,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_reference_mv",
+      "offset": 284,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_config_generation",
+      "offset": 288,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_power_generation",
+      "offset": 292,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_adc_generation",
+      "offset": 296,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_sample_hz",
+      "offset": 300,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_channel",
+      "offset": 304,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_differential",
+      "offset": 308,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_zero_code",
+      "offset": 312,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_resolution_bits",
+      "offset": 316,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_oversampling_ratio",
+      "offset": 320,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_oversampling_shift",
+      "offset": 324,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_sample_cycles_x10",
+      "offset": 328,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_post_ms",
+      "offset": 332,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_dc_shift",
+      "offset": 336,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_rms_points",
+      "offset": 340,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_min_rms",
+      "offset": 344,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_noise_mult_q8",
+      "offset": 348,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_confirm_points",
+      "offset": 352,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_dc_q16",
+      "offset": 356,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_noise_rms_q8",
+      "offset": 360,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_threshold_q8",
+      "offset": 364,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_min_code",
+      "offset": 368,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_max_code",
+      "offset": 372,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_overruns",
+      "offset": 376,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_dma_errors",
+      "offset": 380,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_clock_errors",
+      "offset": 384,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_read_dropped",
+      "offset": 388,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "f_read_overwritten",
+      "offset": 392,
+      "width": 4,
+      "access": "freeze"
+    },
+    {
+      "name": "freeze_reserved",
+      "offset": 396,
+      "width": 32,
+      "access": "freeze"
+    }
+  ],
+  "request_crc": {
+    "start": 88,
+    "end": 152,
+    "crc_field_offset": 152
+  },
+  "waveform": {
+    "sample_hz": 100000,
+    "pre_points": 500,
+    "post_ms_min": 5,
+    "post_ms_max": 60,
+    "max_points": 6500,
+    "trigger_index": 500,
+    "warmup_points": 10000,
+    "max_rms_points": 16,
+    "default_config": {
+      "post_ms": 15,
+      "dc_shift": 12,
+      "rms_points": 16,
+      "min_rms": 16,
+      "noise_mult_q8": 1024,
+      "confirm_points": 2
+    },
+    "limits": {
+      "post_ms": [
+        5,
+        60
+      ],
+      "dc_shift": [
+        8,
+        16
+      ],
+      "rms_points": [
+        4,
+        8,
+        16
+      ],
+      "min_rms": [
+        1,
+        2048
+      ],
+      "noise_mult_q8": [
+        256,
+        4096
+      ],
+      "confirm_points": [
+        1,
+        16
+      ]
+    }
+  },
+  "enums": {
+    "access": {
+      "identity": 1,
+      "request": 2,
+      "status": 3,
+      "freeze": 4
+    },
+    "state": {
+      "IDLE": 0,
+      "WARMUP": 1,
+      "ARMED": 2,
+      "POST": 3,
+      "FINALIZING": 4,
+      "READY": 5,
+      "ABORTED": 6
+    },
+    "reason": {
+      "NONE": 0,
+      "CANCELLED": 1,
+      "SEQUENCE": 2,
+      "SEGMENT": 3,
+      "STREAM_ERROR": 4,
+      "GENERATION": 5,
+      "QUALIFICATION": 6,
+      "INTERNAL": 7
+    },
+    "result": {
+      "OK": 0,
+      "BUSY": 1,
+      "INVALID": 2,
+      "NOT_READY": 3,
+      "EXPIRED": 4,
+      "FULL": 5,
+      "CONFLICT": 6,
+      "ERROR": 7
+    },
+    "opcode": {
+      "ARM": 1,
+      "CANCEL": 2,
+      "RELEASE": 3
+    },
+    "cancel_scope": {
+      "WAITING": 0,
+      "POST": 1
+    },
+    "qualification": {
+      "STAGE_READY": 1,
+      "STARTUP_COMPLETE": 2,
+      "LIGHT_CAL": 4,
+      "EMITTER_FULL": 8,
+      "POWER": 16,
+      "FRONTEND": 32,
+      "CLOCK": 64,
+      "STREAM": 128,
+      "ADC_RUNNING": 256,
+      "NO_DIAGNOSTIC": 512,
+      "NO_CALIBRATION": 1024,
+      "NO_FLASH": 2048,
+      "PULSES_IDLE": 4096,
+      "SHOT_IDLE": 8192,
+      "REQUIRED": 16383
+    }
+  }
+}

@@ -4,6 +4,8 @@
 
 [完整时序](Startup_Sequence_Audit.md) · [初始化PNG](Images/Initialization_Timing.png) · [SVG](Images/Initialization_Timing.svg) · [固件发布](../release/local-decay-v0.5.1/README.md)
 
+[单发波形录制系统实施计划](Waveform_Recording_Plan.md)已在`0.6.0-waveform-recording`实现：固件共享结构`s_recorder`（magic 0x31524357，ABI 1）与原始环`g_waveform_ring`，布局清单由`tools/recorder_layout.py`生成并放入`tools/waveform_recorder/firmware/<build-id>/recorder_layout.json`；上位机见`tools/waveform_recorder/README.md`。录制占用（非IDLE，含READY/ABORTED待释放）期间，调试邮箱中修改采样/光源/校准/Flash的命令返回BUSY；STOP/关光/真实硬件故障优先，先把未完成录制置ABORTED再执行原动作。真实探针与台架试验尚未验证。
+
 当前流程与CAN/Flash精确约定见[校准控制与双份Flash](Calibration_Control_And_Flash.md)。开机只做暗/有光静态及自检，阶跃点亮到100%，随后ADC自动连续运行。初始化中不受理校准启动；τ仅命令15或CAN START触发，并自然接续同一ADC流。R²门限0.90。Flash仅显式SAVE停流保存，结束后完整静态重检和新段自检。
 
 ADC仍是40MHz、CH5差分、12.5周期、4x右移2、100kS/s，DMA2_CH3循环8192半字，OPAMP Follower，DAC常开。差分零码2048，电压近似`(均值−2048)×VDDA_mV×1000/2048`，保留Q16均值精度。未接入检测/测速，measurement_ready=0。

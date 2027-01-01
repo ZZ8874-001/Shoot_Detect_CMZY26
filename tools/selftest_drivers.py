@@ -49,6 +49,7 @@ def main():
                    "App/comm/can_raw.c", "App/comm/shot_report.c", "Common/shot_timing.c",
                    "App/startup_config.c", "App/detect/startup_cal.c", "App/detect/highpass_cal.c",
                    "App/detect/calibration_record.c", "App/bsp/cal_store.c", "App/comm/cal_control.c",
+                   "App/detect/waveform_recorder.c", "App/app/recorder_control.c",
                    "tools/tests/mock_flash.c",
                    "App/app/main_app.c", "tools/tests/mock_runtime.c"]
         sources = runtime + ["tools/tests/driver_hardware_test.c"]
@@ -57,6 +58,15 @@ def main():
         store = str(Path(temporary) / ("cal_store" + suffix))
         run(flags + ["App/bsp/cal_store.c", "tools/tests/cal_store_test.c", "-o", store])
         run([store])
+        recorder = str(Path(temporary) / ("waveform_recorder" + suffix))
+        run(flags + ["App/detect/waveform_recorder.c", "tools/tests/waveform_recorder_test.c",
+                     "-o", recorder])
+        run([recorder])
+        recorder_control = str(Path(temporary) / ("recorder_control" + suffix))
+        run(flags + ["-include", "tools/tests/mock_hal.h", "App/detect/waveform_recorder.c",
+                     "App/app/recorder_control.c", "tools/tests/recorder_control_test.c",
+                     "-o", recorder_control])
+        run([recorder_control])
         for scenario in ("cal_timeout", "diff_cal_timeout", "ready_timeout", "stop_timeout", "disable_timeout", "bad_clock", "diag_gap", "dma_arm_failure"):
             run([hardware, scenario])
         for name, sources in [
@@ -90,6 +100,11 @@ def main():
                          "cancel_on", "cancel_light", "manual_enable", "manual_config", "drop", "power",
                          "output_loss", "clock_loss", "final_baseline", "raw", "save", "save_failure", "cancel_save", "boot_load", "boot_load_legacy"):
             run([hp_startup, scenario])
+        recorder_app = str(Path(temporary) / ("recorder_app" + suffix))
+        run(flags + ["-include", "tools/tests/mock_hal.h"] + runtime +
+            ["tools/tests/recorder_app_test.c", "-o", recorder_app])
+        for scenario in ("normal", "cancel_wait", "stop_priority", "emitter_priority"):
+            run([recorder_app, scenario])
 
 
 

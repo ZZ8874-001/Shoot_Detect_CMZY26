@@ -43,7 +43,7 @@ void Mock_Init(void)
     MockFlash_Init();
     mock=(mock_runtime_t){.factory_vref=1500U,.vref_code=1364U,.reference_code=2048U,
         .tia_code=2048U,.stream_code=2048U,.follower_code=2048U,
-        .illuminated_tia_code=1984U,.illuminated_stream_code=2080U,.clock_hz=100000U,.clock_present=true,
+        .illuminated_tia_code=2000U,.illuminated_stream_code=2080U,.clock_hz=100000U,.clock_present=true,
         .software_conversions=true,.calibration_completes=true,.ready_completes=true,
         .stop_completes=true,.disable_completes=true,.differential_calibration_completes=true};
     ADC1->CR=ADC_CR_DEEPPWD;
@@ -82,6 +82,10 @@ void Board_PulsePinsLow(void) { mock.pulse_pin_low=true; }
 void Board_PulsePinsAlternate(void) { mock.pulse_pin_low=false; }
 uint32_t Board_VrefintCalibration(void) { return mock.factory_vref; }
 void Board_ResetAdc(void) { memset(&mock_adc,0,sizeof(mock_adc)); ++mock.reset_count; }
+void Board_McuUid(uint32_t uid[3])
+{
+    uid[0]=0x11223344U; uid[1]=0x55667788U; uid[2]=0x99AABBCCU;
+}
 void PulseOut_Init(void) { mock.pulse_pin_low=true; }
 void PulseOut_Service(void) { }
 bool PulseOut_IsIdle(void) { return true; }
@@ -195,6 +199,13 @@ void Mock_HardwareStep(uint32_t us)
                     mock.hp_level=level;
                     if(!mock.hp_no_response)code=(uint32_t)lroundf((float)code+mock.hp_response);
                     if(mock.hp_clipping)code=4095U;
+                }
+                if (mock.recording_pattern) {
+                    int32_t value=(int32_t)mock.recording_base;
+                    if (mock.written>=mock.recording_step_index&&
+                        mock.written<mock.recording_step_index+mock.recording_step_length)
+                        value+=mock.recording_step_delta;
+                    code=(uint32_t)value;
                 }
                 mock.buffer[mock.written%BOARD_ADC_RING_SIZE]=(uint16_t)(code+(mock.alternating?(mock.written&1U):0U));
                 ++mock.written;

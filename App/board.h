@@ -95,7 +95,7 @@ bool Board_AdcDmaArmed(const volatile uint16_t *buffer,uint32_t points);
 #define BOARD_ADC_STREAM_CHANNEL   ADC_CHANNEL_5
 #define BOARD_ADC_STREAM_NUMBER    5UL
 #define BOARD_ADC_ZERO_CODE        2048UL
-#define BOARD_ADC_COMMON_MODE_MV   180UL
+#define BOARD_ADC_COMMON_MODE_MV   150UL /* 共模均值+噪声包络门限；有光时TIA约偏中轨45mV且前端有尖峰，按实板放宽：25->60->150 */
 
 /* 本板VDDA/VREF+由VDD的3.3V经L9供给，不是可独立断电的电源域。
  * 独立模拟电源变体才需把PVM4作为ADC粗测前置门。 */
@@ -159,6 +159,7 @@ void Board_PulsePinsLow(void);
 void Board_PulsePinsAlternate(void);
 uint32_t Board_VrefintCalibration(void);
 void Board_ResetAdc(void);
+void Board_McuUid(uint32_t uid[3]);
 
 static inline uint32_t Board_IrqSave(void)
 {

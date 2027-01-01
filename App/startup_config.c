@@ -31,6 +31,8 @@
 #define CFG_NOISE_SPREAD_PERCENT_MIN 1U
 #define CFG_NOISE_SPREAD_PERCENT_MAX 100U
 
+/* 默认门限在实板出现约100码峰峰尖峰后放宽（参考帧跨度5->15mV、均值漂移4->8码、
+ * 噪声RMS底限1->8码、窗口RMS变化25%->60%），仍检查明显漂移/噪声突变与削顶。 */
 volatile startup_config_t s_startup_config;
 
 void StartupConfig_Defaults(startup_config_t *config)
@@ -41,16 +43,16 @@ void StartupConfig_Defaults(startup_config_t *config)
                                  .vdda_stable_ms = 100U,
                                  .supply_poll_ms = 20U,
                                  .reference_tolerance_mv = 100U,
-                                 .reference_span_mv = 5U,
+                                 .reference_span_mv = 15U,
                                  .reference_frames = 5U,
                                  .analog_poll_ms = 100U,
                                  .task_timeout_ms = 30000U,
                                  .clip_low = 32U,
                                  .clip_high = 4063U,
                                  .window_points = 10000U,
-                                 .mean_floor_codes = 4U,
-                                 .noise_floor_q8 = 256U,
-                                 .noise_spread_percent = 25U};
+                                 .mean_floor_codes = 8U,
+                                 .noise_floor_q8 = 2048U,
+                                 .noise_spread_percent = 60U};
 }
 
 bool StartupConfig_Validate(const startup_config_t *c)

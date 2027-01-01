@@ -6,6 +6,7 @@ App/bsp/power_monitor.c \
 App/startup_config.c \
 App/detect/startup_cal.c \
 App/detect/highpass_cal.c \
+App/detect/waveform_recorder.c \
 App/detect/calibration_record.c \
 App/bsp/cal_store.c \
 App/bsp/cal_flash.c \
@@ -20,6 +21,7 @@ App/comm/can_raw.c \
 App/comm/cal_control.c \
 App/comm/shot_report.c \
 Common/shot_timing.c \
+App/app/recorder_control.c \
 App/app/main_app.c
 
 C_SOURCES += $(APP_SOURCES)

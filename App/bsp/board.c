@@ -136,6 +136,14 @@ void Board_InitRuntime(void)
     HAL_NVIC_EnableIRQ(DMA2_Channel3_IRQn);
 }
 
+void Board_McuUid(uint32_t uid[3])
+{
+    /* 96位器件唯一标识，只读寄存器；供录制协议身份核对。 */
+    uid[0] = *(const volatile uint32_t *)(UID_BASE + 0U);
+    uid[1] = *(const volatile uint32_t *)(UID_BASE + 4U);
+    uid[2] = *(const volatile uint32_t *)(UID_BASE + 8U);
+}
+
 void Board_EmergencyOutputsLow(void)
 {
     /* 强制输出无效不停止 TIM1，避免破坏共用时间基准。 */

@@ -14,6 +14,8 @@
 #include "cal_store.h"
 #include "calibration_record.h"
 #include "cal_control.h"
+#include "recorder_control.h"
+#include "waveform_recorder.h"
 
 typedef enum {
     APP_DIAG_NONE = 0,
@@ -50,8 +52,13 @@ typedef struct {
 } main_app_private_t;
 static main_app_private_t s_app_private;
 volatile main_app_metrics_t s_app;
-const char g_firmware_version[] __attribute__((section(".firmware_info"), used)) = "0.5.1-local-decay";
+const char g_firmware_version[] __attribute__((section(".firmware_info"), used)) = "0.6.0-waveform-recording";
 const char g_firmware_build[] __attribute__((section(".firmware_info"), used)) = __DATE__ " " __TIME__;
+/* 身份字段必须能容纳完整版本/构建字符串（含结尾NUL），避免静默截断导致身份不匹配。 */
+_Static_assert(sizeof(g_firmware_version) <= RECORDER_FIRMWARE_VERSION_BYTES,
+               "g_firmware_version must fit s_recorder.firmware_version");
+_Static_assert(sizeof(g_firmware_build) <= RECORDER_FIRMWARE_BUILD_BYTES,
+               "g_firmware_build must fit s_recorder.firmware_build");
 static bool App_RecordAccept(const void *record){return CalRecord_Validate(record);}
 static void App_ReloadStored(void)
 {
@@ -63,6 +70,8 @@ static void App_SetStage(app_startup_stage_t stage)
 {
     if (s_app.startup_stage != (uint32_t)stage) {
         if (stage == APP_START_FAULT) {
+            /* 真实硬件故障优先：先使未完成录制ABORTED，再执行原有安全动作。 */
+            RecorderControl_AbortUnfinished(WAVEFORM_REASON_QUALIFICATION);
             if(s_app_private.store_pending){CalStore_Cancel();s_app_private.store_pending=false;App_ReloadStored();}
             s_app_private.auto_cal = false;
             s_app_private.hp_active = false;
@@ -179,6 +188,68 @@ static void App_Stats(const driver_sample_stats_t *stats, void *context)
     (void)context;
     StartupCal_AddStats(stats);
     HpCal_AddStats(stats);
+}
+
+/* 录制原始切片的唯一分发入口：ADC驱动只在最终校验通过后同步交付，ISR不参与。 */
+static void App_OnSamples(uint64_t first, uint32_t segment, uint32_t count,
+                          uint64_t first_trigger_tick, const uint16_t *samples, void *context)
+{
+    (void)context;
+    WaveformRecorder_AddSamples(first, segment, count, first_trigger_tick, samples);
+}
+
+/* 录制ARM资格与s_recorder.qualification共用判定；CAN离线不在要求内。 */
+static uint32_t App_RecorderQualification(void)
+{
+    uint32_t mask = 0U;
+    if (s_app.startup_stage == (uint32_t)APP_START_READY)
+        mask |= RECORDER_QUAL_STAGE_READY;
+    if (s_app_private.startup_complete)
+        mask |= RECORDER_QUAL_STARTUP_COMPLETE;
+    if (s_cal.valid && s_cal.phase == STARTUP_CAL_LIGHT && EmitterPwm_IsEnabled())
+        mask |= RECORDER_QUAL_LIGHT_CAL;
+    if (EmitterPwm_IsEnabled() && s_emitter.high_us == s_emitter.period_us)
+        mask |= RECORDER_QUAL_EMITTER_FULL;
+    if (PowerMonitor_IsQualified())
+        mask |= RECORDER_QUAL_POWER;
+    if (AdcStream_FrontendReady())
+        mask |= RECORDER_QUAL_FRONTEND;
+    if (SampleClock_IsQualified())
+        mask |= RECORDER_QUAL_CLOCK;
+    if (s_app.boot_status == 1U && (s_app.config_faults & BOARD_CONFIG_ACQUISITION) == 0U)
+        mask |= RECORDER_QUAL_STREAM;
+    if (AdcStream_IsRunning())
+        mask |= RECORDER_QUAL_ADC_RUNNING;
+    if (s_app_private.diag_owner == APP_DIAG_NONE)
+        mask |= RECORDER_QUAL_NO_DIAGNOSTIC;
+    if (!s_app_private.hp_active && s_app.calibration_active == 0U)
+        mask |= RECORDER_QUAL_NO_CALIBRATION;
+    if (!s_app_private.store_pending)
+        mask |= RECORDER_QUAL_NO_FLASH;
+    if (PulseOut_IsIdle())
+        mask |= RECORDER_QUAL_PULSES_IDLE;
+    if (ShotReport_IsIdle())
+        mask |= RECORDER_QUAL_SHOT_IDLE;
+    return mask;
+}
+
+static void App_RecorderService(uint32_t now)
+{
+    recorder_context_t context;
+    context.now_ms = now;
+    context.qualification = App_RecorderQualification();
+    context.segment = s_adc.segment;
+    context.config_generation = s_app.config_generation;
+    context.power_generation = s_power.generation;
+    context.adc_generation = s_adc.calibrations;
+    context.overruns = s_adc.overruns;
+    context.dma_errors = s_adc.dma_errors;
+    context.clock_errors = s_adc.clock_errors;
+    context.read_dropped = s_adc.read_dropped;
+    context.read_overwritten = s_adc.read_overwritten;
+    context.vdda_mv = s_app.vdda_mv;
+    context.reference_mv = s_app.reference_mv;
+    RecorderControl_Service(&context);
 }
 
 static bool App_RequestDiagnostic(app_diag_owner_t owner, uint32_t mask)
@@ -406,7 +477,8 @@ board_result_t App_HighpassRequest(bool empty_confirmed, uint32_t source, uint32
 {
     if (!empty_confirmed || job_id == NULL || source < 1U || source > 2U) return BOARD_INVALID;
     if (s_app_private.hp_active || s_app_private.store_pending || s_app_private.diag_owner != APP_DIAG_NONE ||
-        s_app.measurement_ready!=0U || !PulseOut_IsIdle() || !ShotReport_IsIdle()) return BOARD_BUSY;
+        s_app.measurement_ready!=0U || !PulseOut_IsIdle() || !ShotReport_IsIdle() ||
+        RecorderControl_IsOccupying()) return BOARD_BUSY;
     if (!s_app_private.startup_complete ||
         (s_app.startup_stage != APP_START_READY && s_app.startup_stage != APP_START_RAW) ||
         !PowerMonitor_IsQualified() || !AdcStream_FrontendReady() || !AdcStream_IsRunning() ||
@@ -461,7 +533,7 @@ static void App_HpFailure(uint32_t reason)
 board_result_t App_CalibrationSave(uint32_t job_id)
 {
     if(s_app_private.hp_active||s_app_private.store_pending||!PulseOut_IsIdle()||!ShotReport_IsIdle()||
-       s_app_private.diag_owner!=APP_DIAG_NONE)return BOARD_BUSY;
+       s_app_private.diag_owner!=APP_DIAG_NONE||RecorderControl_IsOccupying())return BOARD_BUSY;
     if(job_id==0U||job_id!=s_hpcal.job_id)return BOARD_EXPIRED;
     if(!s_app_private.startup_complete ||
        (s_app.startup_stage!=APP_START_READY&&s_app.startup_stage!=APP_START_RAW))return BOARD_NOT_READY;
@@ -969,6 +1041,28 @@ static void App_DebugCommand(void)
     if(s_app_private.store_pending&&command!=APP_CMD_CANCEL_CAL) {
         s_app.command_result=BOARD_BUSY;return;
     }
+    /* 录制占用期间：修改采样/光源/校准/Flash的维护请求返回BUSY；
+     * 明确停止(APP_CMD_STOP)与关光(APP_CMD_EMITTER_DISABLE)具有优先权。 */
+    if (RecorderControl_IsOccupying()) {
+        switch (command) {
+        case APP_CMD_STOP:
+        case APP_CMD_EMITTER_DISABLE:
+            break;
+        case APP_CMD_RECOVER:
+        case APP_CMD_DIAGNOSTIC:
+        case APP_CMD_EMITTER_CONFIG:
+        case APP_CMD_EMITTER_ENABLE:
+        case APP_CMD_START:
+        case APP_CMD_APPLY_CONFIG:
+        case APP_CMD_CANCEL_CAL:
+        case APP_CMD_HIGHPASS_CAL:
+        case APP_CMD_SAVE_CAL:
+            s_app.command_result = BOARD_BUSY;
+            return;
+        default:
+            break;
+        }
+    }
     switch (command) {
     case APP_CMD_RECOVER:
         result = AdcStream_State() == ADC_STREAM_STOPPED ? AdcStream_RequestCalibration() : AdcStream_Recover();
@@ -1027,6 +1121,7 @@ static void App_DebugCommand(void)
         }
         break;
     case APP_CMD_EMITTER_DISABLE:
+        RecorderControl_AbortUnfinished(WAVEFORM_REASON_QUALIFICATION);
         if (s_app.calibration_phase == STARTUP_CAL_LIGHT || s_app_private.hp_active) {
             App_InvalidateCalibration();
             if (s_app_private.diag_owner == APP_DIAG_ANALOG)
@@ -1053,6 +1148,7 @@ static void App_DebugCommand(void)
                      : BOARD_NOT_READY;
         break;
     case APP_CMD_STOP:
+        RecorderControl_AbortUnfinished(WAVEFORM_REASON_QUALIFICATION);
         result = AdcStream_Stop();
         if (result == BOARD_OK) {
             App_Invalidate();
@@ -1160,8 +1256,11 @@ void App_Init(void)
     HpCal_Init();
     CalStore_Init();
     App_ReloadStored();
+    WaveformRecorder_Init();
+    RecorderControl_Init();
     CalControl_Init(App_CalControl);
     AdcStream_SetStatsObserver(App_Stats, NULL);
+    AdcStream_SetSamplesObserver(App_OnSamples, NULL);
     s_app_private.started_ms = s_app_private.stage_ms = HAL_GetTick();
     BoardLed_Init();
     EmitterPwm_Init();
@@ -1220,6 +1319,8 @@ void App_Loop(void)
     }
     App_StartupService();
     App_DebugCommand();
+    /* 电源/ADC等必要链路之后服务录制控制与至多一份CRC工作。 */
+    App_RecorderService(now);
     s_app.hardware_ready = (PowerMonitor_IsQualified() && AdcStream_FrontendReady() &&
                             AdcStream_IsRunning() && (s_app.boot_status == 1U))
                                ? 1U
@@ -1262,6 +1363,7 @@ void App_Loop(void)
         s_app.startup_elapsed_ms = now - s_app_private.started_ms;
     s_app.stage_elapsed_ms = now - s_app_private.stage_ms;
     if (!PowerMonitor_IsQualified() || (AdcStream_State() == ADC_STREAM_FAULT)) {
+        RecorderControl_AbortUnfinished(WAVEFORM_REASON_QUALIFICATION);
         EmitterPwm_Disable();
         if ((s_app.config_faults & BOARD_CONFIG_PULSE_DMA) == 0U)
             PulseOut_CancelAll();

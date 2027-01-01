@@ -22,6 +22,11 @@ typedef struct {
     float hp_amplitude;
     float hp_level, hp_response;
     bool can_release, alternating;
+    /* 录制集成测试：按段内样本序号(w=written)产生基值+定长阶跃的确定性波形。 */
+    bool recording_pattern;
+    uint32_t recording_base;
+    uint64_t recording_step_index, recording_step_length;
+    int32_t recording_step_delta;
     volatile uint16_t *buffer;
     uint32_t written, adc_ready_us;
 } mock_runtime_t;

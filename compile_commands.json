@@ -196,6 +196,11 @@
   },
   {
     "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26\\App\\detect\\waveform_recorder.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/waveform_recorder.d\" -Wa,-a,-ad,-alms=build/waveform_recorder.lst App/detect/waveform_recorder.c -o build/waveform_recorder.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26",
     "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26\\App\\detect\\calibration_record.c",
     "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/calibration_record.d\" -Wa,-a,-ad,-alms=build/calibration_record.lst App/detect/calibration_record.c -o build/calibration_record.o"
   },
@@ -263,6 +268,11 @@
     "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26",
     "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26\\Common\\shot_timing.c",
     "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/shot_timing.d\" -Wa,-a,-ad,-alms=build/shot_timing.lst Common/shot_timing.c -o build/shot_timing.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26\\App\\app\\recorder_control.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/recorder_control.d\" -Wa,-a,-ad,-alms=build/recorder_control.lst App/app/recorder_control.c -o build/recorder_control.o"
   },
   {
     "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26",

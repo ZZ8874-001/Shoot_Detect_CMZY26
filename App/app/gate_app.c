@@ -3,6 +3,8 @@
 #include "adc_stream.h"
 #include "gate_detector.h"
 #include "gate_profile_store.h"
+#include "gate_event_policy.h"
+#include "gate_marker.h"
 #include "pulse_out.h"
 #include "shot_report.h"
 #include "can_raw.h"
@@ -216,6 +218,7 @@ void GateApp_DisableAutoStart(void)
 void GateApp_LeaveMeasurement(bool cancel_pulses)
 {
     GateApp_SyncDiag();
+    GateMarker_OnGateLeave();
     s_gate_private.stream_enabled = false;
     s_gate_private.detector_running = false;
     s_gate_private.auto_start = false;
@@ -322,16 +325,19 @@ static void GateApp_RecordHistory(const gate_result_t *r, uint32_t seq, uint32_t
 
 static uint32_t GateApp_GapAdvance(uint32_t submitted, uint32_t previous_emitted)
 {
-    if (previous_emitted == 0U) return (submitted > 1U) ? (submitted - 1U) : 0U;
-    uint16_t advance = (uint16_t)((uint16_t)submitted - (uint16_t)previous_emitted);
-    if (advance == 0U || advance >= 0x8000U) return 0U;
-    return (advance > 1U) ? (uint32_t)(advance - 1U) : 0U;
+    return GateEventPolicy_GapAdvance((uint16_t)submitted, (uint16_t)previous_emitted);
 }
 
 static void GateApp_PublishOutput(const gate_pending_output_t *pending)
 {
     const shot_event_t *event = &pending->event;
-    if (event->epoch == 0U) return;
+    /* 头帧 epoch 必须同时等于本地会话和上报层当前会话，任何不一致都不能发帧。 */
+    if (event->epoch == 0U || event->epoch != s_gate.epoch ||
+        event->epoch != s_shot_report.epoch) {
+        ++s_gate.publish_failed;
+        ++s_gate.speed_frames_dropped;
+        return;
+    }
     board_result_t published = ShotReport_Publish(event);
     if (published == BOARD_OK) {
         ++s_gate.publish_queued;
@@ -408,8 +414,12 @@ static void GateApp_ProcessResult(const gate_result_t *r)
     }
     if (s_gate.mode != GATE_MODE_ACTIVE) return;
 
+    if (s_gate.epoch == 0U || s_shot_report.epoch != s_gate.epoch) {
+        GateApp_Fail(GATE_FAULT_QUALIFICATION);
+        return;
+    }
     uint16_t seq = 0U;
-    if (s_gate.epoch != 0U) {
+    if (GateEventPolicy_OccupiesSequence(r->classification)) {
         ++s_gate_private.sequence_counter;
         s_gate.sequence_counter = s_gate_private.sequence_counter;
         seq = (uint16_t)s_gate_private.sequence_counter;
@@ -425,7 +435,7 @@ static void GateApp_ProcessResult(const gate_result_t *r)
     s_gate.last_speed_valid = speed_valid;
     s_gate.last_speed_reason = r->speed_reason;
 
-    if (r->classification != GATE_CLASS_CONFIRMED) {
+    if (!GateEventPolicy_EmitsFrame(r->classification)) {
         /* SUSPECT/MERGED 在已建立 epoch 内占用序号但不发正式帧，下一条 CONFIRMED 保留缺口。 */
         GateApp_RecordHistory(r, seq, (uint32_t)speed_value, speed_valid);
         return;
@@ -471,6 +481,12 @@ void GateApp_Service(bool qualified)
             GateApp_Fail(GATE_FAULT_QUALIFICATION);
             return;
         }
+        /* ACTIVE 只接受已确认 epoch，且上报层必须与本地会话同一代。 */
+        if (s_gate.mode == GATE_MODE_ACTIVE &&
+            (s_gate.epoch == 0U || s_shot_report.epoch != s_gate.epoch)) {
+            GateApp_Fail(GATE_FAULT_QUALIFICATION);
+            return;
+        }
         if (GateApp_CheckStreamFault()) return;
         GateDetector_Service();
         gate_result_t result;
@@ -502,6 +518,11 @@ board_result_t GateApp_RequestMode(uint32_t mode, bool qualified)
         return BOARD_OK;
     }
     if (!s_gate_private.initialized || GateProfileStore_Active() == NULL) return BOARD_NOT_READY;
+    if (GateMarker_BlocksModeChange(mode)) return BOARD_BUSY;
+    /* ACTIVE 只接受已确认非零 epoch，不再允许无会话的本地 GPIO 输出。 */
+    if (mode == (uint32_t)GATE_MODE_ACTIVE &&
+        (s_gate.epoch == 0U || s_shot_report.epoch != s_gate.epoch))
+        return BOARD_NOT_READY;
     if (mode == s_gate.mode) {
         s_gate_private.auto_start = false;
         return BOARD_OK;
@@ -509,20 +530,24 @@ board_result_t GateApp_RequestMode(uint32_t mode, bool qualified)
     if (!qualified) return BOARD_NOT_READY;
     if (s_gate.mode == GATE_MODE_OFF) {
         s_gate_private.auto_start = false;
-        return GateApp_StartDetector(mode, NULL) ? BOARD_OK : BOARD_NOT_READY;
+        if (!GateApp_StartDetector(mode, NULL)) return BOARD_NOT_READY;
+        GateMarker_OnModeChanged(mode);
+        return BOARD_OK;
     }
     if (mode == (uint32_t)GATE_MODE_ACTIVE && s_gate.detector_ready == 0U)
         return BOARD_NOT_READY;
     /* 模式边界不能把 SHADOW 候选升级为正式事件；ACTIVE 退出还要撤销预约和会话。 */
     if (s_gate.mode == GATE_MODE_ACTIVE) GateApp_LeaveMeasurement(true);
     s_gate_private.auto_start = false;
-    return GateApp_StartDetector(mode, NULL) ? BOARD_OK : BOARD_NOT_READY;
+    if (!GateApp_StartDetector(mode, NULL)) return BOARD_NOT_READY;
+    GateMarker_OnModeChanged(mode);
+    return BOARD_OK;
 }
 
 board_result_t GateApp_SetEpoch(uint32_t epoch)
 {
     if (epoch == 0U) return BOARD_INVALID;
-    if (s_gate.mode == GATE_MODE_ACTIVE) return BOARD_BUSY;
+    if (s_gate.mode == GATE_MODE_ACTIVE || GateMarker_BlocksEpochChange()) return BOARD_BUSY;
     if (s_gate_private.output_count != 0U || !PulseOut_IsIdle() || !ShotReport_IsIdle() || !CanRaw_TxIdle()) return BOARD_BUSY;
     if (s_gate.epoch == epoch) return BOARD_OK;
     /* 快照BUSY时保持原会话，不能先退休epoch再发现边界不可用。 */
@@ -548,7 +573,7 @@ board_result_t GateApp_SetEpoch(uint32_t epoch)
 board_result_t GateApp_ApplyStaging(uint32_t revision)
 {
     if (s_gate.mode != GATE_MODE_OFF || s_gate_private.detector_running ||
-        s_gate_private.stream_enabled)
+        s_gate_private.stream_enabled || GateMarker_IsActive())
         return BOARD_BUSY;
     gate_profile_store_error_t err = GateProfileStore_ApplyStaging(revision);
     s_gate.profile_apply_error = (uint32_t)err;

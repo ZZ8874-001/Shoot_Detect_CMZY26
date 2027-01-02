@@ -15,6 +15,10 @@ board_result_t ShotReport_Publish(const shot_event_t *event);
 board_result_t ShotReport_PublishSpeed(uint16_t sequence, uint32_t epoch, uint16_t speed_mm_s);
 /* 进入OFF/硬件故障时清理待发事件并退休当前epoch；已上总线片段由旧epoch/超时排除。 */
 void ShotReport_AbortPending(void);
+/* 旧0x20探测不得直接调用ShotReport_BeginEpoch绕过GateApp会话；由应用注入
+ * 建立会话请求（返回BOARD_OK且s_shot_report.epoch已等于探测epoch才继续）。 */
+typedef board_result_t (*shot_report_epoch_request_t)(uint32_t epoch);
+void ShotReport_SetEpochRequester(shot_report_epoch_request_t request);
 /* Idle calibration uses the two existing output lines, no additional SYNC wire.
    Optical events must be disabled by the caller while a probe is in progress. */
 bool ShotReport_OnCan(const can_raw_frame_t *frame);

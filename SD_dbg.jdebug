@@ -34,7 +34,7 @@ void OnProjectLoad (void) {
   // User settings
   //
   Edit.SysVar (VAR_HSS_SPEED, FREQ_100_HZ);
-  File.Open ("$(ProjectDir)/release/gate-shadow-v0.7.3/artifacts/Shoot_Detect_CMZY26.elf");
+  File.Open ("$(ProjectDir)/release/clock-origin-v0.7.4/artifacts/Shoot_Detect_CMZY26.elf");
 }
 
 /*********************************************************************

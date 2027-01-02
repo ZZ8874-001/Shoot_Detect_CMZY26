@@ -57,7 +57,7 @@ bool DriverLogic_Window(uint64_t written, uint64_t valid_begin,
 
 driver_queue_result_t DriverLogic_QueuePush(driver_pulse_queue_t *queue,
     uint64_t now, uint64_t rise, uint32_t width, uint32_t lead,
-    uint32_t horizon, uint64_t active_fall)
+    uint32_t horizon, uint64_t active_fall, uint32_t generation)
 {
     uint8_t position;
     uint8_t i;
@@ -87,22 +87,26 @@ driver_queue_result_t DriverLogic_QueuePush(driver_pulse_queue_t *queue,
     }
     for (i = queue->count; i > position; --i) {
         queue->ticks[i] = queue->ticks[i - 1U];
+        queue->generation[i] = queue->generation[i - 1U];
     }
     queue->ticks[position] = rise;
+    queue->generation[position] = generation;
     ++queue->count;
     return DRIVER_QUEUE_OK;
 }
 
-bool DriverLogic_QueuePop(driver_pulse_queue_t *queue, uint64_t *rise)
+bool DriverLogic_QueuePop(driver_pulse_queue_t *queue, uint64_t *rise, uint32_t *generation)
 {
     uint8_t i;
-    if (queue->count == 0U) {
+    if ((queue == NULL) || (rise == NULL) || (queue->count == 0U)) {
         return false;
     }
     *rise = queue->ticks[0];
+    if (generation != NULL) *generation = queue->generation[0];
     --queue->count;
     for (i = 0U; i < queue->count; ++i) {
         queue->ticks[i] = queue->ticks[i + 1U];
+        queue->generation[i] = queue->generation[i + 1U];
     }
     return true;
 }

@@ -17,14 +17,21 @@ static struct {
     uint16_t speed_value[SHOT_REPORT_DEPTH];
     uint8_t has_speed[SHOT_REPORT_DEPTH];
     uint32_t read, write, part, started_ms;
+    bool active;
     bool draining;
     bool speed_draining;
     bool context_valid, have_probe;
+    shot_report_epoch_request_t epoch_request;
     uint32_t segment, configuration, retired_epoch, probe_epoch;
     uint32_t retired_ring[8], retired_next;
     uint16_t probe_sequence;
 } report;
 volatile shot_report_metrics_t s_shot_report;
+
+void ShotReport_SetEpochRequester(shot_report_epoch_request_t request)
+{
+    report.epoch_request = request;
+}
 
 static bool Report_Retired(uint32_t epoch)
 {
@@ -49,7 +56,10 @@ void ShotReport_SetContext(uint32_t segment, uint32_t configuration)
         s_shot_report.aborted += report.write - report.read;
         report.read = report.write;
         report.part = 0U;
+        report.active = false;
+        report.started_ms = 0U;
         report.draining = false;
+        report.speed_draining = false;
     }
     report.segment = segment;
     report.configuration = configuration;
@@ -66,7 +76,11 @@ board_result_t ShotReport_BeginEpoch(uint32_t epoch)
     if (s_shot_report.epoch != 0U) Report_Retire(s_shot_report.epoch);
     s_shot_report.aborted += report.write - report.read;
     report.read = report.write = report.part = 0U;
+    report.active = false;
+    report.started_ms = 0U;
     report.draining = false;
+    report.speed_draining = false;
+    memset(report.has_speed, 0, sizeof(report.has_speed));
     s_shot_report.epoch = epoch;
     return BOARD_OK;
 }
@@ -95,7 +109,11 @@ bool ShotReport_OnCan(const can_raw_frame_t *frame)
         report.read != report.write || !CanRaw_TxIdle() ||
         !PulseOut_IsIdle()) return true;
     if (SampleClock_Capture(&ticks, NULL, NULL) != BOARD_OK) return true;
-    if (s_shot_report.epoch != epoch && ShotReport_BeginEpoch(epoch) != BOARD_OK) return true;
+    if (s_shot_report.epoch != epoch) {
+        /* 探测只能经GateApp建立/确认会话，禁止在comm层自行换代。 */
+        if (report.epoch_request == NULL || report.epoch_request(epoch) != BOARD_OK ||
+            s_shot_report.epoch != epoch) return true;
+    }
     ticks += SHOT_PROBE_LEAD_TICKS; /* 10 ms lead, explicitly labelled in CAN metadata. */
     if (PulseOut_Schedule(PULSE_CENTER, ticks) != BOARD_OK) return true;
     if (PulseOut_Schedule(PULSE_EXIT, ticks) != BOARD_OK) {
@@ -145,6 +163,18 @@ board_result_t ShotReport_PublishSpeed(uint16_t sequence, uint32_t epoch, uint16
     ++s_shot_report.speed_queued;
     return BOARD_OK;
 }
+static void Report_DropHead(void)
+{
+    uint32_t slot = report.read % SHOT_REPORT_DEPTH;
+    report.has_speed[slot] = 0U;
+    report.part = 0U;
+    report.active = false;
+    report.started_ms = 0U;
+    report.draining = false;
+    report.speed_draining = false;
+    ++report.read;
+    ++s_shot_report.aborted;
+}
 void ShotReport_AbortPending(void)
 {
     uint32_t pending = report.write - report.read;
@@ -152,6 +182,8 @@ void ShotReport_AbortPending(void)
     /* 未轮到发送的速度帧随事件一起作废，不另外计为已发丢失。 */
     report.read = report.write;
     report.part = 0U;
+    report.active = false;
+    report.started_ms = 0U;
     report.draining = false;
     report.speed_draining = false;
     memset(report.has_speed, 0, sizeof(report.has_speed));
@@ -166,6 +198,15 @@ void ShotReport_Service(void)
     can_raw_frame_t frame = {0};
     uint32_t i;
     if (!CanRaw_IsReady() || report.read == report.write) return;
+    /* 单事件总截止覆盖 TX 忙、五帧发送、排空及速度帧等待，而不是只覆盖片段编码。 */
+    if (!report.active) {
+        report.active = true;
+        report.started_ms = HAL_GetTick();
+    }
+    if ((HAL_GetTick() - report.started_ms) > SHOT_REPORT_TX_TIMEOUT_MS) {
+        Report_DropHead();
+        return;
+    }
     if (report.draining) {
         if (!CanRaw_TxIdle()) return;
         report.draining = false;
@@ -192,24 +233,15 @@ void ShotReport_Service(void)
         }
         report.part = 0U;
         ++report.read;
+        report.active = false;
+        report.started_ms = 0U;
         /* Reported means submitted and drained, not application-level receipt. */
         ++s_shot_report.reported;
         return;
     }
-    /* One fragment in the driver at a time: header cannot overtake the previous
-       event's low-priority tail even with bxCAN identifier-priority mailboxes. */
     if (!CanRaw_TxIdle()) return;
-    if (report.part == 0U) report.started_ms = HAL_GetTick();
-    if (HAL_GetTick() - report.started_ms > SHOT_REPORT_TX_TIMEOUT_MS) {
-        ++report.read;
-        report.part = 0U;
-        ++s_shot_report.aborted;
-        return;
-    }
     if (!ShotWire_Encode(&report.events[report.read % SHOT_REPORT_DEPTH], report.part, &wire)) {
-        ++report.read;
-        report.part = 0U;
-        ++s_shot_report.aborted;
+        Report_DropHead();
         return;
     }
     frame.id = wire.id;
@@ -220,5 +252,5 @@ void ShotReport_Service(void)
 
 bool ShotReport_IsIdle(void)
 {
-    return report.read == report.write && !report.draining;
+    return report.read == report.write && !report.draining && !report.active;
 }

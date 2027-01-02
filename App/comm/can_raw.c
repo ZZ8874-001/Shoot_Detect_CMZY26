@@ -34,6 +34,23 @@ void CanRaw_MaintenanceBoundary(void)
         s_can.startup_state=CAN_RAW_FAILED;
     }
 }
+void CanRaw_MaintenanceAbort(void)
+{
+    uint32_t i;
+    uint32_t saved=Board_IrqSave();
+    if(s_can_private.tx_read!=s_can_private.tx_write) {
+        s_can.tx_dropped+=s_can_private.tx_write-s_can_private.tx_read;
+        s_can_private.tx_read=s_can_private.tx_write;
+    }
+    Board_IrqRestore(saved);
+    if(!s_can_private.initialized)return;
+    for(i=0U;i<BOARD_CAN_TX_MAILBOXES;++i) {
+        if(!s_can_private.mailbox_active[i]||s_can_private.mailbox_aborting[i])continue;
+        if(HAL_CAN_AbortTxRequest(&hcan1,1UL<<i)==HAL_OK) {
+            s_can_private.mailbox_aborting[i]=true;
+        }
+    }
+}
 
 static void CanRaw_StartupStatus(HAL_StatusTypeDef status)
 {

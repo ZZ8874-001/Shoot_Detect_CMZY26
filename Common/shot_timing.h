@@ -76,8 +76,19 @@ enum {
     SHOT_LOG_FIRST = 16U,
     SHOT_LOG_DELAY_VALID = 32U,
     SHOT_LOG_AMBIGUOUS = 64U,
-    SHOT_LOG_UNSYNCED = 128U
+    SHOT_LOG_UNSYNCED = 128U,
+    /* 已认领待校验的首发候选被显式取消；迟到边沿不得复活结果。 */
+    SHOT_LOG_CANCELLED = 256U,
+    /* 记录已无后续可判定工作（匹配窗关闭/无待判窗口），服务不再修改。 */
+    SHOT_LOG_SETTLED = 512U
 };
+/* 首发请求生命周期：等待首条可归属记录 -> 已认领待校验 -> 结案（有效/无效/超时）。 */
+typedef enum {
+    SHOT_REQUEST_IDLE = 0,
+    SHOT_REQUEST_WAITING = 1,
+    SHOT_REQUEST_CLAIMED = 2
+} shot_request_state_t;
+
 typedef struct {
     uint32_t epoch;
     uint16_t sequence;
@@ -127,6 +138,10 @@ typedef struct {
     uint64_t request_ns;
     uint32_t request_id, status;
     int64_t first_delay_ns;
+    /* 0x528 速度帧单独关联；缺失（speed_seen=0）或 0xFFFF 仅使速度无效。 */
+    uint16_t speed_mm_s;
+    uint8_t speed_seen;
+    uint8_t speed_valid;
 } shot_record_t;
 typedef struct {
     uint64_t time_ns;
@@ -146,6 +161,14 @@ typedef struct {
     bool request_pending, have_event;
     uint32_t last_epoch;
     uint16_t last_sequence;
+    /* H2: 显式会话与请求生命周期。session_epoch=0 时沿用旧式隐式 epoch 切换。 */
+    uint32_t session_epoch;
+    uint8_t request_state;
+    uint8_t request_claimed;
+    uint64_t claimed_record;
+    uint32_t stale_events;
+    uint32_t cancelled_claimed;
+    uint32_t speed_matched, speed_unmatched, speed_duplicates;
 } shot_recorder_t;
 
 void ShotRecorder_Init(shot_recorder_t *recorder);
@@ -154,6 +177,12 @@ void ShotRecorder_CancelRequest(shot_recorder_t *recorder);
 void ShotRecorder_Edge(shot_recorder_t *recorder, uint32_t channel, uint64_t host_ns);
 /* Called from one service context; all complete events are archived, including unsynced ones. */
 bool ShotRecorder_Event(shot_recorder_t *recorder, const shot_event_t *event, uint64_t received_ns);
+/* 显式切换会话 epoch：清理旧匹配/边沿/序号基线并取消未决请求，保留环形历史。
+   绑定后其它 epoch 的完整事件按 stale_events 拒绝，新会话第一条事件不再重置映射。 */
+bool ShotRecorder_SetEpoch(shot_recorder_t *recorder, uint32_t epoch);
+/* 关联 0x528 速度帧到最近的同 epoch+sequence 完整记录。 */
+bool ShotRecorder_Speed(shot_recorder_t *recorder, uint32_t epoch, uint16_t sequence,
+                        uint16_t speed_mm_s);
 void ShotRecorder_Service(shot_recorder_t *recorder, uint64_t now_ns, uint64_t tolerance_ns);
 bool ShotRecorder_Read(const shot_recorder_t *recorder, uint64_t number, shot_record_t *record);
 

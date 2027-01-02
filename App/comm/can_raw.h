@@ -43,6 +43,9 @@ bool CanRaw_IsReady(void);
 bool CanRaw_TxIdle(void);
 /* 维护停采时丢弃陈旧RX并核对HAL/控制器状态，离线记录但不否决本地采样。 */
 void CanRaw_MaintenanceBoundary(void);
+/* 维护进入时清空软件TX队列并请求中止在途硬件邮箱；由CanRaw_Service确认清理，
+ * CanRaw_TxIdle()仅在队列与三邮箱均空闲时为真。 */
+void CanRaw_MaintenanceAbort(void);
 typedef struct {
     uint32_t rx_frames;
     uint32_t tx_frames;

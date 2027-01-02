@@ -1,6 +1,6 @@
 # 固件发布目录约定
 
-当前检测开发版：[0.7.3-gate-shadow](gate-shadow-v0.7.3/README.md)，包含用户选定的审查修复；默认SHADOW，审查项5明确暂缓。
+当前检测开发版：[0.7.4-clock-origin](clock-origin-v0.7.4/README.md)，修复跨段累计tick与GPIO比较值的原点不一致；包含当前D0/D1/D2接口对齐实现，默认SHADOW。旧[0.7.3](gate-shadow-v0.7.3/README.md)保持原字节，审查项5仍明确暂缓。
 
 每个版本使用独立目录。HEX直接放版本目录，多变体时放相应变体目录；BIN和ELF一起放该目录下的`artifacts/`。构建使用版本下被Git忽略的`.build/`，MAP、O、D、LST等不作为发布文件。
 

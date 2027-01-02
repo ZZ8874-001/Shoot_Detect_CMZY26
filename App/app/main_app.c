@@ -16,6 +16,8 @@
 #include "calibration_record.h"
 #include "cal_control.h"
 #include "gate_app.h"
+#include "gate_detector.h"
+#include "gate_marker.h"
 #include "gate_profile_store.h"
 #include "gate_package.h"
 
@@ -48,7 +50,7 @@ typedef struct {
     uint32_t hp_stream_errors, hp_failure;
     startup_cal_result_t hp_precondition;
     app_stored_payload_t stored;
-    bool store_pending, store_stop_requested;
+    bool store_pending, store_stop_requested, store_comm_abort;
     uint32_t store_started_ms;
     uint32_t frontend_started_ms;
     bool clock_requested, boot_started, boot_complete;
@@ -59,7 +61,7 @@ typedef struct {
 } main_app_private_t;
 static main_app_private_t s_app_private;
 volatile main_app_metrics_t s_app;
-const char g_firmware_version[] __attribute__((section(".firmware_info"), used)) = "0.7.3-gate-shadow";
+const char g_firmware_version[] __attribute__((section(".firmware_info"), used)) = "0.7.4-clock-origin";
 const char g_firmware_build[] __attribute__((section(".firmware_info"), used)) = __DATE__ " " __TIME__;
 static bool App_PayloadAccept(const void *payload,uint32_t length)
 {
@@ -193,11 +195,18 @@ static board_result_t App_GateEpochSet(uint32_t epoch)
     if(!PulseOut_IsIdle()||!ShotReport_IsIdle()||!CanRaw_TxIdle())return BOARD_BUSY;
     return GateApp_SetEpoch(epoch);
 }
+/* 旧0x20维护探测必须经GateApp建立探测会话；检测OFF且无活动检测时允许。 */
+static board_result_t App_ProbeEpoch(uint32_t epoch)
+{
+    if(epoch==0U||s_gate.mode!=GATE_MODE_OFF||s_gate.detector_ready!=0U)return BOARD_BUSY;
+    return App_GateEpochSet(epoch);
+}
 static void App_Invalidate(void);
 static board_result_t App_GateProfileSave(void)
 {
     if(s_app_private.hp_active||s_app_private.store_pending||!PulseOut_IsIdle()||!ShotReport_IsIdle()||
-       s_app_private.diag_owner!=APP_DIAG_NONE||s_app.measurement_ready!=0U)return BOARD_BUSY;
+       s_app_private.diag_owner!=APP_DIAG_NONE||s_app.measurement_ready!=0U||
+       GateMarker_IsActive())return BOARD_BUSY;
     if(!s_app_private.startup_complete||
        (s_app.startup_stage!=APP_START_READY&&s_app.startup_stage!=APP_START_RAW))
         return BOARD_NOT_READY;
@@ -209,6 +218,7 @@ static board_result_t App_GateProfileSave(void)
     App_Invalidate();
     s_app_private.store_pending=true;
     s_app_private.store_stop_requested=false;
+    s_app_private.store_comm_abort=false;
     s_app_private.store_started_ms=HAL_GetTick();
     s_app.calibration_active=1U;
     s_app.stored_record_applied=0U;
@@ -218,6 +228,29 @@ static board_result_t App_GateProfileSave(void)
 static uint32_t App_StreamErrors(void)
 {
     return s_adc.overruns + s_adc.dma_errors + s_adc.clock_errors + s_adc.read_dropped;
+}
+static void App_MarkerEnv(gate_marker_env_t *env)
+{
+    memset(env, 0, sizeof(*env));
+    env->qualified = App_GateQualified();
+    env->startup_ready = s_app.startup_stage == APP_START_READY;
+    env->calibration_active = s_app.calibration_active != 0U;
+    env->store_pending = s_app_private.store_pending;
+    env->hp_active = s_app_private.hp_active;
+    env->diag_active = s_app_private.diag_owner != APP_DIAG_NONE;
+    env->light_on = EmitterPwm_IsEnabled();
+    env->gate_occupying = GateApp_IsOccupying();
+    env->detector_has_work = GateDetector_HasWork();
+    env->pending_outputs = s_gate.pending_outputs;
+    env->power_qualified = PowerMonitor_IsQualified();
+    env->clock_qualified = SampleClock_IsQualified();
+    env->mode = s_gate.mode;
+    env->gate_epoch = s_gate.epoch;
+    env->report_epoch = s_shot_report.epoch;
+    env->segment = s_adc.segment;
+    env->config_generation = s_app.config_generation;
+    env->clock_generation = SampleClock_Generation();
+    env->adc_errors = App_StreamErrors();
 }
 static void App_InvalidateCalibration(void)
 {
@@ -533,7 +566,8 @@ board_result_t App_HighpassRequest(bool empty_confirmed, uint32_t source, uint32
 {
     if (!empty_confirmed || job_id == NULL || source < 1U || source > 2U) return BOARD_INVALID;
     if (s_app_private.hp_active || s_app_private.store_pending || s_app_private.diag_owner != APP_DIAG_NONE ||
-        s_app.measurement_ready!=0U || !PulseOut_IsIdle() || !ShotReport_IsIdle()) return BOARD_BUSY;
+        s_app.measurement_ready!=0U || !PulseOut_IsIdle() || !ShotReport_IsIdle() ||
+        GateMarker_IsActive()) return BOARD_BUSY;
     if (!s_app_private.startup_complete ||
         (s_app.startup_stage != APP_START_READY && s_app.startup_stage != APP_START_RAW) ||
         !PowerMonitor_IsQualified() || !AdcStream_FrontendReady() || !AdcStream_IsRunning() ||
@@ -589,7 +623,8 @@ static void App_HpFailure(uint32_t reason)
 board_result_t App_CalibrationSave(uint32_t job_id)
 {
     if(s_app_private.hp_active||s_app_private.store_pending||!PulseOut_IsIdle()||!ShotReport_IsIdle()||
-       s_app_private.diag_owner!=APP_DIAG_NONE||s_app.measurement_ready!=0U)return BOARD_BUSY;
+       s_app_private.diag_owner!=APP_DIAG_NONE||s_app.measurement_ready!=0U||
+       GateMarker_IsActive())return BOARD_BUSY;
     if(job_id==0U||job_id!=s_hpcal.job_id)return BOARD_EXPIRED;
     if(!s_app_private.startup_complete ||
        (s_app.startup_stage!=APP_START_READY&&s_app.startup_stage!=APP_START_RAW))return BOARD_NOT_READY;
@@ -604,6 +639,7 @@ board_result_t App_CalibrationSave(uint32_t job_id)
     if(!App_BuildPackage(true,false))return BOARD_INVALID;
     App_Invalidate();
     s_app_private.store_pending=true;s_app_private.store_stop_requested=false;
+    s_app_private.store_comm_abort=false;
     s_app_private.store_started_ms=HAL_GetTick();s_app.calibration_active=1U;
     s_app.stored_record_applied=0U;
     App_SetStage(APP_START_STORE_STOP);
@@ -613,12 +649,13 @@ static void App_StoreService(void)
 {
     if(!s_app_private.store_pending)return;
     if(s_app.startup_stage==APP_START_STORE_STOP) {
+        uint32_t elapsed=HAL_GetTick()-s_app_private.store_started_ms;
         if(!s_app_private.store_stop_requested) {
             if(AdcStream_Stop()!=BOARD_OK)return;
             s_app_private.store_stop_requested=true;
         }
         if(!AdcStream_IsQuiescent()) {
-            if(HAL_GetTick()-s_app_private.store_started_ms>100U) {
+            if(elapsed>100U) {
                 App_Failure(APP_FAULT_STORE,1U);App_SetStage(APP_START_FAULT);
             }
             return;
@@ -627,7 +664,19 @@ static void App_StoreService(void)
            (Board_CheckConfiguration()&BOARD_CONFIG_ACQUISITION)!=0U) {
             App_Failure(APP_FAULT_STORE,2U);App_SetStage(APP_START_FAULT);return;
         }
-        if(CanRaw_IsReady()&&!CanRaw_TxIdle()&&HAL_GetTick()-s_app_private.store_started_ms<100U)return;
+        /* 总截止覆盖ADC停转、应用队列清空、CAN软件队列和硬件邮箱中止；不写Flash期间漏清。 */
+        if(!s_app_private.store_comm_abort) {
+            ShotReport_AbortPending();
+            CanRaw_MaintenanceAbort();
+            s_app_private.store_comm_abort=true;
+        }
+        bool can_drained=!CanRaw_IsReady()||CanRaw_TxIdle();
+        if(!ShotReport_IsIdle()||!can_drained) {
+            if(elapsed>100U) {
+                App_Failure(APP_FAULT_STORE,4U);App_SetStage(APP_START_FAULT);
+            }
+            return;
+        }
         CanRaw_MaintenanceBoundary();
         if(!CalStore_Request(&s_app_private.stored.package,sizeof(s_app_private.stored.package))) {
             App_Failure(APP_FAULT_STORE,3U);App_SetStage(APP_START_FAULT);return;
@@ -650,6 +699,11 @@ static void App_StoreService(void)
 }
 static board_result_t App_CalControl(uint8_t opcode,uint32_t argument,uint32_t *value)
 {
+    if(opcode>=CAL_CONTROL_MARKER_CAPABILITY&&opcode<=CAL_CONTROL_MARKER_BIND) {
+        gate_marker_env_t env;
+        App_MarkerEnv(&env);
+        return GateMarker_Control(opcode,argument,value,&env);
+    }
     if(opcode==CAL_CONTROL_START)return App_HighpassRequest(argument==1U,2U,value);
     if(opcode==CAL_CONTROL_CANCEL){board_result_t r=App_HighpassCancel(argument);*value=argument;return r;}
     if(opcode==CAL_CONTROL_SAVE){board_result_t r=App_CalibrationSave(argument);*value=argument;return r;}
@@ -1112,7 +1166,7 @@ static void App_DebugCommand(void)
         }
         break;
     case APP_CMD_DIAGNOSTIC:
-        if (s_app_private.diag_owner != APP_DIAG_NONE)
+        if (s_app_private.diag_owner != APP_DIAG_NONE || GateMarker_IsActive())
             result = BOARD_BUSY;
         else {
             bool running = AdcStream_IsRunning();
@@ -1216,6 +1270,7 @@ static void App_DebugCommand(void)
     case APP_CMD_APPLY_CONFIG: {
         startup_config_t requested = s_startup_config;
         if (!s_app_private.startup_complete || s_app_private.store_pending || s_app_private.hp_active ||
+            GateMarker_IsActive() ||
             (s_app.startup_stage!=APP_START_READY&&s_app.startup_stage!=APP_START_RAW&&s_app.startup_stage!=APP_START_STOPPED))
             result = BOARD_BUSY;
         else if (arg0 != 1U)
@@ -1313,10 +1368,12 @@ void App_Init(void)
     StartupCal_Init();
     HpCal_Init();
     GateProfileStore_Init();
+    GateMarker_Init();
     GateApp_Init();
     CalStore_Init();
     App_ReloadStored();
     CalControl_Init(App_CalControl);
+    ShotReport_SetEpochRequester(App_ProbeEpoch);
     AdcStream_SetStatsObserver(App_Stats, NULL);
     AdcStream_SetSamplesObserver(App_Samples, NULL);
     s_app_private.started_ms = s_app_private.stage_ms = HAL_GetTick();
@@ -1377,6 +1434,11 @@ void App_Loop(void)
     }
     App_StartupService();
     GateApp_Service(App_GateQualified());
+    {
+        gate_marker_env_t marker_env;
+        App_MarkerEnv(&marker_env);
+        GateMarker_Service(&marker_env);
+    }
     App_DebugCommand();
     s_app.hardware_ready = (PowerMonitor_IsQualified() && AdcStream_FrontendReady() &&
                             AdcStream_IsRunning() && (s_app.boot_status == 1U))

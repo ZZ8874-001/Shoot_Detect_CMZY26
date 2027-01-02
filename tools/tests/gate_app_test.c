@@ -11,6 +11,7 @@
 #include "emitter_pwm.h"
 #include "shot_report.h"
 #include "pulse_out.h"
+#include "sample_clock.h"
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -18,6 +19,46 @@
 
 extern const uint8_t g_gate_profile_builtin[GATE_PROFILE_SIZE];
 static uint16_t waveform[10000];
+
+#ifdef MOCK_REAL_PULSE_OUT
+typedef struct {
+    uint64_t ticks, us;
+    uint32_t generation, segment, events;
+} pulse_time_reference_t;
+
+static pulse_time_reference_t PulseReference(void)
+{
+    sample_clock_snapshot_t snapshot;
+    assert(SampleClock_CaptureSnapshot(&snapshot, NULL, NULL) == BOARD_OK);
+    pulse_time_reference_t ref = {snapshot.ticks,
+        mock.microseconds - mock.microseconds % BOARD_TICK_US,
+        snapshot.generation, s_adc.segment, mock.shot_events};
+    assert(snapshot.base != 0U && s_adc.segment >= 2U);
+    return ref;
+}
+
+static void CheckEventEdges(const pulse_time_reference_t *ref, uint32_t epoch)
+{
+    assert(s_adc.segment == ref->segment && SampleClock_Generation() == ref->generation);
+    assert(mock.shot_events == ref->events + 1U && mock.shot_event.epoch == epoch);
+    assert(mock.shot_event.flags ==
+        (SHOT_CENTER_VALID | SHOT_EXIT_VALID | SHOT_CENTER_OUTPUT | SHOT_EXIT_OUTPUT));
+    for (uint32_t field = 0U; field < 2U; ++field) {
+        uint32_t ch = field == 0U ? PULSE_CENTER : PULSE_EXIT;
+        uint64_t estimate_q8 = mock.shot_event.time_q8[field];
+        uint64_t target_q8 = mock.shot_event.time_q8[field + SHOT_OUTPUT_TIME_BASE];
+        uint64_t expected_us = ref->us + ((target_q8 >> 8U) - ref->ticks) * BOARD_TICK_US;
+        assert((target_q8 & 255U) == 0U);
+        assert(target_q8 - estimate_q8 >= (uint64_t)GATE_OUTPUT_DELAY_TICKS * 256U);
+        assert(target_q8 - estimate_q8 < (uint64_t)GATE_OUTPUT_DELAY_TICKS * 256U + 256U);
+        assert(mock.pulse_rise_us[ch] == expected_us);
+        assert(mock.pulse_fall_us[ch] - mock.pulse_rise_us[ch] == BOARD_PULSE_WIDTH_TICKS * BOARD_TICK_US);
+        assert(!mock.pulse_level[ch]);
+    }
+    printf("EDGE: segment=%u generation=%u CAN targets match both GPIO rises; delay=30ms+ceil(<10us), width=50us\n",
+           ref->segment, ref->generation);
+}
+#endif
 
 static void Wait(app_startup_stage_t stage, uint32_t ms)
 {
@@ -101,11 +142,24 @@ static void AssertFaultOff(uint32_t reason, uint32_t cancels_before)
     assert(s_gate.mode == GATE_MODE_OFF && s_gate.epoch == 0U);
     assert(s_gate.detector_ready == 0U && s_gate.measurement_ready == 0U);
     assert(s_gate.pending_outputs == 0U && s_gate.last_fault == reason);
+#ifdef MOCK_REAL_PULSE_OUT
+    assert(PulseOut_IsIdle());
+    (void)cancels_before;
+#else
     assert(mock.pulse_cancels > cancels_before);
+#endif
     assert(EmitterPwm_IsEnabled() && AdcStream_IsRunning());
+#ifdef MOCK_REAL_PULSE_OUT
+    uint32_t attempts = s_pulse.scheduled;
+#else
     uint32_t attempts = mock.pulse_pair_calls;
+#endif
     Mock_AppFor(2000U);
+#ifdef MOCK_REAL_PULSE_OUT
+    assert(s_gate.mode == GATE_MODE_OFF && s_pulse.scheduled == attempts);
+#else
     assert(s_gate.mode == GATE_MODE_OFF && mock.pulse_pair_calls == attempts);
+#endif
 }
 
 static int BoundaryScenario(const char *name)
@@ -132,25 +186,41 @@ static int BoundaryScenario(const char *name)
             AwaitCandidate();
             assert(GateDetector_HasWork());
         }
-        if (epoch) {
-            assert(GateApp_SetEpoch(321U) == BOARD_OK);
-            assert(s_gate.detector_ready == 0U && !GateDetector_HasWork());
-            assert(GateApp_RequestMode(GATE_MODE_ACTIVE, true) == BOARD_NOT_READY);
-            Mock_AppFor(1000U);
-        }
+        assert(GateApp_SetEpoch(epoch ? 321U : 322U) == BOARD_OK);
+        assert(s_gate.detector_ready == 0U && !GateDetector_HasWork());
+        assert(GateApp_RequestMode(GATE_MODE_ACTIVE, true) == BOARD_NOT_READY);
+        Mock_AppFor(1000U);
+        if (epoch) assert(s_shot_report.epoch == s_gate.epoch && s_gate.epoch == 321U);
+        else assert(s_shot_report.epoch == s_gate.epoch && s_gate.epoch == 322U);
         assert(GateApp_RequestMode(GATE_MODE_ACTIVE, true) == BOARD_OK);
         assert(s_gate.detector_ready == 0U);
         Mock_AppFor(5000U);
+#ifdef MOCK_REAL_PULSE_OUT
+        assert(s_gate.confirmed_count == 0U && s_pulse.scheduled == 0U);
+#else
         assert(s_gate.confirmed_count == 0U && mock.pulse_pair_calls == 0U);
+#endif
         assert(s_gate.publish_queued == 0U && s_gate.sequence_counter == 0U);
         /* 边界之后的完整新事件仍可正常输出。 */
         mock.waveform_pos = 0U;
-        Mock_AppFor(65000U);
+        Mock_AppFor(120000U);
+#ifdef MOCK_REAL_PULSE_OUT
+        assert(s_gate.confirmed_count == 1U);
+        assert(s_gate.pulses_scheduled == 2U && s_pulse.completed == 2U);
+        assert(s_pulse.arm_failed == 0U && s_pulse.stale == 0U && s_pulse.late == 0U);
+#else
         assert(s_gate.confirmed_count == 1U && mock.pulse_pair_successes == 1U);
+#endif
         if (epoch) assert(s_gate.last_sequence == 1U);
+#ifdef MOCK_REAL_PULSE_OUT
+        uint32_t leaves = s_gate.leave_count;
+        assert(GateApp_RequestMode(GATE_MODE_SHADOW, true) == BOARD_OK);
+        assert(s_gate.leave_count > leaves && s_gate.epoch == 0U && PulseOut_IsIdle());
+#else
         uint32_t cancels = mock.pulse_cancels;
         assert(GateApp_RequestMode(GATE_MODE_SHADOW, true) == BOARD_OK);
         assert(mock.pulse_cancels > cancels && s_gate.epoch == 0U);
+#endif
     } else if (!strcmp(name, "gap") || !strcmp(name, "read_drop")) {
         StartScenario(GATE_MODE_ACTIVE, 456U);
         mock.pulse_pair_busy = !strcmp(name, "read_drop") ? 1U : 0U;
@@ -270,7 +340,11 @@ int main(int argc, char **argv)
     assert(s_app.measurement_ready == 0U);
     Mock_AppFor(65000U); /* 越过波形内合成过球事件并完成分阶段精算 */
     assert(s_gate.confirmed_count >= 1U);
+#ifdef MOCK_REAL_PULSE_OUT
+    assert(s_pulse.scheduled == 0U);
+#else
     assert(mock.pulse_pair_calls == 0U);
+#endif
     assert(s_gate.publish_queued == 0U && s_gate.speed_frames_queued == 0U);
     assert(s_gate_event_count >= 1U);
     assert(GateApp_IsOccupying());
@@ -307,6 +381,10 @@ int main(int argc, char **argv)
     Command(APP_CMD_GATE_MODE, 1U, BOARD_OK);
     Mock_AppFor(20000U); /* 2000个基线样本，仅预热不触发脉冲 */
     assert(s_gate.mode == GATE_MODE_SHADOW && s_gate.detector_ready != 0U);
+    Command(APP_CMD_GATE_MODE, 2U, BOARD_NOT_READY); /* 无已确认epoch禁止ACTIVE */
+    Command(APP_CMD_GATE_EPOCH, 100U, BOARD_OK);
+    Mock_AppFor(1000U);
+    assert(s_gate.epoch == 100U && s_shot_report.epoch == 100U && s_gate.detector_ready != 0U);
     Command(APP_CMD_GATE_MODE, 2U, BOARD_OK);
     Mock_AppFor(1000U);
     assert(s_gate.mode == GATE_MODE_ACTIVE && s_gate.measurement_ready != 0U);
@@ -324,6 +402,17 @@ int main(int argc, char **argv)
     assert(s_gate.mode == GATE_MODE_ACTIVE && s_gate.measurement_ready != 0U);
     uint32_t confirmed_before = s_gate.confirmed_count;
     uint32_t events_before = s_gate_event_count;
+#ifdef MOCK_REAL_PULSE_OUT
+    uint32_t pulse_before = s_pulse.completed;
+    pulse_time_reference_t first_reference = PulseReference();
+    Mock_AppFor(60000U); /* 波形推进到5000样本后的过球事件 */
+    assert(s_gate.confirmed_count > confirmed_before);
+    assert(s_gate_event_count > events_before);
+    assert(s_gate.pulses_scheduled == 2U && s_pulse.completed >= pulse_before + 2U);
+    assert(s_pulse.arm_failed == 0U && s_pulse.stale == 0U && s_pulse.late == 0U);
+    assert(s_pulse.completed == s_pulse.risen);
+    CheckEventEdges(&first_reference, 123U);
+#else
     uint32_t pair_before = mock.pulse_pair_calls;
     Mock_AppFor(60000U); /* 波形推进到5000样本后的过球事件 */
     assert(s_gate.confirmed_count > confirmed_before);
@@ -333,7 +422,10 @@ int main(int argc, char **argv)
     assert(mock.pulse_pair_exit > mock.pulse_pair_center);
     assert(mock.pulse_pair_exit - mock.pulse_pair_center > 35U &&
            mock.pulse_pair_exit - mock.pulse_pair_center < 90U);
+#endif
     assert(s_gate.last_sequence == 1U); /* 新epoch从1开始 */
+    assert(s_shot_report.epoch == s_gate.epoch && s_gate.epoch == 123U);
+    assert(mock.shot_header_count > 0U && mock.shot_header_epoch == s_gate.epoch);
     assert(s_gate.publish_queued >= 1U);
     assert(s_gate.speed_frames_queued >= 1U);
     assert(s_gate.speed_invalid_events >= 1U); /* 暂定参数包速度标为0xFFFF */
@@ -350,6 +442,9 @@ int main(int argc, char **argv)
     /* 命令19：不要求τ有效，保存当前有效GateProfile为schema3参数包并完整恢复，检测保持OFF。 */
     mock.waveform_active = false;
     Mock_AppStep(5U);
+#ifdef MOCK_REAL_PULSE_OUT
+    uint32_t segment_before_save = s_adc.segment;
+#endif
     Command(APP_CMD_GATE_SAVE_PROFILE, 0U, BOARD_INVALID);
     uint32_t saves_before = s_store.saves;
     Command(APP_CMD_GATE_SAVE_PROFILE, 1U, BOARD_OK);
@@ -370,6 +465,26 @@ int main(int argc, char **argv)
     assert((saved_pkg.flags & GATE_PACKAGE_FLAGS_PROFILE) != 0U);
     assert((saved_pkg.flags & GATE_PACKAGE_FLAGS_OPTICAL) == 0U);
     assert(saved_pkg.profile.profile_id == 5U);
+#ifdef MOCK_REAL_PULSE_OUT
+    /* 停流维护恢复后为全新采样段（新基数/新代次）；重新检测仍按段内比较输出并完成。 */
+    assert(s_adc.segment != segment_before_save);
+    uint32_t completed_before = s_pulse.completed;
+    mock.waveform_pos = 0U;
+    mock.waveform_active = true;
+    Command(APP_CMD_GATE_MODE, 1U, BOARD_OK);
+    Mock_AppFor(20000U);
+    Command(APP_CMD_GATE_EPOCH, 0x777U, BOARD_OK);
+    Mock_AppFor(1000U);
+    Command(APP_CMD_GATE_MODE, 2U, BOARD_OK);
+    pulse_time_reference_t restored_reference = PulseReference();
+    Mock_AppFor(120000U);
+    assert(s_gate.confirmed_count >= 2U);
+    assert(s_pulse.completed >= completed_before + 2U);
+    assert(s_pulse.arm_failed == 0U && s_pulse.stale == 0U && s_pulse.late == 0U);
+    CheckEventEdges(&restored_reference, 0x777U);
+    printf("PASS: GateApp auto SHADOW no outputs, OFF maintenance, staging apply, epoch/ACTIVE pulse pair+speed frame publication, profile-only schema3 SAVE, new-segment recovery pulse completion\n");
+#else
     printf("PASS: GateApp auto SHADOW no outputs, OFF maintenance, staging apply, epoch/ACTIVE pulse pair+speed frame publication, profile-only schema3 SAVE and recovery OFF\n");
+#endif
     return 0;
 }

@@ -3,36 +3,55 @@
 --ioc-only checks the planned configuration without requiring generated changes.
 --compare-baseline also lists changes against the saved pre-regeneration snapshot.
 No CubeMX invocation, source edits, builds, or runtime register overrides.
+
+The gimbal tree is located with ODW_GIMBAL_DIR, then <root>/ODW_Gimbal, then
+<root>/../Shoot_Detect_CMZY26/ODW_Gimbal. The gimbal project uses CMake; the
+shot-host integration is checked at its CMake sources/includes and call sites.
 """
 from pathlib import Path
 import argparse
 import ast
 import hashlib
 import json
+import os
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def read(relative):
-    return (ROOT / relative).read_text(encoding="utf-8-sig", errors="replace")
+def locate_gimbal():
+    override = os.environ.get("ODW_GIMBAL_DIR")
+    if override:
+        path = Path(override).resolve()
+        if not (path / "C_Board_Standard_Robot.ioc").exists():
+            raise SystemExit(f"ODW_GIMBAL_DIR={override} has no C_Board_Standard_Robot.ioc")
+        return path
+    for candidate in (ROOT / "ODW_Gimbal", ROOT.parent / "Shoot_Detect_CMZY26" / "ODW_Gimbal"):
+        if (candidate / "C_Board_Standard_Robot.ioc").exists():
+            return candidate
+    raise SystemExit("Cannot locate ODW_Gimbal (C_Board_Standard_Robot.ioc); set ODW_GIMBAL_DIR")
 
 
-def ioc(relative):
+def read(path):
+    return Path(path if Path(path).is_absolute() else ROOT / path).read_text(
+        encoding="utf-8-sig", errors="replace")
+
+
+def ioc(path):
     result = {}
-    for line in read(relative).splitlines():
+    for line in read(path).splitlines():
         if "=" not in line or line.startswith("#"):
             continue
         key, value = line.split("=", 1)
         key = key.replace(r"\ ", " ").replace(r"\#", "#")
         if key in result:
-            raise ValueError(f"{relative}: duplicate key {key}")
+            raise ValueError(f"{path}: duplicate key {key}")
         result[key] = value
     return result
 
 
-def generated(relative):
-    return re.sub(r"/\* USER CODE BEGIN.*?/\* USER CODE END.*?\*/", "", read(relative), flags=re.S)
+def generated(path):
+    return re.sub(r"/\* USER CODE BEGIN.*?/\* USER CODE END.*?\*/", "", read(path), flags=re.S)
 
 
 def normalized(value):
@@ -66,6 +85,7 @@ def main():
     options = parser.parse_args()
     errors = []
     checked = 0
+    gimbal_root = locate_gimbal()
 
     def expect(label, actual, wanted):
         nonlocal checked
@@ -75,10 +95,10 @@ def main():
 
     def assignment(label, source, field, wanted):
         values = re.findall(re.escape(field) + r"\s*=\s*([^;]+);", source)
-        expect(label + ": " + field, [normalized(v) for v in values], [normalized(wanted)])
+        expect(f"{label}: {field}", [normalized(v) for v in values], [normalized(wanted)])
 
     detector = ioc("Shoot_Detect_CMZY26.ioc")
-    gimbal = ioc("ODW_Gimbal/C_Board_Standard_Robot.ioc")
+    gimbal = ioc(gimbal_root / "C_Board_Standard_Robot.ioc")
     can_fields = {
         "Mode": ("Mode", "CAN_MODE_NORMAL"),
         "SJW": ("SyncJumpWidth", "CAN_SJW_1TQ"),
@@ -89,8 +109,8 @@ def main():
     }
     for label, config, name, prescaler, bs1, recovery, source_file in [
         ("detector", detector, "CAN1", "5", "CAN_BS1_12TQ", "ENABLE", "Core/Src/main.c"),
-        ("gimbal", gimbal, "CAN1", "3", "CAN_BS1_10TQ", "DISABLE", "ODW_Gimbal/Src/can.c"),
-        ("gimbal", gimbal, "CAN2", "3", "CAN_BS1_10TQ", "DISABLE", "ODW_Gimbal/Src/can.c"),
+        ("gimbal", gimbal, "CAN1", "3", "CAN_BS1_10TQ", "DISABLE", gimbal_root / "Src" / "can.c"),
+        ("gimbal", gimbal, "CAN2", "3", "CAN_BS1_10TQ", "DISABLE", gimbal_root / "Src" / "can.c"),
     ]:
         fields = dict(can_fields)
         fields.update({"Prescaler": ("Prescaler", prescaler), "BS1": ("TimeSeg1", bs1),
@@ -139,11 +159,12 @@ def main():
         fields = config["NVIC." + timebase + "_IRQn"].replace(r"\:", ":").split(":")
         expect(label + " IOC HAL tick priority", fields[1], tick_priority)
         if not options.ioc_only:
-            prefix = "Core" if label == "detector" else "ODW_Gimbal"
+            base = (ROOT / "Core") if label == "detector" else gimbal_root
             family = "l4" if label == "detector" else "f4"
-            assignment(label + " generated HAL timebase", generated(f"{prefix}/Src/stm32{family}xx_hal_timebase_tim.c"),
+            assignment(label + " generated HAL timebase",
+                       generated(base / "Src" / f"stm32{family}xx_hal_timebase_tim.c"),
                        "h" + timebase.lower() + ".Instance", timebase)
-            conf = read(f"{prefix}/Inc/stm32{family}xx_hal_conf.h")
+            conf = read(base / "Inc" / f"stm32{family}xx_hal_conf.h")
             match = re.search(r"#define\s+TICK_INT_PRIORITY\s+(\d+)U?\b", conf)
             expect(label + " generated TICK_INT_PRIORITY", match.group(1) if match else None, tick_priority)
 
@@ -160,19 +181,37 @@ def main():
                 expect("detector generated " + irq + " priority", match.group(1) if match else None, priority)
 
     if not options.ioc_only:
-        task_source = generated("ODW_Gimbal/Src/freertos.c")
+        task_source = generated(gimbal_root / "Src" / "freertos.c")
         priorities = {"2": "osPriorityHigh", "1": "osPriorityAboveNormal", "0": "osPriorityNormal", "-1": "osPriorityBelowNormal"}
         for item in gimbal["FREERTOS.Tasks01"].split(";"):
             name, priority, stack, entry, *_ = item.split(",")
             pattern = rf"osThreadDef\({name},\s*{entry},\s*{priorities[priority]},\s*0,\s*{stack}\)"
             expect("gimbal generated task " + name, bool(re.search(pattern, task_source)), True)
         for file, snippet in {
-            "Core/Src/main.c": "App_Loop();", "ODW_Gimbal/Src/main.c": "ShotHost_Init();",
-            "ODW_Gimbal/Src/freertos.c": "ShotHost_Service();", "Makefile": "-include app.mk",
+            "Core/Src/main.c": "App_Loop();",
+            gimbal_root / "Src" / "main.c": "ShotHost_Init();",
+            gimbal_root / "Src" / "freertos.c": "ShotHost_Service();",
+            "Makefile": "-include app.mk",
         }.items():
-            expect(file + " preserves " + snippet, snippet in read(file), True)
-        for snippet in ("Application/shot_host.c", "../Common/shot_timing.c", "-I../Common"):
-            expect("gimbal Makefile preserves " + snippet, snippet in read("ODW_Gimbal/Makefile"), True)
+            expect(f"{file} preserves {snippet}", snippet in read(file), True)
+        # 云台已改为 CMake：检查显式共享库源/包含路径与主机服务文件。
+        cmake = read(gimbal_root / "CMakeLists.txt")
+        for snippet in ("ODW_SHOT_COMMON_DIR", "${ODW_SHOT_COMMON_DIR}/shot_timing.c",
+                        "${_odw_shot_common_c}", "Application/*.c"):
+            expect("gimbal CMakeLists references " + snippet, snippet in cmake, True)
+        for relative in ("Application/shot_host.c", "Application/shot_host.h",
+                         "Common/shot_timing.c", "Common/shot_timing.h", "Common/shot_control.h",
+                         "tests/shot_host_test.c", "tests/shot_host_shim/includes.h",
+                         "tools/test_shot_host.py"):
+            expect("gimbal has " + relative, (gimbal_root / relative).exists(), True)
+        header = read(gimbal_root / "Common" / "shot_timing.h")
+        for token in ("SHOT_SPEED_FRAME_ID 0x528U", "SHOT_WIRE_VERSION 2U", "ShotRecorder_SetEpoch"):
+            expect("gimbal shared library has " + token, token in header, True)
+        if (ROOT / "Common" / "shot_timing.h").exists():
+            for name in ("shot_timing.c", "shot_timing.h"):
+                expect("detector/gimbal Common/" + name + " identical",
+                       (ROOT / "Common" / name).read_bytes() ==
+                       (gimbal_root / "Common" / name).read_bytes(), True)
 
     if options.compare_baseline:
         pointer = ROOT / "build/ioc-alignment-baseline.txt"

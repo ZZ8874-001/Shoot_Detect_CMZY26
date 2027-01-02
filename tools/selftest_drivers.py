@@ -71,6 +71,14 @@ def main():
                      "Common/shot_timing.c", "tools/tests/gate_shot_output_test.c",
                      "-o", shot_output])
         run([shot_output])
+        clock_pulse = str(Path(temporary) / ("clock_pulse" + suffix))
+        run(flags + ["-include", "tools/tests/mock_hal.h", "App/bsp/driver_logic.c",
+                     "App/bsp/sample_clock.c", "App/bsp/pulse_out.c",
+                     "tools/tests/clock_pulse_test.c", "-o", clock_pulse])
+        for scenario in ("probe", "base0", "base2000", "base4001", "base65536", "base100000",
+                         "wrap", "queue_switch", "armed_switch", "arm_fail", "physical0",
+                         "physical2000", "physical100000", "physical_wrap"):
+            run([clock_pulse, scenario])
         for independent in (0, 1):
             power = str(Path(temporary) / (f"power_topology_{independent}" + suffix))
             run(flags + [f"-DBOARD_VDDA_INDEPENDENT={independent}", "-include", "tools/tests/mock_hal.h",
@@ -86,7 +94,8 @@ def main():
                    "App/detect/gate_profile_default.c", "App/detect/gate_detector.c",
                    "App/bsp/cal_store.c", "App/comm/cal_control.c",
                    "tools/tests/mock_flash.c",
-                   "App/app/gate_app.c", "App/app/main_app.c", "tools/tests/mock_runtime.c"]
+                   "App/app/gate_app.c", "App/app/gate_marker.c", "App/app/main_app.c",
+                   "tools/tests/mock_runtime.c"]
         sources = runtime + ["tools/tests/driver_hardware_test.c"]
         run(flags + ["-DDRIVER_TEST_CLOCK_READ_HOOK", "-include", "tools/tests/mock_hal.h"] + sources + ["-o", hardware])
         run([hardware])
@@ -133,6 +142,20 @@ def main():
         for scenario in ("epoch_boundary", "mode_boundary", "epoch_backlog", "mode_backlog", "epoch_busy", "gap", "read_drop", "task_overflow",
                          "peak_overflow", "busy_retry", "busy_limit", "busy_expired", "partial", "cancel_pending"):
             run([gate_app, scenario])
+        # 真实PulseOut路径：仅模拟DMA/外设，验证跨段时间原点、布防、实际比较与停流恢复新段。
+        gate_app_real = str(Path(temporary) / ("gate_app_real" + suffix))
+        run(flags + ["-DMOCK_REAL_PULSE_OUT", "-include", "tools/tests/mock_hal.h",
+                     "App/bsp/pulse_out.c"] + runtime +
+            ["tools/tests/gate_app_test.c", "-lm", "-o", gate_app_real])
+        run([gate_app_real])
+        for scenario in ("epoch_boundary", "mode_boundary", "epoch_backlog", "mode_backlog", "epoch_busy",
+                         "task_overflow", "peak_overflow"):
+            run([gate_app_real, scenario])
+        gate_comm = str(Path(temporary) / ("gate_comm" + suffix))
+        run(flags + ["-DMOCK_REAL_PULSE_OUT", "-include", "tools/tests/mock_hal.h",
+                     "App/bsp/pulse_out.c"] + runtime +
+            ["tools/tests/gate_comm_test.c", "-lm", "-o", gate_comm])
+        run([gate_comm])
 
 
 

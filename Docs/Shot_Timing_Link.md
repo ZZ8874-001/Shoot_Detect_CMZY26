@@ -1,5 +1,7 @@
 # 首发延迟、事件时间戳与两线交叉校验
 
+新增调查：[TIM1临时80 MHz双向时间标定](TIM1_80MHz_Time_Calibration_Investigation.md)。该文区分当前实现与拟议EVENT/ACK接口，核对停流、时钟切换、恢复新段和正常时基锚定。本文件早期“两端已实现”的文字为历史记录；当前本地附带主机副本未发现ShotHost接入，不作为现行联通证据。新调查尚未变更本文件的现行帧布局或固件行为。
+
 本轮按用户确认的比赛场景设计：17 mm 弹丸，原有弹速/弹频冗余范围不变；延迟从云台业务层接受发射请求起，到弹丸中心经过检测面止。检测板对首发和连发采用同一套时间戳报文，不计算逐发请求延迟；云台只计算每个新请求的首发延迟，并保存全部完整事件。
 
 已实现两端软件路径及模拟测试。**接收 GPIO 尚未选定，因此 GPIO/EXTI 配置和启用操作暂未加入；检测算法也尚未发布真实事件。当前不能直接宣称已有实测延迟或同步精度。** 本文的 v2 时间戳报文取代 [原调查](CAN2_Integration_Plan.md) 中事件预留部分；原调查中的 v1 心跳/PING/READ_U32 仍是建议，本轮未实现这些业务。
@@ -113,3 +115,16 @@ flags：bit0 中心有效，bit1 离开有效，bit2 中心输出已预约，bit
 GPIO预约遇BOARD_BUSY仅在mask=0时重试，每圈一次、每事件总尝试不超过8次；过期不补发，部分成功不重复预约成功通道。五帧CAN记录等待预约终局后构造OUTPUT标志，CAN成功仍不等于物理GPIO边沿已发生。
 
 0x36新增查询：0x046最近检测退出原因（0无/1资格/2采样/3溢出），0x057 BUSY重试次数，0x058待预约事件数，0x059取消的待预约事件数。详细RAM字段、恢复步骤、未修复项和验证见[审查修复说明](Photogate_DSP_40_Review_Fixes.md)。本次未修改主控工程或在车上验收。
+
+## 8. D0/D1/D2通信与时钟同步对齐（本地实现，未上板）
+
+完整协议、字段、主机顺序、验证和剩余项见[通信与时钟同步对齐状态](Shot_Timing_Alignment_Status.md)。摘要：
+
+- **D0**：`SampleClock`在硬件清零时保存段基数B与代次；`PulseOut`保留全局tick排队/超期判断，进入CCR的上升、DMA下降比较和ISR延迟检查统一使用段内16位`(target-B) mod 65536`，并校验目标代次/提前量/装载后裕量；跨段旧事件丢弃计数。`s_pulse`新增`arm_failed/arm_late/dma_errors/stale`。真实`SampleClock+PulseOut+driver_logic`测试覆盖计划探测/基数/回绕/切段场景，`gate_app`真实PulseOut路径覆盖启动第二段和SAVE停流恢复新段。
+- **D1**：ACTIVE必须已有非零已确认epoch且` s_gate.epoch==s_shot_report.epoch==头帧epoch`；旧0x20探测非当前epoch时只能经注入的`ShotReport_SetEpochRequester`由`GateApp_SetEpoch`建立会话，不得comm层直接换代。`ShotReport_Service`单事件100 ms总截止覆盖TX忙/排空/速度帧；维护入口在总截止内清理应用队列、CanRaw队列及三硬件邮箱（`CanRaw_MaintenanceAbort`）后才进入Flash请求。新增0x523…0x528固定字节向量、CONFIRMED/SUSPECT/MERGED/REJECTED序号策略测试和0x35/0x36/0x34/0x005会话联调测试。
+- **D2**：0x520/0x521版本2新增大端opcode `0x40`能力、`0x41`准备快照、`0x42`布防、`0x43`多帧字段读数、`0x44`取消、`0x45`绑定epoch。仅在READY常亮连续采样、检测OFF、无待处理任务/脉冲及无Flash/诊断/光学校准活动时准备；一次一组在途标记，已知整数tick预约PA9（双线可同时PA8），`lead 3..5000 tick`；重复同点同参数返回同一结果；结果按点不可变快照多帧读取；不经过`ShotReport`、不消耗正式序号、不发0x523帧；标记结束保持OFF，切SHADOW+0x35后由0x45核对segment/代次/条件未变再绑定epoch；取消、5 s超时、条件变化/停流/会话退休作废。无自动周期脉冲。已本地126条宿主PASS、零警告构建和内存检查；未上板、未改云台工程、未发布。
+
+
+## 0.7.4全局时间与硬件比较原点
+
+正常采样和D2标记继续上报全局Q8 tick；GPIO驱动在内部按本段基数B换算CCR/DMA局部比较值，不改变线上单位。时钟清零会递增generation，旧标记及时间映射按代次失效重建。原点修复和完整启动／维护恢复的实际模拟边沿核验见[时钟原点修复](Clock_Pulse_Time_Origin_Fix.md)。不能用0.7.3旧GPIO行为验证同步；0.7.4本次尚未烧板验收。

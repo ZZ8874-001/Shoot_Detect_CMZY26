@@ -1,10 +1,12 @@
 # 驱动底座约定
 
-当前版本`0.7.3-gate-shadow`：在原有驱动、双阶段静态标定、双向τ维护与双份Flash基础上，接入单光门1–40 m/s流式DSP检测流水（`GateDetector`→`GateApp`/`s_gate`/`s_gatecal`）。READY后自动进入SHADOW（完整检测、计数与RAM记录，不产生正式GPIO/CAN事件）；ACTIVE需显式命令17/CAN 0x34切换且要求预热/历史合格。内置参数包为研究分支冻结暂定包（provisional，speed_authorized=0），正式测速资格仍未授予；新独立数据验收、真板动态共模和台架验收尚未完成。
+当前版本`0.7.4-clock-origin`：在原有驱动、双阶段静态标定、双向τ维护与双份Flash基础上，接入单光门1–40 m/s流式DSP检测流水（`GateDetector`→`GateApp`/`s_gate`/`s_gatecal`）。READY后自动进入SHADOW（完整检测、计数与RAM记录，不产生正式GPIO/CAN事件）；ACTIVE需显式命令17/CAN 0x34切换且要求预热/历史合格。内置参数包为研究分支冻结暂定包（provisional，speed_authorized=0），正式测速资格仍未授予；新独立数据验收、真板动态共模和台架验收尚未完成。
 
 旧版静态说明见[启动时序](../Docs/Startup_Sequence_Audit.md)及[联调说明](../Docs/Driver_Bringup.md)。暗场与有光结果分开保存；有光稳定性不合格不能进入最终READY，超时关闭发射并提供必要RAW排查。首个台架命名工程配置（`BOARD_ENG_PROFILE_GATE_SHADOW`）把共模门限设为150 mV、参考跨度15 mV、均值底限8码、噪声底限2048 Q8、噪声变化60%，属工程配置而非模拟规格。
 
 当前新增：开机只做静态标定并阶跃100%发射；τ改为显式任务，沿用当前连续ADC。显式SAVE维护可停流并双份固化，结束后完整重检。详见[双向标定](../Docs/Highpass_Calibration.md)。模型失败不伪造参数；电气故障仍安全退出。
+
+接口对齐调查：[TIM1临时80 MHz时间标定](../Docs/TIM1_80MHz_Time_Calibration_Investigation.md)，说明规范停流、EVENT/ACK四时刻、恢复新段及正常采样时基锚定。当前仅有调查文档，PA8/PA9双输出、固件命令及`.ioc`未按该建议变更。计划[D0/D1/D2通信与时钟同步对齐](../Docs/Shot_Timing_Detector_Plan.md)已按[对齐状态与协议](../Docs/Shot_Timing_Alignment_Status.md)实现；D3/D4改线、停流和高速窗仍未实施。
 
 ## 分层与构建
 
@@ -19,14 +21,15 @@
 | `detect/calibration_record.*` | 固定旧光学校准记录ABI、语义和采样/供电条件匹配；`CalRecord_` |
 | `detect/gate_profile.*`、`detect/gate_package.*` | 256 B GateProfile固定ABI/CRC/范围校验与960 B schema3负载；`GateProfile_`、`GatePackage_` |
 | `detect/gate_profile_store.*`、`detect/gate_profile_default.c` | 运行参数/暂存区与原子应用、内置冻结暂定参数包；`GateProfileStore_`、`s_gate_staging` |
-| `detect/gate_detector.*` | 无HAL流式FIR5/双窗差/守护配对/分阶段精算/质量分类/速度候选；`GateDetector_` |
+| `detect/gate_detector.*`、`detect/gate_event_policy.h` | 无HAL流式FIR5/双窗差/守护配对/分阶段精算/质量分类/速度候选；事件序号与正式帧资格纯策略；`GateDetector_`、`GateEventPolicy_` |
 | `app/gate_app.*` | 检测模式、历史适配、事件序号/缺口、GPIO配对预约与速度帧发布、观测结构；`GateApp_` |
-| `comm/cal_control.*` | 校准/检测CAN编解码/去重/有界应答（0x30…0x36）；应用注入dispatch，comm不反向include app |
-| `bsp/sample_clock.*` | TIM1/TIM15 级联及一致快照；`SampleClock_` |
-| `bsp/pulse_out.*` | 共用 TIM1 的独立双路脉冲；`PulseOut_` |
+| `app/gate_marker.*` | D2正常时基按需标记：0x40…0x45能力/准备/布防/多帧读数/取消/绑定、单在途组与条件失效；`GateMarker_`、`s_marker` |
+| `comm/cal_control.*` | 校准/检测CAN编解码/去重/有界应答（0x30…0x36及0x40…0x45）；应用注入dispatch，comm不反向include app |
+| `bsp/sample_clock.*` | TIM1/TIM15 级联及一致快照、段基数B与代次；`SampleClock_` |
+| `bsp/pulse_out.*` | 共用 TIM1 的独立双路脉冲；全局tick到段内16位比较值换算；`PulseOut_` |
 | `bsp/analog_out.*`、`bsp/emitter_pwm.*`、`bsp/board_led.*` | 门限、比较器、发射 PWM 和板灯 |
-| `bsp/driver_logic.*` | 不依赖 HAL 的游标、窗口、队列及整数运算；`DriverLogic_` |
-| `comm/can_raw.*` | 标准数据帧的有界收发队列；`CanRaw_` |
+| `bsp/driver_logic.*` | 不依赖 HAL 的游标、窗口、脉冲队列（全局tick+代次）及整数运算；`DriverLogic_` |
+| `comm/can_raw.*` | 标准数据帧的有界收发队列及维护TX中止；`CanRaw_` |
 | `app/main_app.*` | 启动、调度、状态和调试邮箱；`App_` |
 
 依赖方向：`app → comm/detect/bsp`；`comm/bsp → HAL`；`detect`只使用无HAL依赖的摘要类型及参数，不依赖CAN。include guard 使用 `APP_<文件名大写>_H`；类型以 `_t` 结尾；私有状态 `static`，观测量归入唯一命名的模块结构。注释说明决策原因。
@@ -53,7 +56,7 @@
 
 生成区保留的 DAC DMA2_CH4 和 TIM16 DMA1_CH6 句柄本版不启动，不构成运行时 DMA 负载；TIM6_DAC IRQ 在运行时关闭。无需为保持 DAC 开启而启动 DMA。
 
-同一驱动模块只导出一个命名观测结构：`s_adc`、`s_pulse`、`s_can`、`s_analog`、`s_emitter`、`s_app`、`s_board`、`s_power`、`s_clock`、`s_cal`、`s_hpcal`、`s_store`、`s_control`；检测新增`s_gate`（模式/预热/计数/最近事件/输出与速度计数）、`s_gatecal`（参数来源/ID/宽度域/CRС/持久化）及`gate_event_history[16]`、`s_gate_staging`（≤1024 B暂存）。Ozone表达式采用结构成员形式，例如 `s_adc.read_dropped`、`s_gate.confirmed_count`、`s_gatecal.profile_id`、`s_can.rx_frames`，不再为同一模块增加逐项裸全局。所有文件级私有可变状态也归入模块命名的私有结构。ADC DMA缓冲仍单独放置在16 KiB的NOLOAD区，避免改变采样环布局。当前开发镜像版本为`0.7.3-gate-shadow`。
+同一驱动模块只导出一个命名观测结构：`s_adc`、`s_pulse`、`s_can`、`s_analog`、`s_emitter`、`s_app`、`s_board`、`s_power`、`s_clock`、`s_cal`、`s_hpcal`、`s_store`、`s_control`；检测新增`s_gate`（模式/预热/计数/最近事件/输出与速度计数）、`s_gatecal`（参数来源/ID/宽度域/CRС/持久化）及`gate_event_history[16]`、`s_gate_staging`（≤1024 B暂存）；D2标记新增`s_marker`（状态/任务/标记号/来源段/代次/资格/最近目标与结局/计数）。Ozone表达式采用结构成员形式，例如 `s_adc.read_dropped`、`s_gate.confirmed_count`、`s_gatecal.profile_id`、`s_can.rx_frames`，不再为同一模块增加逐项裸全局。所有文件级私有可变状态也归入模块命名的私有结构。ADC DMA缓冲仍单独放置在16 KiB的NOLOAD区，避免改变采样环布局。当前开发镜像版本为`0.7.3-gate-shadow`。
 
 ## 数据与时间接口
 
@@ -63,11 +66,11 @@
 
 `s_adc.snapshot_busy`记录快照竞争次数，`s_adc.read_retries`记录消费重试次数；它们允许正常增长。`s_adc.read_overwritten`记录因覆盖或保护裕量不足丢弃的点数，`s_adc.read_dropped`为消费丢弃总点数。`s_adc.dma_written`和`s_adc.consumer_pos`为本段低32位生产/消费位置，`s_adc.backlog_max`为消费积压峰值。不要把重试计数解释成DMA丢样。`0.1.1`修复及`0.1.2`结构整理证据见[ADC drop调查](../Docs/ADC_Drop_Investigation_20261228.md)。
 
-`SampleClock_Capture()` 读取低位—高位—低位，若低位变化或位于 0/65535，返回忙。硬件 32 位每约 11.93 小时回绕；主循环按模差扩展 64 位，必须在一圈内持续读取。测量时间单位 10 µs；`view.trigger_tick` 是该窗口首个样本所属触发时刻，尚未加过采样组有效采样点偏移、模拟群延迟或物理标定。时间在采样或采样前时钟探测期间推进，维护停钟期间不推进，跨段不可声称连续测量；有效样本映射仍使用各段 run_start_ticks。
+`SampleClock_Capture()` 读取低位—高位—低位，若低位变化或位于 0/65535，返回忙。`SampleClock_CaptureSnapshot()`同时返回全局累计`ticks`、本段硬件清零时原子保存的基数`base`、每次`Prepare`递增的代次`generation`及段内16位`local=(ticks-base) mod 65536`；跨段累计时间保留。硬件 32 位每约 11.93 小时回绕；主循环按模差扩展 64 位，必须在一圈内持续读取。测量时间单位 10 µs；`view.trigger_tick` 是该窗口首个样本所属触发时刻，尚未加过采样组有效采样点偏移、模拟群延迟或物理标定。时间在采样或采样前时钟探测期间推进，维护停钟期间不推进，跨段不可声称连续测量；有效样本映射仍使用各段 run_start_ticks。
 
-`PulseOut_Schedule()` 只接受当前时间未来 3–5000 tick 内的绝对目标；每路总在途深度 8，脉宽固定 5 tick，脉冲之间至少留 3 tick 装载裕量。`PulseOut_SchedulePair(exit,center,&mask)`在单一临界区先以队列副本核验两路再分别提交，成功位掩码bit0=离开、bit1=中心；一路失败不清除另一路或其它的已预约脉冲，过期不补发。所有驱动只能从主循环调用，名称含 `OnCompare` 及 HAL 回调的入口除外。
+`PulseOut_Schedule()`/`SchedulePair()` 只接受当前时间未来 3–5000 tick 内的全局绝对目标并记入当前采样时钟代次；每路总在途深度 8，脉宽固定 5 tick，脉冲之间至少留 3 tick 装载裕量。队列、CAN输出目标和超期判断保留全局tick；布防时先校验目标代次和全局提前量，再统一把上升CCR、DMA下降比较值及ISR延迟检查换算为段内16位`(target-base) mod 65536`，装载后按硬件CNT再次核对剩余裕量。跨代次的排队/已布防脉冲计入`stale`并丢弃，不写入新段CCR。`s_pulse`新增`arm_failed`、`arm_late`、`dma_errors`、`stale`；`completed`只表示两次比较完成并确认下降DMA装载，不等于对端捕获。`PulseOut_SchedulePair(exit,center,&mask)`在单一临界区先以队列副本核验两路再分别提交，成功位掩码bit0=离开、bit1=中心；一路失败不清除另一路或其它的已预约脉冲，过期不补发。所有驱动只能从主循环调用，名称含 `OnCompare` 及 HAL 回调的入口除外。
 
-`CanRaw_Send()` 只入队；`CanRaw_Service()` 每圈最多提交一帧；`CanRaw_Receive()` 每次取一帧。发送支持标准 ID 0–0x7FF、DLC 0–8；RX/TX 各 16 槽，满则拒绝或丢弃并计数。FIFO0精确接收标准数据帧`0x520`，应用先交`CalControl_OnCan()`处理v2操作码0x30…0x36及0x521回复（0x34设模式、0x35建立epoch、0x36查询字段，0x36不进入状态修改去重缓存），其余交`ShotReport_OnCan()`处理原0x20空闲两线探测，不自动回显。`shot_report`在ACTIVE已建立epoch下发布五帧v2时间戳（0x523…0x527），并在该事件五帧排空之后、下一事件头之前发送新增速度帧0x528（DLC8大端：seq u16、epoch u32、speed mm/s u16；0xFFFF无效，1000…40000有效）；速度帧缺失不影响时间戳记录。`ShotReport_AbortPending()`在离开检测/维护/故障时清待发并退休epoch（保留退休环拒绝复用）。GPIO两路相对各自估计值延迟30 ms（3000 tick，ceil到整数tick）分别事务式预约，过期不补发。
+`CanRaw_Send()` 只入队；`CanRaw_Service()` 每圈最多提交一帧；`CanRaw_Receive()` 每次取一帧。发送支持标准 ID 0–0x7FF、DLC 0–8；RX/TX 各 16 槽，满则拒绝或丢弃并计数。`CanRaw_MaintenanceAbort()`清空软件TX队列并请求中止全部在途硬件邮箱，`CanRaw_Service()`确认后`CanRaw_TxIdle()`才为真。FIFO0精确接收标准数据帧`0x520`，应用先交`CalControl_OnCan()`处理v2操作码0x30…0x36及0x40…0x45与0x521回复（0x34设模式、0x35建立epoch、0x36查询字段、0x40…0x45 D2标记，0x36/0x40/0x43查询不进入状态修改去重缓存），其余交`ShotReport_OnCan()`处理原0x20空闲两线探测，不自动回显。旧0x20探测非当前epoch时只能经注入的`ShotReport_SetEpochRequester`（main_app路由至`GateApp_SetEpoch`，要求检测OFF）建立会话，不得在comm层直接换代。`shot_report`在ACTIVE已确认epoch下发布五帧v2时间戳（0x523…0x527），并在该事件五帧排空之后、下一事件头之前发送新增速度帧0x528（DLC8大端：seq u16、epoch u32、speed mm/s u16；0xFFFF无效，1000…40000有效）；速度帧缺失不影响时间戳记录。单事件总截止100 ms覆盖TX忙、五帧编码/发送、排空与速度帧等待各分支。`ShotReport_AbortPending()`在离开检测/维护/故障时清待发并退休epoch（保留退休环拒绝复用）。GPIO两路相对各自估计值延迟30 ms（3000 tick，ceil到整数tick）分别事务式预约，过期不补发；ACTIVE要求`s_gate.epoch==s_shot_report.epoch!=0`，头帧epoch与两者不一致时拒绝发布。
 
 `CanRaw_Init()`返回`BOARD_OK`仅表示异步启动请求已受理；在`CanRaw_IsReady()`之前收发返回未就绪。Service以寄存器确认总线同步，不调用带10 ms忙等的HAL_CAN_Start；超过1秒置启动故障，仍继续观察迟到就绪，恢复后清当前bit17而保留历史。CAN允许离线，不参与本地ADC初始化/校准/采样/暗场标定门；CAN故障另报communication_faults，不触发本地致命灯态。HAL监听态只在INAK/SLAK均清零后提交；回调仍归`can_raw`。启动阶段状态/原因写`s_can.startup_*`、`failure_stage/failure_error`；原`s_can.errors/last_error`只累计运行时IRQ错误，不能排除初始化失败。
 
@@ -132,3 +135,22 @@ ADC最终切片校验通过后才发布`driver_sample_stats_t`，由注册的主
 - ACTIVE→SHADOW取消待预约/已预约输出并退休旧epoch。采样错误新增、段/索引缺口、峰/任务/待预约队列溢出统一退出OFF，保留历史；不自动恢复正式输出，不在未知丢发后继续编号。
 - 输出BUSY每圈最多重试队首一次、总尝试最多8次；3项队列固定RAM；过期不补发，单路已成功不重复整对预约，CAN在预约终局后报告实际OUTPUT掩码。
 - 新观测：s_gate.last_fault（0无/1资格/2采样/3溢出）、pulse_busy_retries、pending_outputs、outputs_aborted。CAN 0x36新增字段号0x046/0x057/0x058/0x059。
+
+## 通信与时钟同步对齐（D0/D1/D2，未发布）
+
+详细协议、主机顺序、验证与剩余项见[通信与时钟同步对齐状态](../Docs/Shot_Timing_Alignment_Status.md)；计划原文见[检测板计划](../Docs/Shot_Timing_Detector_Plan.md)。不改变`.ioc`、采样链、双输出引脚或默认SHADOW。
+
+- **D0**：`SampleClock_Prepare`在硬件清零时保存本段全局基数B并递增代次；`SampleClock_CaptureSnapshot`返回`{ticks,base,generation,local}`。`PulseOut`队列条目携带全局tick+代次，上升CCR/DMA下降比较/ISR延迟检查全部用`(target-B) mod 65536`，校验目标代次、全局提前量与装载后剩余裕量；跨段旧排队/已布防事件计入`stale`并拒绝写入新段。新增`arm_failed`/`arm_late`/`dma_errors`/`stale`计数。
+- **D1**：`GateApp`的ACTIVE必须已有非零已确认epoch（`s_gate.epoch==s_shot_report.epoch`）且头帧epoch一致；旧0x20探测经应用注入的`ShotReport_SetEpochRequester`路由至`GateApp_SetEpoch`，不能在comm层绕过换代。`ShotReport_Service`单事件100 ms总截止覆盖TX忙/排空/速度帧等待；维护入口`App_StoreService`先`ShotReport_AbortPending()`+`CanRaw_MaintenanceAbort()`并在总截止内等待应用队列、CanRaw队列和三硬件邮箱清空，再`CanRaw_MaintenanceBoundary()`丢弃陈旧RX/核对状态。新增0x523…0x528固定字节向量与CONFIRMED/SUSPECT/MERGED/REJECTED序号策略测试。
+- **D2**（`gate_marker`）：0x520/0x521大端opcode `0x40`能力、`0x41`准备快照、`0x42`布防、`0x43`多帧字段读数、`0x44`取消、`0x45`绑定epoch。仅在READY常亮连续采样、检测OFF、无待处理任务/脉冲、无Flash/诊断/光学校准且供电/时钟合格时准备；快照任务号、来源段、配置/时钟代次、ADC错误基线和供电/时钟/常亮资格。一次仅允许一组在途标记（PulseOut空闲才ARM），双线模式同整数tick预约PA9中心+PA8离开，单线模式只预约PA9；`lead_ticks`限3…5000，`target_q8=target_tick<<8`记录目标、掩码、预约结局；重复同点同参数返回同一结果且不重发，不同参数冲突，未完成时返回BUSY。多帧读数按`(point<<8)|field`从不可变结果快照读取；不经过`ShotReport`、不消耗正式序号、不发0x523头帧。标记结束保持OFF；切SHADOW后进入待绑定，`0x35`建立epoch后`0x45`核对模式SHADOW、epoch一致、segment/config/clock/ADC错误/资格/常亮未变且脉冲空闲才绑定；取消、超时5 s、停流/离开、条件变更或会话退休作废本次标记。无自动周期脉冲；与正式检测/标定共用0x520/0x521版本2封装但使用独立维护应答。
+
+0.7.4已完成原点修复联合验证并独立构建发布，见[时钟原点修复](../Docs/Clock_Pulse_Time_Origin_Fix.md)和[发布镜像](../release/clock-origin-v0.7.4/README.md)。本次未连接或烧写硬件。
+
+
+## 0.7.4时钟原点修复
+
+`SampleClock`全局累计tick跨段保留；TIM1/TIM15每次Prepare清零时保存本段基数B与新代次。所有GPIO上升CCR和DMA下降比较值使用`(全局目标-B) mod 65536`，ISR按保存的段内上升值检查迟到；不能直接把全局tick低16位当成CNT。队列条目携带时钟代次，旧段目标禁止进入新段CCR。
+
+真实SampleClock+PulseOut逐tick联合模拟确认B=0/2000/100000及16位回绕时延迟均正确；全应用第2采样段、Flash恢复后第4采样段的两路GPIO边沿均对应CAN五帧目标Q8，D2标记通过0x43目标与边沿核对。完整回归130条PASS，ARM独立构建零警告；本版镜像末址0x08015110，SRAM1余12968 B。详细证据和实板验收见[修复说明](../Docs/Clock_Pulse_Time_Origin_Fix.md)。本段内存数据包含当前D0/D1/D2对齐工作树，不能把相对0.7.3的全部增量归因于本次修复。
+
+用户已反馈此前默认参数自检、计数、测速及抗干扰正常；新修复的GPIO绝对时序仍需实板核验。原暂定速度资格、检测参数及约11.93小时计数回绕暂缓项保持原约定。

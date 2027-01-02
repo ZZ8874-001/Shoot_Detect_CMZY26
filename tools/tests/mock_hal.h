@@ -245,6 +245,8 @@ typedef struct { uint32_t StdId, IDE, RTR, DLC; } CAN_RxHeaderTypeDef;
 #define HAL_CAN_ERROR_RX_FOV0 1UL
 
 uint32_t HAL_GetTick(void);
+void HAL_TIM_OC_DelayElapsedCallback(TIM_HandleTypeDef *timer);
+void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *can);
 HAL_StatusTypeDef HAL_OPAMP_Start(OPAMP_HandleTypeDef *opamp);
 HAL_StatusTypeDef HAL_ADC_Init(ADC_HandleTypeDef *adc);
 HAL_StatusTypeDef HAL_ADC_ConfigChannel(ADC_HandleTypeDef *adc, ADC_ChannelConfTypeDef *config);

@@ -30,7 +30,8 @@ typedef struct {
 #define DRIVER_ISQRT_TOP_BIT 30U
 
 typedef struct {
-    uint64_t ticks[DRIVER_PULSE_QUEUE_DEPTH];
+    uint64_t ticks[DRIVER_PULSE_QUEUE_DEPTH]; /* 全局累计 tick，跨段保留 */
+    uint32_t generation[DRIVER_PULSE_QUEUE_DEPTH]; /* 预约时采样时钟代次 */
     uint8_t count;
 } driver_pulse_queue_t;
 
@@ -51,8 +52,8 @@ bool DriverLogic_Window(uint64_t written, uint64_t valid_begin,
                         uint32_t guard, driver_spans_t *spans);
 driver_queue_result_t DriverLogic_QueuePush(driver_pulse_queue_t *queue,
     uint64_t now, uint64_t rise, uint32_t width, uint32_t lead,
-    uint32_t horizon, uint64_t active_fall);
-bool DriverLogic_QueuePop(driver_pulse_queue_t *queue, uint64_t *rise);
+    uint32_t horizon, uint64_t active_fall, uint32_t generation);
+bool DriverLogic_QueuePop(driver_pulse_queue_t *queue, uint64_t *rise, uint32_t *generation);
 uint32_t DriverLogic_Isqrt(uint32_t value);
 
 #endif

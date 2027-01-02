@@ -14,6 +14,16 @@ void Board_PulsePinsAlternate(void) { }
 bool SampleClock_IsRunning(void) { return true; }
 board_result_t SampleClock_Capture(uint64_t *ticks, const volatile uint32_t *progress, uint32_t *value)
 { (void)progress; (void)value; *ticks = now; return BOARD_OK; }
+board_result_t SampleClock_CaptureSnapshot(sample_clock_snapshot_t *snapshot,
+    const volatile uint32_t *progress, uint32_t *value)
+{
+    (void)progress; (void)value;
+    snapshot->ticks = now;
+    snapshot->base = 0U;
+    snapshot->generation = 1U;
+    snapshot->local = (uint16_t)now;
+    return BOARD_OK;
+}
 HAL_StatusTypeDef HAL_DMA_Start_IT(DMA_HandleTypeDef *dma, uintptr_t source, uintptr_t destination, uint32_t length)
 {
     dma->Instance->source = source;

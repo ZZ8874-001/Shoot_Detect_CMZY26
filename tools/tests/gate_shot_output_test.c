@@ -1,6 +1,7 @@
 #include "shot_report.h"
 #include "sample_clock.h"
 #include "pulse_out.h"
+#include "gate_event_policy.h"
 #include "main_app.h"
 #include "emitter_pwm.h"
 #include <assert.h>
@@ -58,6 +59,54 @@ static shot_event_t Event(uint32_t epoch, uint16_t seq)
 
 int main(void)
 {
+    /* 固定联合字节向量：0x523…0x527五帧大端与0x528速度帧。 */
+    {
+        shot_event_t v = {.epoch = 0x01020304U, .sequence = 0x0102U, .flags = 0x0FU,
+                          .time_q8 = {0x000001000000ULL, 0x000001000200ULL,
+                                      0x0000010BB800ULL, 0x0000010BBA00ULL}};
+        static const uint8_t expected[5][8] = {
+            {0x01U, 0x02U, 0x01U, 0x02U, 0x03U, 0x04U, 0x02U, 0x0FU},
+            {0x01U, 0x02U, 0x00U, 0x00U, 0x01U, 0x00U, 0x00U, 0x00U},
+            {0x01U, 0x02U, 0x00U, 0x00U, 0x01U, 0x00U, 0x02U, 0x00U},
+            {0x01U, 0x02U, 0x00U, 0x00U, 0x01U, 0x0BU, 0xB8U, 0x00U},
+            {0x01U, 0x02U, 0x00U, 0x00U, 0x01U, 0x0BU, 0xBAU, 0x00U}
+        };
+        shot_wire_frame_t wire;
+        for (uint32_t part = 0U; part < 5U; ++part) {
+            assert(ShotWire_Encode(&v, part, &wire));
+            assert(wire.id == SHOT_FRAME_BASE + part);
+            assert(memcmp(wire.data, expected[part], 8U) == 0);
+        }
+        assert(ShotSpeed_Encode(0x0102U, 0x01020304U, 0x1234U, &wire));
+        static const uint8_t expected_speed[8] = {0x01U, 0x02U, 0x01U, 0x02U, 0x03U, 0x04U, 0x12U, 0x34U};
+        assert(wire.id == SHOT_SPEED_FRAME_ID && memcmp(wire.data, expected_speed, 8U) == 0);
+    }
+    /* 序号策略：CONFIRMED占号发帧；SUSPECT/MERGED占号无帧留下缺口；REJECTED不占号。 */
+    {
+        uint32_t counter = 0U;
+        uint16_t last = 0U;
+        uint32_t gaps = 0U;
+        const uint32_t classes[6] = {GATE_CLASS_REJECTED, GATE_CLASS_CONFIRMED,
+            GATE_CLASS_SUSPECT, GATE_CLASS_MERGED, GATE_CLASS_CONFIRMED, GATE_CLASS_REJECTED};
+        uint16_t emitted[2] = {0U, 0U};
+        uint32_t emitted_count = 0U;
+        for (uint32_t i = 0U; i < 6U; ++i) {
+            if (GateEventPolicy_OccupiesSequence(classes[i])) {
+                ++counter;
+                if (GateEventPolicy_EmitsFrame(classes[i])) {
+                    uint16_t seq = (uint16_t)counter;
+                    gaps += GateEventPolicy_GapAdvance(seq, last);
+                    last = seq;
+                    emitted[emitted_count++] = seq;
+                }
+            }
+        }
+        assert(counter == 4U && emitted_count == 2U && emitted[0] == 1U && emitted[1] == 4U);
+        assert(gaps == 2U); /* SUSPECT/MERGED占2、3留下缺口；REJECTED不占号。 */
+        assert(GateEventPolicy_GapAdvance(0xFFFEU, 0xFFFFU) == 0U);
+        assert(GateEventPolicy_GapAdvance(0xFFFDU, 0xFFFFU) == 0U);
+        assert(GateEventPolicy_GapAdvance(1U, 0xFFFFU) == 1U); /* u16自然回绕 */
+    }
     assert(ShotReport_BeginEpoch(1U) == BOARD_OK);
     ShotReport_SetContext(1U, 1U);
     shot_event_t e1 = Event(1U, 1U), e2 = Event(1U, 2U), e3 = Event(1U, 3U);

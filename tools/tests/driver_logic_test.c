@@ -63,22 +63,23 @@ static void TestPulseQueue(void)
 {
     driver_pulse_queue_t queue = {0};
     uint64_t out;
+    uint32_t generation = 0U;
     uint64_t now = 65530U;
     uint32_t i;
-    assert(DriverLogic_QueuePush(&queue, now, now + 2U, 5U, 3U, 5000U, 0U) == DRIVER_QUEUE_LATE);
-    assert(DriverLogic_QueuePush(&queue, now, now + 5001U, 5U, 3U, 5000U, 0U) == DRIVER_QUEUE_FAR);
-    assert(DriverLogic_QueuePush(&queue, now, 65534U, 5U, 3U, 5000U, 0U) == DRIVER_QUEUE_OK);
-    assert(DriverLogic_QueuePush(&queue, now, 65540U, 5U, 3U, 5000U, 0U) == DRIVER_QUEUE_CONFLICT);
-    assert(DriverLogic_QueuePush(&queue, now, 65542U, 5U, 3U, 5000U, 0U) == DRIVER_QUEUE_OK);
-    assert(DriverLogic_QueuePop(&queue, &out) && out == 65534U);
-    assert(DriverLogic_QueuePop(&queue, &out) && out == 65542U);
-    assert(!DriverLogic_QueuePop(&queue, &out));
-    assert(DriverLogic_QueuePush(&queue, now, now + 10U, 5U, 3U, 5000U, now + 8U) == DRIVER_QUEUE_CONFLICT);
+    assert(DriverLogic_QueuePush(&queue, now, now + 2U, 5U, 3U, 5000U, 0U, 7U) == DRIVER_QUEUE_LATE);
+    assert(DriverLogic_QueuePush(&queue, now, now + 5001U, 5U, 3U, 5000U, 0U, 7U) == DRIVER_QUEUE_FAR);
+    assert(DriverLogic_QueuePush(&queue, now, 65534U, 5U, 3U, 5000U, 0U, 7U) == DRIVER_QUEUE_OK);
+    assert(DriverLogic_QueuePush(&queue, now, 65540U, 5U, 3U, 5000U, 0U, 7U) == DRIVER_QUEUE_CONFLICT);
+    assert(DriverLogic_QueuePush(&queue, now, 65542U, 5U, 3U, 5000U, 0U, 9U) == DRIVER_QUEUE_OK);
+    assert(DriverLogic_QueuePop(&queue, &out, &generation) && out == 65534U && generation == 7U);
+    assert(DriverLogic_QueuePop(&queue, &out, &generation) && out == 65542U && generation == 9U);
+    assert(!DriverLogic_QueuePop(&queue, &out, &generation));
+    assert(DriverLogic_QueuePush(&queue, now, now + 10U, 5U, 3U, 5000U, now + 8U, 7U) == DRIVER_QUEUE_CONFLICT);
     for (i = 8U; i > 0U; --i)
-        assert(DriverLogic_QueuePush(&queue, now, now + i * 10U, 5U, 3U, 5000U, 0U) == DRIVER_QUEUE_OK);
-    assert(DriverLogic_QueuePush(&queue, now, now + 100U, 5U, 3U, 5000U, 0U) == DRIVER_QUEUE_FULL);
+        assert(DriverLogic_QueuePush(&queue, now, now + i * 10U, 5U, 3U, 5000U, 0U, 7U) == DRIVER_QUEUE_OK);
+    assert(DriverLogic_QueuePush(&queue, now, now + 100U, 5U, 3U, 5000U, 0U, 7U) == DRIVER_QUEUE_FULL);
     for (i = 1U; i <= 8U; ++i)
-        assert(DriverLogic_QueuePop(&queue, &out) && out == now + i * 10U);
+        assert(DriverLogic_QueuePop(&queue, &out, &generation) && out == now + i * 10U && generation == 7U);
 }
 
 static void TestRoot(void)

@@ -26,6 +26,7 @@ App/comm/cal_control.c \
 App/comm/shot_report.c \
 Common/shot_timing.c \
 App/app/gate_app.c \
+App/app/gate_marker.c \
 App/app/main_app.c
 
 C_SOURCES += $(APP_SOURCES)

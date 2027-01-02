@@ -41,7 +41,12 @@ uint32_t HAL_CAN_IsTxMessagePending(CAN_HandleTypeDef *can, uint32_t mailbox)
 HAL_StatusTypeDef HAL_CAN_AbortTxRequest(CAN_HandleTypeDef *can, uint32_t mailbox)
 { (void)can; pending &= ~mailbox; ++aborted; return HAL_OK; }
 uint32_t HAL_CAN_GetTxMailboxesFreeLevel(CAN_HandleTypeDef *can)
-{ (void)can; return pending == 7U ? 0U : 1U; }
+{
+    uint32_t used = 0U;
+    (void)can;
+    for (uint32_t i = 0U; i < 3U; ++i) if ((pending & (1UL << i)) != 0U) ++used;
+    return 3U - used;
+}
 HAL_StatusTypeDef HAL_CAN_AddTxMessage(CAN_HandleTypeDef *can, CAN_TxHeaderTypeDef *header, const uint8_t data[], uint32_t *mailbox)
 {
     uint32_t i;
@@ -157,6 +162,21 @@ int main(void)
     CAN1->TSR = CAN_TSR_RQCP0 | CAN_TSR_TXOK0;
     CanRaw_Service();
     assert(s_can.tx_frames == 1U && CAN1->TSR == CAN_TSR_RQCP0);
-    puts("PASS: real CAN delayed startup without blocking, stage failures, timeout recovery, queues, abort, bus-off expiry");
+    /* 维护中止：清软件TX队列并请求中止硬件邮箱，Service确认后TxIdle。 */
+    CAN1->ESR = 0U;
+    now_ms = 300U;
+    uint32_t dropped_before = s_can.tx_dropped;
+    aborted = 0U;
+    for (i = 0U; i < 3U; ++i) assert(CanRaw_Send(&frame) == BOARD_OK);
+    CanRaw_Service();
+    assert(pending == 1U && !CanRaw_TxIdle());
+    CanRaw_MaintenanceAbort();
+    assert(pending == 0U && aborted == 1U);
+    assert(s_can.tx_dropped == dropped_before + 2U);
+    assert(!CanRaw_TxIdle());
+    CanRaw_Service();
+    assert(CanRaw_TxIdle());
+    assert(s_can.tx_dropped == dropped_before + 3U);
+    puts("PASS: real CAN delayed startup without blocking, stage failures, timeout recovery, queues, abort, maintenance TX clear, bus-off expiry");
     return 0;
 }

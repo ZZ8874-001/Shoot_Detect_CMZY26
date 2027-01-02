@@ -1,302 +1,307 @@
 [
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/main.d\" -Wa,-a,-ad,-alms=build/main.lst Core/Src/main.c -o build/main.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Core\\Src\\main.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_it.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_it.lst Core/Src/stm32l4xx_it.c -o build/stm32l4xx_it.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Core\\Src\\stm32l4xx_it.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_msp.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_msp.lst Core/Src/stm32l4xx_hal_msp.c -o build/stm32l4xx_hal_msp.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Core\\Src\\stm32l4xx_hal_msp.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_timebase_tim.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_timebase_tim.lst Core/Src/stm32l4xx_hal_timebase_tim.c -o build/stm32l4xx_hal_timebase_tim.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Core\\Src\\stm32l4xx_hal_timebase_tim.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_tim.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_tim.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_tim.c -o build/stm32l4xx_hal_tim.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_tim.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_tim_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_tim_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_tim_ex.c -o build/stm32l4xx_hal_tim_ex.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_tim_ex.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_adc.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_adc.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_adc.c -o build/stm32l4xx_hal_adc.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_adc.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_adc_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_adc_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_adc_ex.c -o build/stm32l4xx_hal_adc_ex.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_adc_ex.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal.c -o build/stm32l4xx_hal.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_rcc.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_rcc.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_rcc.c -o build/stm32l4xx_hal_rcc.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_rcc.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_rcc_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_rcc_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_rcc_ex.c -o build/stm32l4xx_hal_rcc_ex.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_rcc_ex.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_flash.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_flash.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_flash.c -o build/stm32l4xx_hal_flash.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_flash.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_flash_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_flash_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_flash_ex.c -o build/stm32l4xx_hal_flash_ex.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_flash_ex.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_flash_ramfunc.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_flash_ramfunc.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_flash_ramfunc.c -o build/stm32l4xx_hal_flash_ramfunc.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_flash_ramfunc.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_gpio.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_gpio.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_gpio.c -o build/stm32l4xx_hal_gpio.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_gpio.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_i2c.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_i2c.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_i2c.c -o build/stm32l4xx_hal_i2c.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_i2c.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_i2c_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_i2c_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_i2c_ex.c -o build/stm32l4xx_hal_i2c_ex.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_i2c_ex.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_dma.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_dma.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_dma.c -o build/stm32l4xx_hal_dma.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_dma.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_dma_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_dma_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_dma_ex.c -o build/stm32l4xx_hal_dma_ex.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_dma_ex.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_pwr.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_pwr.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_pwr.c -o build/stm32l4xx_hal_pwr.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_pwr.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_pwr_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_pwr_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_pwr_ex.c -o build/stm32l4xx_hal_pwr_ex.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_pwr_ex.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_cortex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_cortex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_cortex.c -o build/stm32l4xx_hal_cortex.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_cortex.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_exti.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_exti.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_exti.c -o build/stm32l4xx_hal_exti.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_exti.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_can.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_can.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_can.c -o build/stm32l4xx_hal_can.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_can.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_comp.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_comp.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_comp.c -o build/stm32l4xx_hal_comp.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_comp.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_dac.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_dac.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_dac.c -o build/stm32l4xx_hal_dac.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_dac.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_dac_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_dac_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_dac_ex.c -o build/stm32l4xx_hal_dac_ex.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_dac_ex.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_lptim.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_lptim.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_lptim.c -o build/stm32l4xx_hal_lptim.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_lptim.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_opamp.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_opamp.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c -o build/stm32l4xx_hal_opamp.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_opamp.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_opamp_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_opamp_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp_ex.c -o build/stm32l4xx_hal_opamp_ex.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_opamp_ex.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/system_stm32l4xx.d\" -Wa,-a,-ad,-alms=build/system_stm32l4xx.lst Core/Src/system_stm32l4xx.c -o build/system_stm32l4xx.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Core\\Src\\system_stm32l4xx.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/sysmem.d\" -Wa,-a,-ad,-alms=build/sysmem.lst Core/Src/sysmem.c -o build/sysmem.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Core\\Src\\sysmem.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/syscalls.d\" -Wa,-a,-ad,-alms=build/syscalls.lst Core/Src/syscalls.c -o build/syscalls.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Core\\Src\\syscalls.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/board.d\" -Wa,-a,-ad,-alms=build/board.lst App/bsp/board.c -o build/board.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\board.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/board_boot.d\" -Wa,-a,-ad,-alms=build/board_boot.lst App/bsp/board_boot.c -o build/board_boot.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\board_boot.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/power_monitor.d\" -Wa,-a,-ad,-alms=build/power_monitor.lst App/bsp/power_monitor.c -o build/power_monitor.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\power_monitor.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/startup_config.d\" -Wa,-a,-ad,-alms=build/startup_config.lst App/startup_config.c -o build/startup_config.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\startup_config.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/startup_cal.d\" -Wa,-a,-ad,-alms=build/startup_cal.lst App/detect/startup_cal.c -o build/startup_cal.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\detect\\startup_cal.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/highpass_cal.d\" -Wa,-a,-ad,-alms=build/highpass_cal.lst App/detect/highpass_cal.c -o build/highpass_cal.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\detect\\highpass_cal.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/calibration_record.d\" -Wa,-a,-ad,-alms=build/calibration_record.lst App/detect/calibration_record.c -o build/calibration_record.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\detect\\calibration_record.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/gate_profile.d\" -Wa,-a,-ad,-alms=build/gate_profile.lst App/detect/gate_profile.c -o build/gate_profile.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\detect\\gate_profile.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/gate_package.d\" -Wa,-a,-ad,-alms=build/gate_package.lst App/detect/gate_package.c -o build/gate_package.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\detect\\gate_package.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/gate_profile_store.d\" -Wa,-a,-ad,-alms=build/gate_profile_store.lst App/detect/gate_profile_store.c -o build/gate_profile_store.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\detect\\gate_profile_store.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/gate_profile_default.d\" -Wa,-a,-ad,-alms=build/gate_profile_default.lst App/detect/gate_profile_default.c -o build/gate_profile_default.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\detect\\gate_profile_default.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/gate_detector.d\" -Wa,-a,-ad,-alms=build/gate_detector.lst App/detect/gate_detector.c -o build/gate_detector.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\detect\\gate_detector.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/cal_store.d\" -Wa,-a,-ad,-alms=build/cal_store.lst App/bsp/cal_store.c -o build/cal_store.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\cal_store.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/cal_flash.d\" -Wa,-a,-ad,-alms=build/cal_flash.lst App/bsp/cal_flash.c -o build/cal_flash.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\cal_flash.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/driver_logic.d\" -Wa,-a,-ad,-alms=build/driver_logic.lst App/bsp/driver_logic.c -o build/driver_logic.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\driver_logic.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/sample_clock.d\" -Wa,-a,-ad,-alms=build/sample_clock.lst App/bsp/sample_clock.c -o build/sample_clock.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\sample_clock.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/adc_stream.d\" -Wa,-a,-ad,-alms=build/adc_stream.lst App/bsp/adc_stream.c -o build/adc_stream.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\adc_stream.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/pulse_out.d\" -Wa,-a,-ad,-alms=build/pulse_out.lst App/bsp/pulse_out.c -o build/pulse_out.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\pulse_out.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/analog_out.d\" -Wa,-a,-ad,-alms=build/analog_out.lst App/bsp/analog_out.c -o build/analog_out.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\analog_out.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/emitter_pwm.d\" -Wa,-a,-ad,-alms=build/emitter_pwm.lst App/bsp/emitter_pwm.c -o build/emitter_pwm.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\emitter_pwm.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/board_led.d\" -Wa,-a,-ad,-alms=build/board_led.lst App/bsp/board_led.c -o build/board_led.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\board_led.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/can_raw.d\" -Wa,-a,-ad,-alms=build/can_raw.lst App/comm/can_raw.c -o build/can_raw.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\comm\\can_raw.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/cal_control.d\" -Wa,-a,-ad,-alms=build/cal_control.lst App/comm/cal_control.c -o build/cal_control.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\comm\\cal_control.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/shot_report.d\" -Wa,-a,-ad,-alms=build/shot_report.lst App/comm/shot_report.c -o build/shot_report.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\comm\\shot_report.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/shot_timing.d\" -Wa,-a,-ad,-alms=build/shot_timing.lst Common/shot_timing.c -o build/shot_timing.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Common\\shot_timing.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/gate_app.d\" -Wa,-a,-ad,-alms=build/gate_app.lst App/app/gate_app.c -o build/gate_app.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\app\\gate_app.c"
-    },
-    {
-        "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/main_app.d\" -Wa,-a,-ad,-alms=build/main_app.lst App/app/main_app.c -o build/main_app.o",
-        "directory": "c:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26_develop_plan",
-        "file": "c:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\app\\main_app.c"
-    }
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Core\\Src\\main.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/main.d\" -Wa,-a,-ad,-alms=build/main.lst Core/Src/main.c -o build/main.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Core\\Src\\stm32l4xx_it.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_it.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_it.lst Core/Src/stm32l4xx_it.c -o build/stm32l4xx_it.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Core\\Src\\stm32l4xx_hal_msp.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_msp.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_msp.lst Core/Src/stm32l4xx_hal_msp.c -o build/stm32l4xx_hal_msp.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Core\\Src\\stm32l4xx_hal_timebase_tim.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_timebase_tim.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_timebase_tim.lst Core/Src/stm32l4xx_hal_timebase_tim.c -o build/stm32l4xx_hal_timebase_tim.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_tim.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_tim.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_tim.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_tim.c -o build/stm32l4xx_hal_tim.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_tim_ex.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_tim_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_tim_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_tim_ex.c -o build/stm32l4xx_hal_tim_ex.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_adc.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_adc.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_adc.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_adc.c -o build/stm32l4xx_hal_adc.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_adc_ex.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_adc_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_adc_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_adc_ex.c -o build/stm32l4xx_hal_adc_ex.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal.c -o build/stm32l4xx_hal.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_rcc.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_rcc.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_rcc.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_rcc.c -o build/stm32l4xx_hal_rcc.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_rcc_ex.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_rcc_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_rcc_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_rcc_ex.c -o build/stm32l4xx_hal_rcc_ex.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_flash.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_flash.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_flash.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_flash.c -o build/stm32l4xx_hal_flash.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_flash_ex.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_flash_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_flash_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_flash_ex.c -o build/stm32l4xx_hal_flash_ex.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_flash_ramfunc.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_flash_ramfunc.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_flash_ramfunc.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_flash_ramfunc.c -o build/stm32l4xx_hal_flash_ramfunc.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_gpio.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_gpio.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_gpio.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_gpio.c -o build/stm32l4xx_hal_gpio.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_i2c.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_i2c.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_i2c.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_i2c.c -o build/stm32l4xx_hal_i2c.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_i2c_ex.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_i2c_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_i2c_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_i2c_ex.c -o build/stm32l4xx_hal_i2c_ex.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_dma.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_dma.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_dma.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_dma.c -o build/stm32l4xx_hal_dma.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_dma_ex.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_dma_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_dma_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_dma_ex.c -o build/stm32l4xx_hal_dma_ex.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_pwr.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_pwr.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_pwr.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_pwr.c -o build/stm32l4xx_hal_pwr.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_pwr_ex.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_pwr_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_pwr_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_pwr_ex.c -o build/stm32l4xx_hal_pwr_ex.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_cortex.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_cortex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_cortex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_cortex.c -o build/stm32l4xx_hal_cortex.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_exti.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_exti.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_exti.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_exti.c -o build/stm32l4xx_hal_exti.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_can.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_can.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_can.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_can.c -o build/stm32l4xx_hal_can.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_comp.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_comp.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_comp.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_comp.c -o build/stm32l4xx_hal_comp.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_dac.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_dac.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_dac.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_dac.c -o build/stm32l4xx_hal_dac.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_dac_ex.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_dac_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_dac_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_dac_ex.c -o build/stm32l4xx_hal_dac_ex.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_lptim.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_lptim.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_lptim.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_lptim.c -o build/stm32l4xx_hal_lptim.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_opamp.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_opamp.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_opamp.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp.c -o build/stm32l4xx_hal_opamp.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Drivers\\STM32L4xx_HAL_Driver\\Src\\stm32l4xx_hal_opamp_ex.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/stm32l4xx_hal_opamp_ex.d\" -Wa,-a,-ad,-alms=build/stm32l4xx_hal_opamp_ex.lst Drivers/STM32L4xx_HAL_Driver/Src/stm32l4xx_hal_opamp_ex.c -o build/stm32l4xx_hal_opamp_ex.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Core\\Src\\system_stm32l4xx.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/system_stm32l4xx.d\" -Wa,-a,-ad,-alms=build/system_stm32l4xx.lst Core/Src/system_stm32l4xx.c -o build/system_stm32l4xx.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Core\\Src\\sysmem.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/sysmem.d\" -Wa,-a,-ad,-alms=build/sysmem.lst Core/Src/sysmem.c -o build/sysmem.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Core\\Src\\syscalls.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/syscalls.d\" -Wa,-a,-ad,-alms=build/syscalls.lst Core/Src/syscalls.c -o build/syscalls.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\board.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/board.d\" -Wa,-a,-ad,-alms=build/board.lst App/bsp/board.c -o build/board.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\board_boot.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/board_boot.d\" -Wa,-a,-ad,-alms=build/board_boot.lst App/bsp/board_boot.c -o build/board_boot.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\power_monitor.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/power_monitor.d\" -Wa,-a,-ad,-alms=build/power_monitor.lst App/bsp/power_monitor.c -o build/power_monitor.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\startup_config.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/startup_config.d\" -Wa,-a,-ad,-alms=build/startup_config.lst App/startup_config.c -o build/startup_config.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\detect\\startup_cal.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/startup_cal.d\" -Wa,-a,-ad,-alms=build/startup_cal.lst App/detect/startup_cal.c -o build/startup_cal.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\detect\\highpass_cal.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/highpass_cal.d\" -Wa,-a,-ad,-alms=build/highpass_cal.lst App/detect/highpass_cal.c -o build/highpass_cal.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\detect\\calibration_record.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/calibration_record.d\" -Wa,-a,-ad,-alms=build/calibration_record.lst App/detect/calibration_record.c -o build/calibration_record.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\detect\\gate_profile.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/gate_profile.d\" -Wa,-a,-ad,-alms=build/gate_profile.lst App/detect/gate_profile.c -o build/gate_profile.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\detect\\gate_package.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/gate_package.d\" -Wa,-a,-ad,-alms=build/gate_package.lst App/detect/gate_package.c -o build/gate_package.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\detect\\gate_profile_store.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/gate_profile_store.d\" -Wa,-a,-ad,-alms=build/gate_profile_store.lst App/detect/gate_profile_store.c -o build/gate_profile_store.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\detect\\gate_profile_default.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/gate_profile_default.d\" -Wa,-a,-ad,-alms=build/gate_profile_default.lst App/detect/gate_profile_default.c -o build/gate_profile_default.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\detect\\gate_detector.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/gate_detector.d\" -Wa,-a,-ad,-alms=build/gate_detector.lst App/detect/gate_detector.c -o build/gate_detector.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\cal_store.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/cal_store.d\" -Wa,-a,-ad,-alms=build/cal_store.lst App/bsp/cal_store.c -o build/cal_store.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\cal_flash.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/cal_flash.d\" -Wa,-a,-ad,-alms=build/cal_flash.lst App/bsp/cal_flash.c -o build/cal_flash.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\driver_logic.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/driver_logic.d\" -Wa,-a,-ad,-alms=build/driver_logic.lst App/bsp/driver_logic.c -o build/driver_logic.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\sample_clock.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/sample_clock.d\" -Wa,-a,-ad,-alms=build/sample_clock.lst App/bsp/sample_clock.c -o build/sample_clock.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\adc_stream.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/adc_stream.d\" -Wa,-a,-ad,-alms=build/adc_stream.lst App/bsp/adc_stream.c -o build/adc_stream.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\pulse_out.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/pulse_out.d\" -Wa,-a,-ad,-alms=build/pulse_out.lst App/bsp/pulse_out.c -o build/pulse_out.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\analog_out.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/analog_out.d\" -Wa,-a,-ad,-alms=build/analog_out.lst App/bsp/analog_out.c -o build/analog_out.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\emitter_pwm.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/emitter_pwm.d\" -Wa,-a,-ad,-alms=build/emitter_pwm.lst App/bsp/emitter_pwm.c -o build/emitter_pwm.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\bsp\\board_led.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/board_led.d\" -Wa,-a,-ad,-alms=build/board_led.lst App/bsp/board_led.c -o build/board_led.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\comm\\can_raw.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/can_raw.d\" -Wa,-a,-ad,-alms=build/can_raw.lst App/comm/can_raw.c -o build/can_raw.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\comm\\cal_control.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/cal_control.d\" -Wa,-a,-ad,-alms=build/cal_control.lst App/comm/cal_control.c -o build/cal_control.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\comm\\shot_report.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/shot_report.d\" -Wa,-a,-ad,-alms=build/shot_report.lst App/comm/shot_report.c -o build/shot_report.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\Common\\shot_timing.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/shot_timing.d\" -Wa,-a,-ad,-alms=build/shot_timing.lst Common/shot_timing.c -o build/shot_timing.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\app\\gate_app.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/gate_app.d\" -Wa,-a,-ad,-alms=build/gate_app.lst App/app/gate_app.c -o build/gate_app.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\app\\gate_marker.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/gate_marker.d\" -Wa,-a,-ad,-alms=build/gate_marker.lst App/app/gate_marker.c -o build/gate_marker.o"
+  },
+  {
+    "directory": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan",
+    "file": "C:\\Users\\Shuchen Tao\\Documents\\Shoot_Detect_CMZY26_develop_plan\\App\\app\\main_app.c",
+    "command": "arm-none-eabi-gcc -c -mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard -DUSE_HAL_DRIVER -DSTM32L432xx -ICore/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc -IDrivers/STM32L4xx_HAL_Driver/Inc/Legacy -IDrivers/CMSIS/Device/ST/STM32L4xx/Include -IDrivers/CMSIS/Include -IApp -IApp/bsp -IApp/comm -IApp/app -IApp/detect -ICommon -Og -Wall -fdata-sections -ffunction-sections -g -gdwarf-2 -MMD -MP -MF\"build/main_app.d\" -Wa,-a,-ad,-alms=build/main_app.lst App/app/main_app.c -o build/main_app.o"
+  }
 ]

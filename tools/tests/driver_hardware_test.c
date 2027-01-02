@@ -4,6 +4,7 @@
 #include "emitter_pwm.h"
 #include "power_monitor.h"
 #include "sample_clock.h"
+#include "pulse_out.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -205,7 +206,7 @@ static void TestStream(void)
         AdcStream_Service();
         assert(s_adc.overruns==1U&&s_adc.fault_reason==ADC_FAULT_PROGRESS_MISMATCH&&s_adc.fault_ms==fault_ms);
     }
-    assert(mock.pulse_cancels != 0U && (TIM2->CR1 & TIM_CR1_CEN) == 0U);
+    assert(PulseOut_IsIdle() && (TIM2->CR1 & TIM_CR1_CEN) == 0U);
     assert((DAC1->CR & DAC_CR_EN1) != 0U && mock.dac_starts == 1U);
 }
 

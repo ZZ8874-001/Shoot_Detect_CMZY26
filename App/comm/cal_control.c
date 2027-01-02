@@ -19,9 +19,20 @@ static uint8_t Control_Result(board_result_t result)
         case BOARD_NOT_READY:return 5U;case BOARD_EXPIRED:return 6U;case BOARD_CONFLICT:return 7U;
         default:return 8U;}
 }
+static bool Control_IsQuery(uint8_t opcode)
+{
+    return opcode==CAL_CONTROL_READ||opcode==CAL_CONTROL_GATE_READ||
+           opcode==CAL_CONTROL_MARKER_CAPABILITY||opcode==CAL_CONTROL_MARKER_READ;
+}
+static bool Control_IsDefined(uint8_t opcode)
+{
+    return (opcode>=CAL_CONTROL_START&&opcode<=CAL_CONTROL_GATE_READ)||
+           (opcode>=CAL_CONTROL_MARKER_CAPABILITY&&opcode<=CAL_CONTROL_MARKER_BIND);
+}
 bool CalControl_OnCan(const can_raw_frame_t *f)
 {
-    if(f==NULL||f->id!=CAL_CONTROL_REQUEST_ID||f->dlc<2U||f->data[1]<CAL_CONTROL_START||f->data[1]>0x3FU)
+    if(f==NULL||f->id!=CAL_CONTROL_REQUEST_ID||f->dlc<2U||f->data[1]<CAL_CONTROL_START||
+       f->data[1]>CAL_CONTROL_OPCODE_LIMIT)
         return false;
     ++s_control.requests;
     if(s_control_private.write-s_control_private.read>=CONTROL_DEPTH){++s_control.dropped;return true;}
@@ -32,10 +43,10 @@ bool CalControl_OnCan(const can_raw_frame_t *f)
     uint8_t opcode=f->data[1];
     can_raw_frame_t reply={.id=CAL_CONTROL_REPLY_ID,.dlc=8U,.data={(uint8_t)(seq>>8U),(uint8_t)seq,opcode,0U}};
     if(f->data[0]!=CAL_CONTROL_VERSION)reply.data[3]=1U;
-    else if(opcode>CAL_CONTROL_GATE_READ)reply.data[3]=2U;
+    else if(!Control_IsDefined(opcode))reply.data[3]=2U;
     else if(seq==0U)reply.data[3]=3U;
     else {
-        if(opcode!=CAL_CONTROL_READ&&opcode!=CAL_CONTROL_GATE_READ)for(uint32_t i=0U;i<CONTROL_DEPTH;++i) {
+        if(!Control_IsQuery(opcode))for(uint32_t i=0U;i<CONTROL_DEPTH;++i) {
             if(s_control_private.cache[i].valid&&s_control_private.cache[i].seq==seq) {
                 if(s_control_private.cache[i].opcode==opcode&&s_control_private.cache[i].argument==argument) {
                     reply=s_control_private.cache[i].reply;++s_control.duplicates;
@@ -47,7 +58,7 @@ bool CalControl_OnCan(const can_raw_frame_t *f)
         board_result_t result=s_control_private.dispatch!=NULL?s_control_private.dispatch(opcode,argument,&value):BOARD_NOT_READY;
         reply.data[3]=Control_Result(result);
         if(result==BOARD_OK)for(uint32_t i=0U;i<4U;++i)reply.data[4U+i]=(uint8_t)(value>>(24U-i*8U));
-        if(opcode!=CAL_CONTROL_READ&&opcode!=CAL_CONTROL_GATE_READ) {
+        if(!Control_IsQuery(opcode)) {
             uint32_t i=s_control_private.next_cache++%CONTROL_DEPTH;
             s_control_private.cache[i].seq=seq;s_control_private.cache[i].opcode=opcode;
             s_control_private.cache[i].argument=argument;s_control_private.cache[i].reply=reply;

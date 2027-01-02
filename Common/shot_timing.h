@@ -10,6 +10,17 @@
 #define SHOT_FRAME_COUNT 5U
 #define SHOT_PROBE_ID 0x520U
 #define SHOT_PROBE_OPCODE 0x20U
+/* 新增速度帧 0x528（不占用预留 0x522），标准帧 DLC8 大端：
+ * byte0-1 同一事件 sequence，byte2-5 epoch，byte6-7 u16 mm/s（0xFFFF 无效，
+ * 合法 1000..40000 对应 1..40 m/s）；仅对正式确认事件在其五帧之后发送。 */
+#define SHOT_SPEED_FRAME_ID 0x528U
+#define SHOT_SPEED_DLC 8U
+#define SHOT_SPEED_SEQUENCE_OFFSET 0U
+#define SHOT_SPEED_EPOCH_OFFSET 2U
+#define SHOT_SPEED_VALUE_OFFSET 6U
+#define SHOT_SPEED_INVALID 0xFFFFU
+#define SHOT_SPEED_MIN_MM_S 1000U
+#define SHOT_SPEED_MAX_MM_S 40000U
 #define SHOT_HISTORY_SIZE 128U
 #define SHOT_EDGE_DEPTH 16U
 #define SHOT_RX_TIMEOUT_NS 250000000ULL
@@ -88,6 +99,10 @@ typedef struct {
 } shot_decoder_t;
 bool ShotWire_Decode(shot_decoder_t *decoder, uint16_t id, uint8_t dlc,
                      const uint8_t data[SHOT_WIRE_DLC], uint64_t now_ns, shot_event_t *event);
+bool ShotSpeed_Encode(uint16_t sequence, uint32_t epoch, uint16_t speed_mm_s,
+                      shot_wire_frame_t *frame);
+bool ShotSpeed_Decode(uint16_t id, uint8_t dlc, const uint8_t data[SHOT_SPEED_DLC],
+                      uint16_t *sequence, uint32_t *epoch, uint16_t *speed_mm_s);
 
 typedef struct {
     uint32_t epoch, samples;

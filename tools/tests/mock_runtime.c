@@ -5,6 +5,7 @@
 #include "main_app.h"
 #include "emitter_pwm.h"
 #include "mock_flash.h"
+#include "shot_timing.h"
 #include <assert.h>
 #include <string.h>
 #include <math.h>
@@ -88,6 +89,24 @@ bool PulseOut_IsIdle(void) { return true; }
 void PulseOut_CancelAll(void) { ++mock.pulse_cancels; }
 board_result_t PulseOut_Schedule(pulse_channel_t channel,uint64_t ticks)
 { (void)channel; (void)ticks; return BOARD_OK; }
+board_result_t PulseOut_SchedulePair(uint64_t exit_tick,uint64_t center_tick,uint32_t *mask)
+{
+    ++mock.pulse_pair_calls;
+    mock.pulse_pair_exit=exit_tick;
+    mock.pulse_pair_center=center_tick;
+    if(mock.pulse_pair_busy!=0U) {
+        --mock.pulse_pair_busy;
+        mock.pulse_pair_mask=0U;
+        if(mask!=NULL)*mask=0U;
+        return BOARD_BUSY;
+    }
+    uint32_t m=mock.pulse_pair_result==BOARD_OK ?
+        (1UL<<BOARD_PULSE_CHANNELS)-1UL : mock.pulse_pair_forced_mask;
+    if(mask!=NULL)*mask=m;
+    mock.pulse_pair_mask=m;
+    if(m!=0U)++mock.pulse_pair_successes;
+    return mock.pulse_pair_result;
+}
 void BoardLed_Init(void) { }
 void BoardLed_Service(void) { }
 void BoardLed_SetStatus(bool on) { (void)on; }
@@ -141,7 +160,14 @@ uint32_t HAL_CAN_GetError(CAN_HandleTypeDef *can) { return can->ErrorCode; }
 uint32_t HAL_CAN_IsTxMessagePending(CAN_HandleTypeDef *can,uint32_t mailbox) { (void)can;(void)mailbox;return 0U; }
 uint32_t HAL_CAN_GetTxMailboxesFreeLevel(CAN_HandleTypeDef *can) { (void)can;return 3U; }
 HAL_StatusTypeDef HAL_CAN_AddTxMessage(CAN_HandleTypeDef *can,CAN_TxHeaderTypeDef *h,const uint8_t d[],uint32_t *m)
-{ (void)can;(void)h;(void)d;*m=1U;return HAL_OK; }
+{
+    (void)can;
+    if(h->StdId==SHOT_FRAME_BASE&&h->DLC==SHOT_WIRE_DLC) {
+        ++mock.shot_header_count;
+        mock.shot_header_flags=d[SHOT_WIRE_FLAGS_OFFSET];
+    }
+    *m=1U;return HAL_OK;
+}
 uint32_t HAL_CAN_GetRxFifoFillLevel(CAN_HandleTypeDef *can,uint32_t fifo) { (void)can;(void)fifo;return 0U; }
 HAL_StatusTypeDef HAL_CAN_GetRxMessage(CAN_HandleTypeDef *can,uint32_t f,CAN_RxHeaderTypeDef *h,uint8_t d[])
 { (void)can;(void)f;(void)h;(void)d;return HAL_ERROR; }
@@ -195,6 +221,11 @@ void Mock_HardwareStep(uint32_t us)
                     mock.hp_level=level;
                     if(!mock.hp_no_response)code=(uint32_t)lroundf((float)code+mock.hp_response);
                     if(mock.hp_clipping)code=4095U;
+                }
+                if(mock.waveform_active&&mock.waveform!=NULL&&mock.waveform_len!=0U) {
+                    uint32_t wi=mock.waveform_pos<mock.waveform_len?mock.waveform_pos:mock.waveform_len-1U;
+                    code=mock.waveform[wi];
+                    if(mock.waveform_pos<mock.waveform_len)++mock.waveform_pos;
                 }
                 mock.buffer[mock.written%BOARD_ADC_RING_SIZE]=(uint16_t)(code+(mock.alternating?(mock.written&1U):0U));
                 ++mock.written;

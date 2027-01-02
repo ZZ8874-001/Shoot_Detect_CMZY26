@@ -38,6 +38,39 @@ def main():
         run(flags + ["App/detect/highpass_cal.c", "App/detect/calibration_record.c",
                      "tools/tests/calibration_record_test.c", "-lm", "-o", record])
         run([record])
+        gate_profile = str(Path(temporary) / ("gate_profile" + suffix))
+        run(flags + ["App/detect/gate_profile.c", "App/detect/gate_package.c",
+                     "App/detect/gate_profile_store.c", "App/detect/gate_profile_default.c",
+                     "App/detect/calibration_record.c", "App/detect/highpass_cal.c",
+                     "tools/tests/gate_profile_test.c", "-lm", "-o", gate_profile])
+        run([gate_profile])
+        gate_detector = str(Path(temporary) / ("gate_detector" + suffix))
+        run(flags + ["App/detect/gate_detector.c", "App/detect/gate_profile.c",
+                     "App/detect/gate_profile_default.c", "tools/tests/gate_detector_test.c",
+                     "-lm", "-o", gate_detector])
+        run([gate_detector])
+        # 分开编译/链接，trap模式不依赖调试机另行安装libubsan。
+        shift_object = str(Path(temporary) / "gate_detector_shift.o")
+        shift_test = str(Path(temporary) / ("gate_detector_shift" + suffix))
+        run(flags + ["-fsanitize=shift", "-fsanitize-undefined-trap-on-error", "-c",
+                     "App/detect/gate_detector.c", "-o", shift_object])
+        run(flags + [shift_object, "App/detect/gate_profile.c", "App/detect/gate_profile_default.c",
+                     "tools/tests/gate_detector_test.c", "-lm", "-o", shift_test])
+        run([shift_test])
+        gate_store = str(Path(temporary) / ("gate_store" + suffix))
+        run(flags + ["App/bsp/cal_store.c", "App/detect/gate_profile.c",
+                     "App/detect/gate_package.c", "App/detect/gate_profile_default.c",
+                     "App/detect/calibration_record.c", "App/detect/highpass_cal.c",
+                     "tools/tests/gate_store_test.c", "-lm", "-o", gate_store])
+        run([gate_store])
+        shot_timing = str(Path(temporary) / ("shot_timing" + suffix))
+        run(flags + ["Common/shot_timing.c", "tools/tests/shot_timing_test.c", "-lm", "-o", shot_timing])
+        run([shot_timing])
+        shot_output = str(Path(temporary) / ("shot_output" + suffix))
+        run(flags + ["-include", "tools/tests/mock_hal.h", "App/comm/shot_report.c",
+                     "Common/shot_timing.c", "tools/tests/gate_shot_output_test.c",
+                     "-o", shot_output])
+        run([shot_output])
         for independent in (0, 1):
             power = str(Path(temporary) / (f"power_topology_{independent}" + suffix))
             run(flags + [f"-DBOARD_VDDA_INDEPENDENT={independent}", "-include", "tools/tests/mock_hal.h",
@@ -48,9 +81,12 @@ def main():
                    "App/bsp/analog_out.c", "App/bsp/emitter_pwm.c", "App/bsp/power_monitor.c",
                    "App/comm/can_raw.c", "App/comm/shot_report.c", "Common/shot_timing.c",
                    "App/startup_config.c", "App/detect/startup_cal.c", "App/detect/highpass_cal.c",
-                   "App/detect/calibration_record.c", "App/bsp/cal_store.c", "App/comm/cal_control.c",
+                   "App/detect/calibration_record.c", "App/detect/gate_profile.c",
+                   "App/detect/gate_package.c", "App/detect/gate_profile_store.c",
+                   "App/detect/gate_profile_default.c", "App/detect/gate_detector.c",
+                   "App/bsp/cal_store.c", "App/comm/cal_control.c",
                    "tools/tests/mock_flash.c",
-                   "App/app/main_app.c", "tools/tests/mock_runtime.c"]
+                   "App/app/gate_app.c", "App/app/main_app.c", "tools/tests/mock_runtime.c"]
         sources = runtime + ["tools/tests/driver_hardware_test.c"]
         run(flags + ["-DDRIVER_TEST_CLOCK_READ_HOOK", "-include", "tools/tests/mock_hal.h"] + sources + ["-o", hardware])
         run([hardware])
@@ -90,6 +126,13 @@ def main():
                          "cancel_on", "cancel_light", "manual_enable", "manual_config", "drop", "power",
                          "output_loss", "clock_loss", "final_baseline", "raw", "save", "save_failure", "cancel_save", "boot_load", "boot_load_legacy"):
             run([hp_startup, scenario])
+        gate_app = str(Path(temporary) / ("gate_app" + suffix))
+        run(flags + ["-include", "tools/tests/mock_hal.h"] + runtime +
+            ["tools/tests/gate_app_test.c", "-lm", "-o", gate_app])
+        run([gate_app])
+        for scenario in ("epoch_boundary", "mode_boundary", "epoch_backlog", "mode_backlog", "epoch_busy", "gap", "read_drop", "task_overflow",
+                         "peak_overflow", "busy_retry", "busy_limit", "busy_expired", "partial", "cancel_pending"):
+            run([gate_app, scenario])
 
 
 

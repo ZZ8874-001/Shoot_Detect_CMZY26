@@ -39,6 +39,21 @@ int main(void)
     f=Frame(CAL_CONTROL_START,0U,1U);CalControl_OnCan(&f);CalControl_Service();assert(last.data[3]==3U);
     f=Frame(0x20U,1U,42U);assert(!CalControl_OnCan(&f)); /* 时基探测不能被新模块抢走 */
     f=Frame(CAL_CONTROL_START,10U,1U);f.dlc=7U;CalControl_OnCan(&f);assert(calls==before);
+    before=calls;
+    f=Frame(CAL_CONTROL_SET_MODE,31U,2U);
+    assert(CalControl_OnCan(&f)&&calls==before+1U);CalControl_Service();
+    assert(last.data[2]==CAL_CONTROL_SET_MODE&&last.data[3]==0U);
+    f=Frame(CAL_CONTROL_SET_EPOCH,32U,123U);
+    assert(CalControl_OnCan(&f)&&calls==before+2U);CalControl_Service();
+    assert(last.data[2]==CAL_CONTROL_SET_EPOCH&&last.data[3]==0U);
+    /* 0x36为查询：每次执行，不进入状态修改去重缓存。 */
+    f=Frame(CAL_CONTROL_GATE_READ,33U,0x010U);
+    assert(CalControl_OnCan(&f)&&calls==before+3U);CalControl_Service();
+    assert(last.data[2]==CAL_CONTROL_GATE_READ&&last.data[3]==0U);
+    assert(CalControl_OnCan(&f)&&calls==before+4U);CalControl_Service();
+    assert(last.data[2]==CAL_CONTROL_GATE_READ&&last.data[3]==0U);
+    f=Frame(0x37U,34U,0U);CalControl_OnCan(&f);CalControl_Service();
+    assert(last.data[3]==2U&&calls==before+4U);
     tx_blocked=true;
     for(uint16_t i=10U;i<18U;++i){f=Frame(CAL_CONTROL_READ,i,0U);CalControl_OnCan(&f);CalControl_Service();}
     before=calls;f=Frame(CAL_CONTROL_SAVE,20U,7U);CalControl_OnCan(&f);

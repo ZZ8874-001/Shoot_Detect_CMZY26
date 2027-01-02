@@ -94,7 +94,11 @@ typedef enum {
     APP_CMD_APPLY_CONFIG,
     APP_CMD_CANCEL_CAL,
     APP_CMD_HIGHPASS_CAL,
-    APP_CMD_SAVE_CAL
+    APP_CMD_SAVE_CAL,
+    APP_CMD_GATE_MODE = 17,
+    APP_CMD_GATE_APPLY_PROFILE = 18,
+    APP_CMD_GATE_SAVE_PROFILE = 19,
+    APP_CMD_GATE_EPOCH = 20
 } app_command_t;
 
 /* 调试邮箱：主机协议尚未定义；在调试器写参后最后写 command。 */

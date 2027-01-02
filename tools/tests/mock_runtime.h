@@ -22,6 +22,14 @@ typedef struct {
     float hp_amplitude;
     float hp_level, hp_response;
     bool can_release, alternating;
+    const uint16_t *waveform;
+    uint32_t waveform_len, waveform_pos;
+    bool waveform_active;
+    uint32_t pulse_pair_calls, pulse_pair_mask;
+    uint32_t pulse_pair_busy, pulse_pair_successes, pulse_pair_forced_mask;
+    board_result_t pulse_pair_result;
+    uint32_t shot_header_count, shot_header_flags;
+    uint64_t pulse_pair_exit, pulse_pair_center;
     volatile uint16_t *buffer;
     uint32_t written, adc_ready_us;
 } mock_runtime_t;

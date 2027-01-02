@@ -78,31 +78,52 @@ void CalStore_Init(void)
     if(s_store.slot_b==CAL_SLOT_VALID&&s_store_private.header[1].sequence>s_store.sequence)
         s_store.sequence=s_store_private.header[1].sequence;
 }
-bool CalStore_LoadChecked(void *payload,uint32_t size,bool (*accept)(const void *))
+bool CalStore_LoadPayload(void *payload,uint32_t capacity,uint32_t *length,
+                          cal_store_accept_t accept)
 {
     uint32_t first=s_store_private.selected;
     s_store.loaded=0U;
+    if(length!=NULL)*length=0U;
     if(payload==NULL||first==CAL_STORE_NONE)return false;
     for(uint32_t attempt=0U;attempt<2U;++attempt) {
         uint32_t slot=attempt==0U?first:1U-first;
         uint32_t state=slot==0U?s_store.slot_a:s_store.slot_b;
         if(state!=CAL_SLOT_VALID)continue;
-        if(s_store_private.header[slot].length!=size) {
+        uint32_t len=s_store_private.header[slot].length;
+        if(len==0U||len>CAL_STORE_PAYLOAD_MAX||len>capacity) {
             if(slot==0U)s_store.slot_a=CAL_SLOT_INCOMPATIBLE;else s_store.slot_b=CAL_SLOT_INCOMPATIBLE;
             continue;
         }
-        if(!CalFlash_Read(Store_Address(slot)+STORE_HEADER_SIZE,payload,size) ||
-           Store_Crc(payload,size)!=s_store_private.header[slot].payload_crc)continue;
-        if(accept!=NULL&&!accept(payload)) {
+        if(!CalFlash_Read(Store_Address(slot)+STORE_HEADER_SIZE,payload,len) ||
+           Store_Crc(payload,len)!=s_store_private.header[slot].payload_crc)continue;
+        if(accept!=NULL&&!accept(payload,len)) {
             if(slot==0U)s_store.slot_a=CAL_SLOT_INCOMPATIBLE;else s_store.slot_b=CAL_SLOT_INCOMPATIBLE;
             continue;
         }
         s_store_private.selected=slot;s_store.active_slot=slot;
-        s_store.sequence=s_store_private.header[slot].sequence;s_store.loaded=1U;return true;
+        if(s_store.sequence<s_store_private.header[slot].sequence)
+            s_store.sequence=s_store_private.header[slot].sequence;
+        s_store.loaded=1U;
+        if(length!=NULL)*length=len;
+        return true;
     }
     /* 无可采纳副本也保留已观察到的序号上限，防止下一次显式保存产生倒退序号。 */
     s_store_private.selected=CAL_STORE_NONE;s_store.active_slot=CAL_STORE_NONE;
     return false;
+}
+static uint32_t s_legacy_size;
+static bool (*s_legacy_accept)(const void *);
+static bool Store_LegacyAccept(const void *payload,uint32_t length)
+{
+    return length==s_legacy_size&&(s_legacy_accept==NULL||s_legacy_accept(payload));
+}
+bool CalStore_LoadChecked(void *payload,uint32_t size,bool (*accept)(const void *))
+{
+    uint32_t len=0U;
+    s_legacy_size=size;s_legacy_accept=accept;
+    bool ok=CalStore_LoadPayload(payload,size,&len,Store_LegacyAccept);
+    s_legacy_accept=NULL;
+    return ok;
 }
 bool CalStore_Load(void *payload,uint32_t size){return CalStore_LoadChecked(payload,size,NULL);}
 bool CalStore_ConfirmLoaded(void)

@@ -10,3 +10,4 @@
 !/release/**/SHA256SUMS
 !/release/**/SOURCE_SHA256SUMS
 /release/**/.build/
+/.cache

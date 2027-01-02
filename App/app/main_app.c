@@ -1,4 +1,5 @@
 #include "main_app.h"
+#include <string.h>
 #include "adc_stream.h"
 #include "analog_out.h"
 #include "board_led.h"
@@ -14,6 +15,14 @@
 #include "cal_store.h"
 #include "calibration_record.h"
 #include "cal_control.h"
+#include "gate_app.h"
+#include "gate_profile_store.h"
+#include "gate_package.h"
+
+typedef union {
+    gate_package_t package;
+    calibration_record_t legacy;
+} app_stored_payload_t;
 
 typedef enum {
     APP_DIAG_NONE = 0,
@@ -38,7 +47,7 @@ typedef struct {
     uint32_t hp_started_ms, hp_return_stage;
     uint32_t hp_stream_errors, hp_failure;
     startup_cal_result_t hp_precondition;
-    calibration_record_t stored_record;
+    app_stored_payload_t stored;
     bool store_pending, store_stop_requested;
     uint32_t store_started_ms;
     uint32_t frontend_started_ms;
@@ -50,19 +59,87 @@ typedef struct {
 } main_app_private_t;
 static main_app_private_t s_app_private;
 volatile main_app_metrics_t s_app;
-const char g_firmware_version[] __attribute__((section(".firmware_info"), used)) = "0.5.1-local-decay";
+const char g_firmware_version[] __attribute__((section(".firmware_info"), used)) = "0.7.3-gate-shadow";
 const char g_firmware_build[] __attribute__((section(".firmware_info"), used)) = __DATE__ " " __TIME__;
-static bool App_RecordAccept(const void *record){return CalRecord_Validate(record);}
+static bool App_PayloadAccept(const void *payload,uint32_t length)
+{
+    if(payload==NULL)return false;
+    if(length==sizeof(calibration_record_t)&&CalRecord_Validate((const calibration_record_t *)payload))
+        return true;
+    return length==sizeof(gate_package_t)&&GatePackage_Validate((const gate_package_t *)payload);
+}
 static void App_ReloadStored(void)
 {
-    s_app.stored_record_valid=CalStore_LoadChecked(&s_app_private.stored_record,sizeof(s_app_private.stored_record),App_RecordAccept);
-    s_app.stored_record_applied=0U;
+    uint32_t length=0U;
+    bool ok=CalStore_LoadPayload(&s_app_private.stored,sizeof(s_app_private.stored),&length,App_PayloadAccept);
+    s_app.stored_record_valid=0U;s_app.stored_record_applied=0U;
+    s_gatecal.stored_profile_valid=0U;s_gatecal.stored_optical_valid=0U;s_gatecal.stored_sequence=0U;
+    if(!ok){GateApp_UpdateCalMetrics();return;}
+    if(length==sizeof(calibration_record_t)) {
+        calibration_record_t legacy=s_app_private.stored.legacy;
+        memset((void *)&s_app_private.stored.package,0,sizeof(s_app_private.stored.package));
+        s_app_private.stored.package.schema=GATE_PACKAGE_SCHEMA;
+        s_app_private.stored.package.size=(uint32_t)sizeof(gate_package_t);
+        s_app_private.stored.package.flags=GATE_PACKAGE_FLAGS_OPTICAL;
+        s_app_private.stored.package.optical=legacy;
+        s_app.stored_record_valid=1U;
+        s_gatecal.stored_optical_valid=1U;
+    } else {
+        gate_package_t *pkg=&s_app_private.stored.package;
+        if((pkg->flags&GATE_PACKAGE_FLAGS_OPTICAL)!=0U) {
+            s_app.stored_record_valid=1U;
+            s_gatecal.stored_optical_valid=1U;
+        }
+        if((pkg->flags&GATE_PACKAGE_FLAGS_PROFILE)!=0U) {
+            gate_profile_store_error_t err=GATE_STORE_OK;
+            if(GateProfileStore_Adopt(&pkg->profile,GATE_PROFILE_SOURCE_FLASH,&err)) {
+                s_gatecal.stored_profile_valid=1U;
+                GateApp_OnProfileChanged();
+            }
+        }
+    }
+    s_gatecal.stored_sequence=s_store.sequence;
+    GateApp_UpdateCalMetrics();
+}
+static bool App_CaptureOpticalRecord(calibration_record_t *r)
+{
+    *r=(calibration_record_t){.schema=CAL_RECORD_SCHEMA_CURRENT,.size=(uint32_t)sizeof(*r),
+                              .sample_hz=BOARD_SAMPLE_HZ,.channel=BOARD_ADC_STREAM_NUMBER};
+    return StartupCal_GetResultForPhase(STARTUP_CAL_DARK,&r->dark)&&
+           StartupCal_GetResultForPhase(STARTUP_CAL_LIGHT,&r->light)&&
+           HpCal_GetResult(HPCAL_LIGHT_ON,&r->forward)&&HpCal_GetResult(HPCAL_LIGHT_OFF,&r->reverse)&&
+           CalRecord_Validate(r);
+}
+static bool App_BuildPackage(bool require_optical,bool require_profile)
+{
+    gate_package_t *pkg=&s_app_private.stored.package;
+    memset(pkg,0,sizeof(*pkg));
+    pkg->schema=GATE_PACKAGE_SCHEMA;
+    pkg->size=(uint32_t)sizeof(gate_package_t);
+    if(require_optical) {
+        if(!App_CaptureOpticalRecord(&pkg->optical))return false;
+        pkg->flags|=GATE_PACKAGE_FLAGS_OPTICAL;
+    } else {
+        calibration_record_t candidate;
+        if(App_CaptureOpticalRecord(&candidate)) {
+            pkg->optical=candidate;
+            pkg->flags|=GATE_PACKAGE_FLAGS_OPTICAL;
+        }
+    }
+    gate_profile_t profile;
+    if(GateProfileStore_BuildPackage(&profile)) {
+        pkg->profile=profile;
+        pkg->flags|=GATE_PACKAGE_FLAGS_PROFILE;
+    } else if(require_profile) return false;
+    if(pkg->flags==0U)return false;
+    return GatePackage_Validate(pkg);
 }
 
 static void App_SetStage(app_startup_stage_t stage)
 {
     if (s_app.startup_stage != (uint32_t)stage) {
         if (stage == APP_START_FAULT) {
+            if(GateApp_IsOccupying()||s_gate.mode!=GATE_MODE_OFF)GateApp_LeaveMeasurement(true);
             if(s_app_private.store_pending){CalStore_Cancel();s_app_private.store_pending=false;App_ReloadStored();}
             s_app_private.auto_cal = false;
             s_app_private.hp_active = false;
@@ -95,12 +172,56 @@ static bool App_LocalConfigured(void)
 {
     return (s_app.config_faults & BOARD_CONFIG_ACQUISITION) == 0U;
 }
+static bool App_GateQualified(void)
+{
+    return s_app_private.initialized && s_app_private.startup_complete &&
+        s_app.startup_stage == APP_START_READY && s_app.calibration_active == 0U &&
+        s_app_private.diag_owner == APP_DIAG_NONE && !s_app_private.store_pending &&
+        !s_app_private.hp_active && PowerMonitor_IsQualified() && AdcStream_IsRunning() &&
+        AdcStream_FrontendReady() && (s_app.analog_ready != 0U) &&
+        (s_app.light_cal_valid != 0U) && EmitterPwm_IsEnabled() &&
+        (s_emitter.enabled != 0U) && s_emitter.high_us == s_emitter.period_us &&
+        (s_app.boot_status == 1U) && (s_app.config_faults & BOARD_CONFIG_ACQUISITION) == 0U;
+}
+static board_result_t App_GateEpochSet(uint32_t epoch)
+{
+    if(epoch==0U)return BOARD_INVALID;
+    if(!s_app_private.startup_complete||
+       (s_app.startup_stage!=APP_START_READY&&s_app.startup_stage!=APP_START_RAW&&
+        s_app.startup_stage!=APP_START_STOPPED))return BOARD_NOT_READY;
+    if(s_gate.mode==GATE_MODE_ACTIVE)return BOARD_BUSY;
+    if(!PulseOut_IsIdle()||!ShotReport_IsIdle()||!CanRaw_TxIdle())return BOARD_BUSY;
+    return GateApp_SetEpoch(epoch);
+}
+static void App_Invalidate(void);
+static board_result_t App_GateProfileSave(void)
+{
+    if(s_app_private.hp_active||s_app_private.store_pending||!PulseOut_IsIdle()||!ShotReport_IsIdle()||
+       s_app_private.diag_owner!=APP_DIAG_NONE||s_app.measurement_ready!=0U)return BOARD_BUSY;
+    if(!s_app_private.startup_complete||
+       (s_app.startup_stage!=APP_START_READY&&s_app.startup_stage!=APP_START_RAW))
+        return BOARD_NOT_READY;
+    if(!AdcStream_IsRunning()||!PowerMonitor_IsQualified())return BOARD_NOT_READY;
+    GateApp_LeaveMeasurement(true);
+    if(!App_BuildPackage(false,true)||
+       (s_app_private.stored.package.flags&GATE_PACKAGE_FLAGS_PROFILE)==0U)
+        return BOARD_NOT_READY;
+    App_Invalidate();
+    s_app_private.store_pending=true;
+    s_app_private.store_stop_requested=false;
+    s_app_private.store_started_ms=HAL_GetTick();
+    s_app.calibration_active=1U;
+    s_app.stored_record_applied=0U;
+    App_SetStage(APP_START_STORE_STOP);
+    return BOARD_OK;
+}
 static uint32_t App_StreamErrors(void)
 {
     return s_adc.overruns + s_adc.dma_errors + s_adc.clock_errors + s_adc.read_dropped;
 }
 static void App_InvalidateCalibration(void)
 {
+    if(GateApp_IsOccupying()||s_gate.mode!=GATE_MODE_OFF)GateApp_LeaveMeasurement(true);
     s_app.stored_record_applied=0U;
     if(s_app_private.store_pending){CalStore_Cancel();App_ReloadStored();}
     s_app_private.store_pending=false;
@@ -179,6 +300,12 @@ static void App_Stats(const driver_sample_stats_t *stats, void *context)
     (void)context;
     StartupCal_AddStats(stats);
     HpCal_AddStats(stats);
+}
+static void App_Samples(uint64_t first, uint32_t segment, uint32_t count,
+                        uint64_t first_trigger_tick, const uint16_t *samples, void *context)
+{
+    (void)context;
+    GateApp_OnSamples(first, segment, count, first_trigger_tick, samples);
 }
 
 static bool App_RequestDiagnostic(app_diag_owner_t owner, uint32_t mask)
@@ -415,6 +542,7 @@ board_result_t App_HighpassRequest(bool empty_confirmed, uint32_t source, uint32
     hpcal_config_t config = s_hpcal_config;
     startup_cal_context_t c = App_CalContext();
     if (!HpCal_Begin(&config, &c)) return BOARD_INVALID;
+    GateApp_LeaveMeasurement(true);
     s_app_private.hp_return_stage = s_app.startup_stage;
     s_app_private.hp_started_ms = HAL_GetTick();
     s_app_private.auto_cal = false;
@@ -461,21 +589,19 @@ static void App_HpFailure(uint32_t reason)
 board_result_t App_CalibrationSave(uint32_t job_id)
 {
     if(s_app_private.hp_active||s_app_private.store_pending||!PulseOut_IsIdle()||!ShotReport_IsIdle()||
-       s_app_private.diag_owner!=APP_DIAG_NONE)return BOARD_BUSY;
+       s_app_private.diag_owner!=APP_DIAG_NONE||s_app.measurement_ready!=0U)return BOARD_BUSY;
     if(job_id==0U||job_id!=s_hpcal.job_id)return BOARD_EXPIRED;
     if(!s_app_private.startup_complete ||
        (s_app.startup_stage!=APP_START_READY&&s_app.startup_stage!=APP_START_RAW))return BOARD_NOT_READY;
     if(!s_hpcal.valid||!s_cal.valid||s_cal.phase!=STARTUP_CAL_LIGHT||!AdcStream_IsRunning()||
        !PowerMonitor_IsQualified()||!EmitterPwm_IsEnabled()||s_emitter.high_us!=s_emitter.period_us)
         return BOARD_NOT_READY;
-    if(s_hpcal.loaded_from_flash&&s_app.stored_record_valid)
+    if(s_hpcal.loaded_from_flash&&s_app.stored_record_valid){
+        GateApp_LeaveMeasurement(true);
         return CalStore_ConfirmLoaded()?BOARD_OK:BOARD_ERROR;
-    calibration_record_t *r=&s_app_private.stored_record;
-    *r=(calibration_record_t){.schema=CAL_RECORD_SCHEMA_CURRENT,.size=sizeof(*r),.sample_hz=BOARD_SAMPLE_HZ,.channel=BOARD_ADC_STREAM_NUMBER};
-    if(!StartupCal_GetResultForPhase(STARTUP_CAL_DARK,&r->dark)||
-       !StartupCal_GetResultForPhase(STARTUP_CAL_LIGHT,&r->light)||
-       !HpCal_GetResult(HPCAL_LIGHT_ON,&r->forward)||!HpCal_GetResult(HPCAL_LIGHT_OFF,&r->reverse)||
-       !CalRecord_Validate(r))return BOARD_INVALID;
+    }
+    GateApp_LeaveMeasurement(true);
+    if(!App_BuildPackage(true,false))return BOARD_INVALID;
     App_Invalidate();
     s_app_private.store_pending=true;s_app_private.store_stop_requested=false;
     s_app_private.store_started_ms=HAL_GetTick();s_app.calibration_active=1U;
@@ -503,7 +629,7 @@ static void App_StoreService(void)
         }
         if(CanRaw_IsReady()&&!CanRaw_TxIdle()&&HAL_GetTick()-s_app_private.store_started_ms<100U)return;
         CanRaw_MaintenanceBoundary();
-        if(!CalStore_Request(&s_app_private.stored_record,sizeof(s_app_private.stored_record))) {
+        if(!CalStore_Request(&s_app_private.stored.package,sizeof(s_app_private.stored.package))) {
             App_Failure(APP_FAULT_STORE,3U);App_SetStage(APP_START_FAULT);return;
         }
         App_SetStage(APP_START_STORE_WRITE);
@@ -527,6 +653,9 @@ static board_result_t App_CalControl(uint8_t opcode,uint32_t argument,uint32_t *
     if(opcode==CAL_CONTROL_START)return App_HighpassRequest(argument==1U,2U,value);
     if(opcode==CAL_CONTROL_CANCEL){board_result_t r=App_HighpassCancel(argument);*value=argument;return r;}
     if(opcode==CAL_CONTROL_SAVE){board_result_t r=App_CalibrationSave(argument);*value=argument;return r;}
+    if(opcode==CAL_CONTROL_SET_MODE){board_result_t r=GateApp_RequestMode(argument,App_GateQualified());*value=argument;return r;}
+    if(opcode==CAL_CONTROL_SET_EPOCH){board_result_t r=App_GateEpochSet(argument);*value=argument;return r;}
+    if(opcode==CAL_CONTROL_GATE_READ)return GateApp_ReadField(argument,value);
     if(opcode!=CAL_CONTROL_READ)return BOARD_INVALID;
     switch(argument) {
     case 0U:*value=s_hpcal.job_id;break;case 1U:*value=s_app.startup_stage;break;
@@ -890,8 +1019,8 @@ static void App_StartupService(void)
                 s_app_private.auto_cal = false;
                 bool initial_light=s_app.startup_stage==APP_START_LIGHT_CAL;
                 App_SetStage(APP_START_READY);
-                if(initial_light&&s_app.stored_record_valid&&CalRecord_Matches(&s_app_private.stored_record,&c)) {
-                    HpCal_UseStored(&s_app_private.stored_record.forward,&s_app_private.stored_record.reverse,&c);
+                if(initial_light&&s_app.stored_record_valid&&CalRecord_Matches(&s_app_private.stored.package.optical,&c)) {
+                    HpCal_UseStored(&s_app_private.stored.package.optical.forward,&s_app_private.stored.package.optical.reverse,&c);
                     s_app.stored_record_applied=1U;
                 }
                 HpCal_Service(now, &c, conditions);
@@ -1053,6 +1182,7 @@ static void App_DebugCommand(void)
                      : BOARD_NOT_READY;
         break;
     case APP_CMD_STOP:
+        GateApp_LeaveMeasurement(true);
         result = AdcStream_Stop();
         if (result == BOARD_OK) {
             App_Invalidate();
@@ -1097,6 +1227,7 @@ static void App_DebugCommand(void)
         else if (!StartupConfig_Validate(&requested))
             result = BOARD_INVALID;
         else {
+            if (result == BOARD_OK) GateApp_LeaveMeasurement(true);
             result = AdcStream_IsRunning()
                          ? AdcStream_Stop()
                          : ((AdcStream_State() == ADC_STREAM_STOPPED) ? BOARD_OK : BOARD_BUSY);
@@ -1141,6 +1272,29 @@ static void App_DebugCommand(void)
     case APP_CMD_SAVE_CAL:
         result=arg0==1U?App_CalibrationSave(s_hpcal.job_id):BOARD_INVALID;
         break;
+    case APP_CMD_GATE_MODE:
+        result=GateApp_RequestMode(arg0,App_GateQualified());
+        break;
+    case APP_CMD_GATE_APPLY_PROFILE:
+        if(arg0==0U)result=BOARD_INVALID;
+        else if(!s_app_private.startup_complete||
+                (s_app.startup_stage!=APP_START_READY&&s_app.startup_stage!=APP_START_RAW&&
+                 s_app.startup_stage!=APP_START_STOPPED))
+            result=BOARD_NOT_READY;
+        else if(s_app_private.store_pending||s_app_private.hp_active||
+                s_app_private.diag_owner!=APP_DIAG_NONE||!PulseOut_IsIdle()||!ShotReport_IsIdle())
+            result=BOARD_BUSY;
+        else {
+            result=GateApp_ApplyStaging(arg0);
+            GateApp_UpdateCalMetrics();
+        }
+        break;
+    case APP_CMD_GATE_SAVE_PROFILE:
+        result=arg0==1U?App_GateProfileSave():BOARD_INVALID;
+        break;
+    case APP_CMD_GATE_EPOCH:
+        result=App_GateEpochSet(arg0);
+        break;
     default:
         break;
     }
@@ -1158,10 +1312,13 @@ void App_Init(void)
     (void)App_ReadConfig();
     StartupCal_Init();
     HpCal_Init();
+    GateProfileStore_Init();
+    GateApp_Init();
     CalStore_Init();
     App_ReloadStored();
     CalControl_Init(App_CalControl);
     AdcStream_SetStatsObserver(App_Stats, NULL);
+    AdcStream_SetSamplesObserver(App_Samples, NULL);
     s_app_private.started_ms = s_app_private.stage_ms = HAL_GetTick();
     BoardLed_Init();
     EmitterPwm_Init();
@@ -1219,6 +1376,7 @@ void App_Loop(void)
         App_SetStage(APP_START_SELFTEST);
     }
     App_StartupService();
+    GateApp_Service(App_GateQualified());
     App_DebugCommand();
     s_app.hardware_ready = (PowerMonitor_IsQualified() && AdcStream_FrontendReady() &&
                             AdcStream_IsRunning() && (s_app.boot_status == 1U))
@@ -1227,7 +1385,7 @@ void App_Loop(void)
     s_app.dark_cal_valid = (s_cal.valid && s_cal.phase == STARTUP_CAL_DARK && !s_emitter.enabled) ? 1U : 0U;
     s_app.light_cal_valid = (s_cal.valid && s_cal.phase == STARTUP_CAL_LIGHT && EmitterPwm_IsEnabled()) ? 1U : 0U;
     s_app.highpass_cal_valid = s_hpcal.valid;
-    s_app.measurement_ready = 0U;
+    s_app.measurement_ready = s_gate.measurement_ready;
     s_app.communication_ready = (CanRaw_IsReady() && (s_can.bus_off == 0U)) ? 1U : 0U;
     s_app.ready_mask =
         (PowerMonitor_IsQualified() ? APP_READY_POWER : 0U) | (AdcStream_IsCoreReady() ? APP_READY_ADC : 0U) |
@@ -1262,6 +1420,7 @@ void App_Loop(void)
         s_app.startup_elapsed_ms = now - s_app_private.started_ms;
     s_app.stage_elapsed_ms = now - s_app_private.stage_ms;
     if (!PowerMonitor_IsQualified() || (AdcStream_State() == ADC_STREAM_FAULT)) {
+        if(GateApp_IsOccupying()||s_gate.mode!=GATE_MODE_OFF)GateApp_LeaveMeasurement(true);
         EmitterPwm_Disable();
         if ((s_app.config_faults & BOARD_CONFIG_PULSE_DMA) == 0U)
             PulseOut_CancelAll();

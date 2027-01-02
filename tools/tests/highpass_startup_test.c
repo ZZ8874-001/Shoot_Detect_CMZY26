@@ -8,6 +8,7 @@
 #include "power_monitor.h"
 #include "cal_store.h"
 #include "calibration_record.h"
+#include "gate_package.h"
 #include "cal_control.h"
 #include "cal_record_fixture.h"
 #include <assert.h>
@@ -150,7 +151,12 @@ int main(int argc,char **argv)
             else {
                 assert(s_store.state==CAL_STORE_DONE&&s_store.sequence==1U&&s_app.stored_record_valid);
                 assert(s_app.stored_record_applied&&s_hpcal.valid&&s_hpcal.loaded_from_flash);
-                CalStore_Init();assert(CalStore_Load(&saved,sizeof(saved))&&CalRecord_Validate(&saved));
+                gate_package_t saved_package;uint32_t saved_length=0U;
+                CalStore_Init();assert(CalStore_LoadPayload(&saved_package,sizeof(saved_package),&saved_length,NULL));
+                assert(saved_length==sizeof(saved_package)&&GatePackage_Validate(&saved_package)&&
+                       (saved_package.flags&GATE_PACKAGE_FLAGS_OPTICAL)!=0U&&
+                       (saved_package.flags&GATE_PACKAGE_FLAGS_PROFILE)!=0U);
+                saved=saved_package.optical;assert(CalRecord_Validate(&saved));
                 assert(saved.schema==CAL_RECORD_SCHEMA_CURRENT&&saved.forward.config.tau_spread_percent==0U);
                 assert(saved.forward.tau_us>117000U&&saved.forward.tau_us<123000U);
             }

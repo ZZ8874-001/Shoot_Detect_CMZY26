@@ -71,6 +71,29 @@ int main(void)
     PulseOut_Service();
     assert((TIM1->DIER & TIM_DIER_CC1IE) == 0U);
     assert(s_pulse.late == 2U);
-    puts("PASS: real pulse DMA reload, simultaneous channels, 16-bit rollover, queue full, cancellation, late rejection");
+    /* 事务式双通道预约：两路独立核验，不因一路失败误伤其它预约。 */
+    PulseOut_CancelAll();
+    At(80000U);
+    uint32_t mask = 0U;
+    uint32_t before = s_pulse.scheduled;
+    assert(PulseOut_SchedulePair(81010U, 81000U, &mask) == BOARD_OK && mask == 3U);
+    assert(s_pulse.scheduled == before + 2U);
+    PulseOut_Service();
+    assert((uint16_t)TIM1->CCR1 == (uint16_t)81010U && (uint16_t)TIM1->CCR2 == (uint16_t)81000U);
+    PulseOut_CancelAll();
+    At(90000U);
+    mask = 0U; before = s_pulse.scheduled;
+    assert(PulseOut_SchedulePair(90002U, 91000U, &mask) == BOARD_EXPIRED);
+    assert(mask == (1U << PULSE_CENTER) && s_pulse.scheduled == before + 1U);
+    PulseOut_Service();
+    assert((uint16_t)TIM1->CCR2 == (uint16_t)91000U);
+    PulseOut_CancelAll();
+    At(100000U);
+    assert(PulseOut_Schedule(PULSE_CENTER, 100100U) == BOARD_OK);
+    mask = 0U; before = s_pulse.scheduled;
+    assert(PulseOut_SchedulePair(101000U, 100101U, &mask) == BOARD_CONFLICT);
+    assert(mask == (1U << PULSE_EXIT) && s_pulse.scheduled == before + 1U);
+    PulseOut_CancelAll();
+    puts("PASS: real pulse DMA reload, simultaneous channels, pair transaction, 16-bit rollover, queue full, cancellation, late rejection");
     return 0;
 }

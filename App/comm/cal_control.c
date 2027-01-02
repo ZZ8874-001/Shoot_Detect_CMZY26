@@ -32,10 +32,10 @@ bool CalControl_OnCan(const can_raw_frame_t *f)
     uint8_t opcode=f->data[1];
     can_raw_frame_t reply={.id=CAL_CONTROL_REPLY_ID,.dlc=8U,.data={(uint8_t)(seq>>8U),(uint8_t)seq,opcode,0U}};
     if(f->data[0]!=CAL_CONTROL_VERSION)reply.data[3]=1U;
-    else if(opcode>CAL_CONTROL_SAVE)reply.data[3]=2U;
+    else if(opcode>CAL_CONTROL_GATE_READ)reply.data[3]=2U;
     else if(seq==0U)reply.data[3]=3U;
     else {
-        if(opcode!=CAL_CONTROL_READ)for(uint32_t i=0U;i<CONTROL_DEPTH;++i) {
+        if(opcode!=CAL_CONTROL_READ&&opcode!=CAL_CONTROL_GATE_READ)for(uint32_t i=0U;i<CONTROL_DEPTH;++i) {
             if(s_control_private.cache[i].valid&&s_control_private.cache[i].seq==seq) {
                 if(s_control_private.cache[i].opcode==opcode&&s_control_private.cache[i].argument==argument) {
                     reply=s_control_private.cache[i].reply;++s_control.duplicates;
@@ -47,7 +47,7 @@ bool CalControl_OnCan(const can_raw_frame_t *f)
         board_result_t result=s_control_private.dispatch!=NULL?s_control_private.dispatch(opcode,argument,&value):BOARD_NOT_READY;
         reply.data[3]=Control_Result(result);
         if(result==BOARD_OK)for(uint32_t i=0U;i<4U;++i)reply.data[4U+i]=(uint8_t)(value>>(24U-i*8U));
-        if(opcode!=CAL_CONTROL_READ) {
+        if(opcode!=CAL_CONTROL_READ&&opcode!=CAL_CONTROL_GATE_READ) {
             uint32_t i=s_control_private.next_cache++%CONTROL_DEPTH;
             s_control_private.cache[i].seq=seq;s_control_private.cache[i].opcode=opcode;
             s_control_private.cache[i].argument=argument;s_control_private.cache[i].reply=reply;

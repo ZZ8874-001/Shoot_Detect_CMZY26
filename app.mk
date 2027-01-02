@@ -7,6 +7,11 @@ App/startup_config.c \
 App/detect/startup_cal.c \
 App/detect/highpass_cal.c \
 App/detect/calibration_record.c \
+App/detect/gate_profile.c \
+App/detect/gate_package.c \
+App/detect/gate_profile_store.c \
+App/detect/gate_profile_default.c \
+App/detect/gate_detector.c \
 App/bsp/cal_store.c \
 App/bsp/cal_flash.c \
 App/bsp/driver_logic.c \
@@ -20,6 +25,7 @@ App/comm/can_raw.c \
 App/comm/cal_control.c \
 App/comm/shot_report.c \
 Common/shot_timing.c \
+App/app/gate_app.c \
 App/app/main_app.c
 
 C_SOURCES += $(APP_SOURCES)

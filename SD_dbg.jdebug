@@ -22,19 +22,19 @@ void OnProjectLoad (void) {
   //
   // Dialog-generated settings
   //
-  Project.AddPathSubstitute ("C:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26", "$(ProjectDir)");
-  Project.AddPathSubstitute ("c:/users/shuchen tao/documents/shoot_detect_cmzy26", "$(ProjectDir)");
   Project.SetDevice ("STM32L432KB");
-  Project.SetHostIF ("USB", "");
+  Project.SetHostIF ("USB", "602710828");
   Project.SetTargetIF ("SWD");
   Project.SetTIFSpeed ("4 MHz");
+  Project.AddPathSubstitute ("C:/Users/Shuchen Tao/Documents/Shoot_Detect_CMZY26", "$(ProjectDir)");
+  Project.AddPathSubstitute ("c:/users/shuchen tao/documents/shoot_detect_cmzy26", "$(ProjectDir)");
   Project.AddSvdFile ("$(InstallDir)/Config/CPU/Cortex-M4F.svd");
   Project.SetFlashLoader ("0x08000000 = Singlebank");
   //
   // User settings
   //
   Edit.SysVar (VAR_HSS_SPEED, FREQ_100_HZ);
-  File.Open ("$(ProjectDir)/build/Shoot_Detect_CMZY26.elf");
+  File.Open ("$(ProjectDir)/release/gate-shadow-v0.7.3/artifacts/Shoot_Detect_CMZY26.elf");
 }
 
 /*********************************************************************

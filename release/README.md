@@ -1,5 +1,7 @@
 # 固件发布目录约定
 
+当前检测开发版：[0.7.3-gate-shadow](gate-shadow-v0.7.3/README.md)，包含用户选定的审查修复；默认SHADOW，审查项5明确暂缓。
+
 每个版本使用独立目录。HEX直接放版本目录，多变体时放相应变体目录；BIN和ELF一起放该目录下的`artifacts/`。构建使用版本下被Git忽略的`.build/`，MAP、O、D、LST等不作为发布文件。
 
 ```text
@@ -28,5 +30,7 @@ py -3 tools/package_release.py release/<new-version>/.build release/<new-version
 ```
 
 发布脚本只复制HEX、BIN、ELF并生成校验，不删除输入构建目录。若目标已经存在不同内容的镜像，会拒绝覆盖，要求使用新版本目录。发布前仍执行必要的宿主测试和内存检查；打包不替代验证。Ozone加载`artifacts/`内与烧录HEX同版的ELF。
+
+`package_release.py` 发布成功后会调用 `tools/sync_jdebug_elf.py`，自动把根目录 `SD_dbg.jdebug` 的 `File.Open(...)` 对齐到本次发布 ELF。仅用make构建未打包时，也可运行 `py -3 tools/sync_jdebug_elf.py`（按修改时间选择最新有效ELF）、`--build-dir release/<version>/.build` 或 `--elf <path>` 立即更新；`--list`/`--dry-run` 可只查看不改文件。
 
 `.gitignore`只允许release下HEX/BIN/ELF、Markdown说明及两种SHA256清单；`.build/`全部忽略。旧版本本次仅整理路径，镜像字节及其原始SHA256保持。旧构建命令作为当时记录，后续构建统一使用上述目录；不得覆盖已发布版本。原Git已跟踪的中间文件旧路径会显示删除，新位置均忽略，提交本次整理后不再跟踪。

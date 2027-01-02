@@ -32,6 +32,13 @@ typedef enum {
 } adc_action_t;
 typedef enum { ADC_READY_CORE = 0, ADC_READY_STREAM, ADC_READY_DIAGNOSTIC } adc_ready_action_t;
 static volatile uint16_t s_ring[BOARD_ADC_RING_SIZE] __attribute__((section(".adc_dma"), aligned(4), used));
+/* 原始切片暂存与观察者指针单独命名，便于链接预算核对（不计入原有驱动状态）。 */
+static uint16_t s_adc_slice[BOARD_ADC_SLICE_SIZE];
+static struct {
+    adc_samples_observer_t observer;
+    void *context;
+} s_adc_sample_observer;
+_Static_assert(sizeof(s_adc_slice) == 128U, "raw ADC slice staging must stay 128 bytes");
 typedef struct {
     adc_stream_state_t state;
     adc_job_t job;
@@ -90,6 +97,12 @@ void AdcStream_SetStatsObserver(adc_stats_observer_t observer, void *context)
 {
     s_adc_private.observer = observer;
     s_adc_private.observer_context = context;
+}
+
+void AdcStream_SetSamplesObserver(adc_samples_observer_t observer, void *context)
+{
+    s_adc_sample_observer.observer = observer;
+    s_adc_sample_observer.context = context;
 }
 
 static void AdcStream_FinishDiagnostic(void)
@@ -445,9 +458,10 @@ static void AdcStream_Consume(void)
     adc_stream_snapshot_t before;
     adc_stream_snapshot_t after;
     adc_stream_view_t view;
-    uint32_t count, part, i;
+    uint32_t count, part, i, staged = 0U;
     uint32_t minimum = BOARD_ADC_MAX_CODE, maximum = 0U, sum = 0U, square = 0U;
     uint32_t variance, start;
+    const bool stage_samples = s_adc_sample_observer.observer != NULL;
     board_result_t status = AdcStream_GetSnapshot(&before);
     if (status != BOARD_OK) {
         if (status == BOARD_BUSY)
@@ -493,7 +507,15 @@ static void AdcStream_Consume(void)
                 minimum = value;
             if (value > maximum)
                 maximum = value;
+            /* 同一次DMA遍历内暂存；只在最终校验通过后才交付，跨物理尾部仍连续。 */
+            if (stage_samples)
+                s_adc_slice[staged++] = (uint16_t)value;
         }
+    }
+    if (stage_samples && staged != count) {
+        ++s_adc.clock_errors;
+        AdcStream_Fault(ADC_FAULT_DRIVER);
+        return;
     }
     status = AdcStream_GetSnapshot(&after);
     if (status != BOARD_OK) {
@@ -525,6 +547,11 @@ static void AdcStream_Consume(void)
                                              .minimum = minimum,
                                              .maximum = maximum};
         s_adc_private.observer(&stats, s_adc_private.observer_context);
+    }
+    if (s_adc_sample_observer.observer != NULL) {
+        /* 只有BOARD_OK才到达此处；BUSY未发布、EXPIRED已按原逻辑计入丢样。 */
+        s_adc_sample_observer.observer(view.first, view.segment, count, view.trigger_tick,
+                                       s_adc_slice, s_adc_sample_observer.context);
     }
     s_adc_private.stats_count += count;
     s_adc_private.stats_sum += sum;

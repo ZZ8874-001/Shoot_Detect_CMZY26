@@ -35,22 +35,25 @@ volatile startup_config_t s_startup_config;
 
 void StartupConfig_Defaults(startup_config_t *config)
 {
+    /* 首轮台架命名工程配置（BOARD_ENG_PROFILE_GATE_SHADOW，源自研究分支实测放宽）：
+     * reference_span 5→15 mV、mean_floor 4→8 码、noise_floor 1→8 码RMS、噪声变化 25→60%。
+     * 这些是工程配置而非模拟规格，需单独登记与回归。 */
     *config = (startup_config_t){.vdda_min_mv = 3000U,
                                  .vdda_max_mv = 3600U,
                                  .vdda_span_mv = 10U,
                                  .vdda_stable_ms = 100U,
                                  .supply_poll_ms = 20U,
                                  .reference_tolerance_mv = 100U,
-                                 .reference_span_mv = 5U,
+                                 .reference_span_mv = 15U,
                                  .reference_frames = 5U,
                                  .analog_poll_ms = 100U,
                                  .task_timeout_ms = 30000U,
                                  .clip_low = 32U,
                                  .clip_high = 4063U,
                                  .window_points = 10000U,
-                                 .mean_floor_codes = 4U,
-                                 .noise_floor_q8 = 256U,
-                                 .noise_spread_percent = 25U};
+                                 .mean_floor_codes = 8U,
+                                 .noise_floor_q8 = 2048U,
+                                 .noise_spread_percent = 60U};
 }
 
 bool StartupConfig_Validate(const startup_config_t *c)

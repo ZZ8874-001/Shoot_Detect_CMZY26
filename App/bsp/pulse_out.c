@@ -137,6 +137,69 @@ board_result_t PulseOut_Schedule(pulse_channel_t channel, uint64_t tick_rise)
     return BOARD_OK;
 }
 
+static board_result_t PulseOut_Preflight(const pulse_state_t *state, uint64_t now,
+                                         uint64_t tick_rise)
+{
+    uint64_t active_fall = (state->phase != PULSE_PHASE_IDLE) ? state->fall : 0U;
+    if ((uint32_t)state->queue.count + ((state->phase != PULSE_PHASE_IDLE) ? 1U : 0U) >= BOARD_PULSE_DEPTH)
+        return BOARD_FULL;
+    driver_pulse_queue_t copy = state->queue;
+    driver_queue_result_t result = DriverLogic_QueuePush(&copy, now, tick_rise,
+        BOARD_PULSE_WIDTH_TICKS, BOARD_PULSE_LEAD_TICKS, BOARD_PULSE_MAX_FUTURE, active_fall);
+    if (result == DRIVER_QUEUE_OK) return BOARD_OK;
+    if (result == DRIVER_QUEUE_LATE) return BOARD_EXPIRED;
+    if (result == DRIVER_QUEUE_CONFLICT) return BOARD_CONFLICT;
+    if (result == DRIVER_QUEUE_FULL) return BOARD_FULL;
+    return BOARD_INVALID;
+}
+
+board_result_t PulseOut_SchedulePair(uint64_t exit_tick, uint64_t center_tick,
+                                     uint32_t *scheduled_mask)
+{
+    uint64_t ticks[BOARD_PULSE_CHANNELS];
+    board_result_t result[BOARD_PULSE_CHANNELS];
+    board_result_t first_error = BOARD_OK;
+    uint32_t mask = 0U;
+    if (scheduled_mask != NULL) *scheduled_mask = 0U;
+    if (!s_pulse_private.initialized) return BOARD_NOT_READY;
+    ticks[PULSE_EXIT] = exit_tick;
+    ticks[PULSE_CENTER] = center_tick;
+    uint64_t now;
+    if (SampleClock_Capture(&now, NULL, NULL) != BOARD_OK)
+        return SampleClock_IsRunning() ? BOARD_BUSY : BOARD_NOT_READY;
+    uint32_t saved = Board_IrqSave();
+    /* 先对两路使用队列副本核验，再在同一临界区提交，避免半预约或误伤其它预约。 */
+    for (uint32_t ch = 0U; ch < BOARD_PULSE_CHANNELS; ++ch)
+        result[ch] = PulseOut_Preflight(&s_pulse_private.channels[ch], now, ticks[ch]);
+    for (uint32_t ch = 0U; ch < BOARD_PULSE_CHANNELS; ++ch) {
+        if (result[ch] != BOARD_OK) continue;
+        pulse_state_t *state = &s_pulse_private.channels[ch];
+        uint64_t active_fall = (state->phase != PULSE_PHASE_IDLE) ? state->fall : 0U;
+        driver_queue_result_t pushed = DriverLogic_QueuePush(&state->queue, now, ticks[ch],
+            BOARD_PULSE_WIDTH_TICKS, BOARD_PULSE_LEAD_TICKS, BOARD_PULSE_MAX_FUTURE, active_fall);
+        if (pushed == DRIVER_QUEUE_OK) {
+            uint32_t depth = state->queue.count + ((state->phase != PULSE_PHASE_IDLE) ? 1U : 0U);
+            if (depth > s_pulse.queue_peak) s_pulse.queue_peak = depth;
+            ++s_pulse.scheduled;
+            mask |= 1UL << ch;
+        } else {
+            result[ch] = (pushed == DRIVER_QUEUE_LATE) ? BOARD_EXPIRED :
+                         (pushed == DRIVER_QUEUE_CONFLICT) ? BOARD_CONFLICT :
+                         (pushed == DRIVER_QUEUE_FULL) ? BOARD_FULL : BOARD_INVALID;
+        }
+    }
+    for (uint32_t ch = 0U; ch < BOARD_PULSE_CHANNELS; ++ch) {
+        if (result[ch] == BOARD_OK) continue;
+        if (result[ch] == BOARD_EXPIRED) ++s_pulse.late;
+        else if (result[ch] == BOARD_CONFLICT) ++s_pulse.conflicts;
+        else ++s_pulse.dropped;
+        if (first_error == BOARD_OK) first_error = result[ch];
+    }
+    Board_IrqRestore(saved);
+    if (scheduled_mask != NULL) *scheduled_mask = mask;
+    return (mask == ((1UL << BOARD_PULSE_CHANNELS) - 1UL)) ? BOARD_OK : first_error;
+}
+
 static void PulseOut_Arm(uint32_t index, uint64_t now)
 {
     pulse_state_t *state = &s_pulse_private.channels[index];

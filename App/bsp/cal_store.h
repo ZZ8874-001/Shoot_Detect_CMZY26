@@ -26,6 +26,10 @@ bool CalFlash_HandleNmi(void);
 void CalStore_Init(void);
 bool CalStore_Load(void *payload, uint32_t size);
 bool CalStore_LoadChecked(void *payload,uint32_t size,bool (*accept)(const void *));
+/* 按容量/实际记录长度加载：支持旧688 B schema1/2与更大schema3负载，失败可回退另一副本。 */
+typedef bool (*cal_store_accept_t)(const void *payload, uint32_t length);
+bool CalStore_LoadPayload(void *payload, uint32_t capacity, uint32_t *length,
+                          cal_store_accept_t accept);
 /* 已载入同一有效记录时确认SAVE完成，不重复擦写，也不增加saves。 */
 bool CalStore_ConfirmLoaded(void);
 /* 调用方必须先停ADC/输出并完成电源确认；回读和空区扫描不修复/擦写。 */

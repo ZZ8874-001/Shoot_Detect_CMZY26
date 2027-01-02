@@ -4,6 +4,13 @@ import argparse
 import hashlib
 import shutil
 
+try:
+    from sync_jdebug_elf import sync_jdebug
+except ImportError:  # 以模块方式导入时从同级目录加载
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from sync_jdebug_elf import sync_jdebug
+
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = (ROOT / "release").resolve()
 TARGET = "Shoot_Detect_CMZY26"
@@ -44,6 +51,13 @@ def main():
     print(f"Published HEX: {pairs[0][1]}")
     print(f"BIN/ELF: {output / 'artifacts'}")
     print(f"Verified {len(entries)} release files; build outputs retained in {build}")
+    # 每次发布后自动把 Ozone 工程的 File.Open 对齐到本版发布 ELF。
+    try:
+        synced = sync_jdebug(ROOT, pairs[2][1])
+        state = "updated" if synced.changed else "already aligned"
+        print(f"Ozone {synced.jdebug.name} {state}: {synced.new_target}")
+    except (OSError, ValueError) as exc:
+        print(f"Warning: could not align Ozone .jdebug: {exc}")
 
 
 if __name__ == "__main__":

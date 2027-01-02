@@ -95,7 +95,10 @@ bool Board_AdcDmaArmed(const volatile uint16_t *buffer,uint32_t points);
 #define BOARD_ADC_STREAM_CHANNEL   ADC_CHANNEL_5
 #define BOARD_ADC_STREAM_NUMBER    5UL
 #define BOARD_ADC_ZERO_CODE        2048UL
-#define BOARD_ADC_COMMON_MODE_MV   180UL
+/* 首轮生产台架命名工程配置（源自研究分支 startup static 实测调整，不是硬件规格精度）。
+ * 低速开机检查通过不代表过球动态共模合格；见 Docs/Photogate_DSP_40_Development_Plan.md。 */
+#define BOARD_ENG_PROFILE_GATE_SHADOW 1
+#define BOARD_ADC_COMMON_MODE_MV   150UL
 
 /* 本板VDDA/VREF+由VDD的3.3V经L9供给，不是可独立断电的电源域。
  * 独立模拟电源变体才需把PVM4作为ADC粗测前置门。 */

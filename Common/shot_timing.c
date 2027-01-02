@@ -94,6 +94,37 @@ bool ShotWire_Decode(shot_decoder_t *decoder, uint16_t id, uint8_t dlc,
     return true;
 }
 
+bool ShotSpeed_Encode(uint16_t sequence, uint32_t epoch, uint16_t speed_mm_s,
+                      shot_wire_frame_t *frame)
+{
+    if (frame == NULL || epoch == 0U) return false;
+    if (speed_mm_s != SHOT_SPEED_INVALID &&
+        (speed_mm_s < SHOT_SPEED_MIN_MM_S || speed_mm_s > SHOT_SPEED_MAX_MM_S))
+        return false;
+    frame->id = SHOT_SPEED_FRAME_ID;
+    WriteBE(frame->data + SHOT_SPEED_SEQUENCE_OFFSET, sequence, SHOT_WIRE_SEQUENCE_BYTES);
+    WriteBE(frame->data + SHOT_SPEED_EPOCH_OFFSET, epoch, SHOT_WIRE_EPOCH_BYTES);
+    WriteBE(frame->data + SHOT_SPEED_VALUE_OFFSET, speed_mm_s, 2U);
+    return true;
+}
+bool ShotSpeed_Decode(uint16_t id, uint8_t dlc, const uint8_t data[SHOT_SPEED_DLC],
+                      uint16_t *sequence, uint32_t *epoch, uint16_t *speed_mm_s)
+{
+    if (data == NULL || sequence == NULL || epoch == NULL || speed_mm_s == NULL ||
+        id != SHOT_SPEED_FRAME_ID || dlc != SHOT_SPEED_DLC)
+        return false;
+    uint32_t ep = (uint32_t)ReadBE(data + SHOT_SPEED_EPOCH_OFFSET, SHOT_WIRE_EPOCH_BYTES);
+    uint16_t speed = (uint16_t)ReadBE(data + SHOT_SPEED_VALUE_OFFSET, 2U);
+    if (ep == 0U) return false;
+    if (speed != SHOT_SPEED_INVALID &&
+        (speed < SHOT_SPEED_MIN_MM_S || speed > SHOT_SPEED_MAX_MM_S))
+        return false;
+    *sequence = (uint16_t)ReadBE(data + SHOT_SPEED_SEQUENCE_OFFSET, SHOT_WIRE_SEQUENCE_BYTES);
+    *epoch = ep;
+    *speed_mm_s = speed;
+    return true;
+}
+
 static bool Project(const shot_clock_map_t *map, uint64_t detector, uint64_t *host)
 {
     double delta;

@@ -1,4 +1,5 @@
 #include "shot_report.h"
+#include <string.h>
 #include "sample_clock.h"
 #include "pulse_out.h"
 #include "main_app.h"
@@ -13,18 +14,37 @@ _Static_assert(SHOT_PROBE_LEAD_TICKS <= SHOT_MAX_OUTPUT_LEAD_TICKS,
                "probe lead must fit the output horizon");
 static struct {
     shot_event_t events[SHOT_REPORT_DEPTH];
+    uint16_t speed_value[SHOT_REPORT_DEPTH];
+    uint8_t has_speed[SHOT_REPORT_DEPTH];
     uint32_t read, write, part, started_ms;
     bool draining;
+    bool speed_draining;
     bool context_valid, have_probe;
     uint32_t segment, configuration, retired_epoch, probe_epoch;
+    uint32_t retired_ring[8], retired_next;
     uint16_t probe_sequence;
 } report;
 volatile shot_report_metrics_t s_shot_report;
 
+static bool Report_Retired(uint32_t epoch)
+{
+    if (epoch == 0U) return false;
+    for (uint32_t i = 0U; i < 8U; ++i)
+        if (report.retired_ring[i] == epoch) return true;
+    return false;
+}
+static void Report_Retire(uint32_t epoch)
+{
+    if (epoch == 0U) return;
+    report.retired_epoch = epoch;
+    if (Report_Retired(epoch)) return;
+    report.retired_ring[report.retired_next++ & 7U] = epoch;
+}
+
 void ShotReport_SetContext(uint32_t segment, uint32_t configuration)
 {
     if (report.context_valid && (segment != report.segment || configuration != report.configuration)) {
-        if (s_shot_report.epoch != 0U) report.retired_epoch = s_shot_report.epoch;
+        if (s_shot_report.epoch != 0U) Report_Retire(s_shot_report.epoch);
         s_shot_report.epoch = 0U;
         s_shot_report.aborted += report.write - report.read;
         report.read = report.write;
@@ -40,8 +60,10 @@ board_result_t ShotReport_BeginEpoch(uint32_t epoch)
 {
     /* Caller must first drain/abort old CAN TX; changing a generation mid-record
        would allow old fragments to cross a session boundary. */
-    if (epoch == 0U || epoch == report.retired_epoch) return BOARD_INVALID;
+    if (epoch == 0U || Report_Retired(epoch)) return BOARD_INVALID;
+    if (epoch == s_shot_report.epoch) return BOARD_OK;
     if (!CanRaw_TxIdle()) return BOARD_BUSY;
+    if (s_shot_report.epoch != 0U) Report_Retire(s_shot_report.epoch);
     s_shot_report.aborted += report.write - report.read;
     report.read = report.write = report.part = 0U;
     report.draining = false;
@@ -101,9 +123,42 @@ board_result_t ShotReport_Publish(const shot_event_t *event)
         ++s_shot_report.dropped;
         return BOARD_FULL;
     }
-    report.events[report.write++ % SHOT_REPORT_DEPTH] = *event;
+    uint32_t slot = report.write % SHOT_REPORT_DEPTH;
+    report.events[slot] = *event;
+    report.has_speed[slot] = 0U;
+    report.speed_value[slot] = SHOT_SPEED_INVALID;
+    ++report.write;
     ++s_shot_report.queued;
     return BOARD_OK;
+}
+board_result_t ShotReport_PublishSpeed(uint16_t sequence, uint32_t epoch, uint16_t speed_mm_s)
+{
+    if (report.read == report.write || epoch == 0U || epoch != s_shot_report.epoch)
+        return BOARD_INVALID;
+    uint32_t slot = (report.write - 1U) % SHOT_REPORT_DEPTH;
+    if (report.events[slot].sequence != sequence || report.events[slot].epoch != epoch)
+        return BOARD_CONFLICT;
+    shot_wire_frame_t wire;
+    if (!ShotSpeed_Encode(sequence, epoch, speed_mm_s, &wire)) return BOARD_INVALID;
+    report.speed_value[slot] = speed_mm_s;
+    report.has_speed[slot] = 1U;
+    ++s_shot_report.speed_queued;
+    return BOARD_OK;
+}
+void ShotReport_AbortPending(void)
+{
+    uint32_t pending = report.write - report.read;
+    s_shot_report.aborted += pending;
+    /* 未轮到发送的速度帧随事件一起作废，不另外计为已发丢失。 */
+    report.read = report.write;
+    report.part = 0U;
+    report.draining = false;
+    report.speed_draining = false;
+    memset(report.has_speed, 0, sizeof(report.has_speed));
+    if (s_shot_report.epoch != 0U) {
+        Report_Retire(s_shot_report.epoch);
+        s_shot_report.epoch = 0U;
+    }
 }
 void ShotReport_Service(void)
 {
@@ -114,6 +169,27 @@ void ShotReport_Service(void)
     if (report.draining) {
         if (!CanRaw_TxIdle()) return;
         report.draining = false;
+        uint32_t slot = report.read % SHOT_REPORT_DEPTH;
+        if (report.speed_draining) {
+            report.speed_draining = false;
+            ++s_shot_report.speed_reported;
+        } else if (report.has_speed[slot] != 0U) {
+            shot_wire_frame_t speed_wire;
+            can_raw_frame_t speed_frame = {0};
+            if (ShotSpeed_Encode(report.events[slot].sequence, report.events[slot].epoch,
+                                 report.speed_value[slot], &speed_wire)) {
+                speed_frame.id = speed_wire.id;
+                speed_frame.dlc = SHOT_WIRE_DLC;
+                for (i = 0U; i < SHOT_WIRE_DLC; ++i) speed_frame.data[i] = speed_wire.data[i];
+                if (CanRaw_Send(&speed_frame) == BOARD_OK) {
+                    report.speed_draining = true;
+                    report.draining = true;
+                    return; /* 速度帧先排空再推进到下一事件头 */
+                }
+            }
+            ++s_shot_report.speed_dropped;
+            report.has_speed[slot] = 0U;
+        }
         report.part = 0U;
         ++report.read;
         /* Reported means submitted and drained, not application-level receipt. */

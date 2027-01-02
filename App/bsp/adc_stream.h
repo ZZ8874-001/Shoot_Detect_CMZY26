@@ -95,6 +95,13 @@ typedef struct {
 
 typedef void (*adc_stats_observer_t)(const driver_sample_stats_t *stats, void *context);
 void AdcStream_SetStatsObserver(adc_stats_observer_t observer, void *context);
+/* 原始样本切片观察者：只有快照与AdcStream_ValidateView()均BOARD_OK后同步交付，
+ * 仍不复用摘要回调；BUSY不交付、EXPIRED沿用丢样统计。samples指向模块私有64半字
+ * 暂存区，只在回调期间有效；first/trigger_tick以当前采样段为单位。 */
+typedef void (*adc_samples_observer_t)(uint64_t first, uint32_t segment, uint32_t count,
+                                       uint64_t first_trigger_tick, const uint16_t *samples,
+                                       void *context);
+void AdcStream_SetSamplesObserver(adc_samples_observer_t observer, void *context);
 /* Init只初始化/校准ADC内核，不等待OPAMP、外部触发时钟或CAN。 */
 board_result_t AdcStream_Init(void);
 bool AdcStream_IsCoreReady(void);

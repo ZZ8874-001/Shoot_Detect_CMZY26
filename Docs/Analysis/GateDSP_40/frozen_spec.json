@@ -1,0 +1,120 @@
+{
+  "algorithm_id": 65537,
+  "fir": [
+    13,
+    30,
+    42,
+    30,
+    13
+  ],
+  "fir_divisor": 128,
+  "fir_round": "floor((s+64)/128)",
+  "polarity": "x=2048-adc_raw; occlusion positive",
+  "window_difference": "D_W[k]=mean(y[k:k+W])-mean(y[k-W:k]); split at k-0.5",
+  "scales": [
+    4,
+    16
+  ],
+  "primary_thresholds_codes": [
+    24,
+    16
+  ],
+  "nominal_thresholds_codes": [
+    24,
+    36
+  ],
+  "guard_rule": "negative peak < 25% of current entry peak and <=1800 pts skipped",
+  "long_exceed_points": 256,
+  "pair_gap_points": [
+    30,
+    1800
+  ],
+  "levels": [
+    0.1,
+    0.3,
+    0.5,
+    0.7,
+    0.9
+  ],
+  "median_window": 5,
+  "offset_rule": "max(6,round(0.12*w0))",
+  "template_grid": [
+    -0.12,
+    0.12,
+    17
+  ],
+  "template_q14": [
+    [
+      -12,
+      16,
+      128,
+      353,
+      854,
+      1808,
+      3354,
+      5543,
+      8192,
+      10922,
+      13261,
+      14884,
+      15848,
+      16269,
+      16412,
+      16422,
+      16395
+    ],
+    [
+      -7,
+      10,
+      74,
+      290,
+      744,
+      1663,
+      3242,
+      5500,
+      8192,
+      10899,
+      13185,
+      14777,
+      15732,
+      16215,
+      16353,
+      16399,
+      16394
+    ]
+  ],
+  "shape_checks": {
+    "regular_min_jump_codes": 80,
+    "rescue_min_jump_codes": 50,
+    "jump_ratio": [
+      0.55,
+      1.6
+    ],
+    "asymmetry": [
+      0.45,
+      2.2
+    ],
+    "edge_ratio": [
+      0.035,
+      0.17
+    ],
+    "shape_rms_max": 0.1,
+    "shape_rms_rescue": 0.05,
+    "fill_min": 0.8,
+    "fill_relaxed": 0.5,
+    "fill_threshold_ratio": 0.3,
+    "fill_relax_condition": "w50>200 and drop>0.15",
+    "tail_rule": "pre-post>8 codes and >2.5% amp_in"
+  },
+  "speed_frame": "0x528 DLC8 big-endian: seq u16, epoch u32, speed mm/s u16; 0xFFFF invalid; 1000..40000 valid",
+  "output_delay_ticks": 3000,
+  "profile": {
+    "replay_script_sha256": "58198c4de2ac4b4ae8798f07a89a2e1b04b3d12743f908c751116da5c26eac7b",
+    "analysis_script_sha256": "96f66fc111aab4a866aef8603060fc9a63b8b9494361b81c3cc0f6e3a7526d65",
+    "builder_script_sha256": "f0b7342b98228a0f31610697740ec4bcf463c16fa9d622d6ec424ffd38212188",
+    "input_manifest_sha256": "7826ad2541bdc00171d03a4413565fc0fe26726157c000d1845a0198dcdc1929",
+    "input_files": 128,
+    "template_sources": 40
+  },
+  "profile_bin_sha256": "f01dc942b0263de62ef87c0113ad0fbb399bfbd7cd9c26921c80c541a076131b"
+}
